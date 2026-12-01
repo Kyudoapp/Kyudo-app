@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>安土チェック</title>
+<meta name="theme-color" content="#f4f5f7">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#f4f5f7;color:#111827;font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;overflow:hidden}
+  .scr{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
+  .scr[hidden],[hidden]{display:none!important}
+  .wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .x{background:#fff;border:1px solid #e5e7eb;color:#111827;width:38px;height:38px;border-radius:50%;font-size:18px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  h1{font-size:18px;font-weight:700}
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:12px}
+  .big{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e5e7eb;color:#111827;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .big b{display:block;font-size:16px;margin-bottom:3px}
+  .big span{font-size:12px;color:#6b7280;line-height:1.5}
+  .sub{font-size:12px;color:#6b7280;line-height:1.6}
+  .seg{display:flex;background:#eef0f3;border-radius:10px;padding:3px;gap:3px}
+  .seg button{flex:1;border:0;background:transparent;color:#6b7280;padding:8px 4px;border-radius:8px;font-size:13px}
+  .seg button.on{background:#fff;color:#111827;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;background:#1a2744;color:#fff}
+  .btn2{border:1px solid #d1d5db;border-radius:12px;padding:10px 14px;font-size:14px;background:#fff;color:#111827}
+  .num{font-size:40px;font-weight:800;line-height:1.05;color:#1a2744}
+  .pm{font-size:15px;color:#6b7280;font-weight:600;margin-left:6px}
+  input{background:#fff;border:1px solid #d1d5db;color:#111827;border-radius:8px;padding:8px;font-size:15px;width:90px}
+  #cam{background:#000}
+  #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #panel{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:12px 14px;background:rgba(255,255,255,.94);color:#111827;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  #ptitle{font-size:15px;font-weight:700;margin-bottom:4px}
+  #pmsg{font-size:13px;line-height:1.55;color:#374151;min-height:40px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .chip{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#eef0f3;color:#374151}
+  .chip.ok{background:#16a34a;color:#fff}
+  .chip.ng{background:#d97706;color:#fff}
+  #camtop{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;gap:8px;align-items:center}
+  #zoomwrap{flex:1;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.9);color:#111827;border-radius:999px;padding:6px 12px}
+  #zoomwrap input{flex:1;width:auto;padding:0;background:transparent;border:0}
+  .bar{height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden;margin-top:6px}
+  .bar>div{height:100%;width:0;background:#22c55e;transition:width .15s}
+</style>
+</head>
+<body>
+
+<!-- はじめの画面 -->
+<div class="scr" id="home"><div class="wrap">
+  <div class="top"><button class="x" onclick="closeAz()">✕</button><h1>安土チェック</h1></div>
+  <div class="sub" style="font-weight:700;margin:2px 2px 6px">安土の曲がり</div>
+  <div id="liveBox"></div>
+  <button class="big" onclick="phStart('two')"><b>同じ的を左右に置いて測る<span style="font-size:11px;color:#15803d;margin-left:6px">いちばん正確（±0.5°前後）</span></b><span>三脚で射場に固定して、基準の写真1枚と、同じ的を安土の左端・右端に置いた写真2枚。射場からの距離の差（cm）と角度を出します。センサー不要。</span></button>
+  <button class="big" onclick="phStart('one')"><b>写真1枚で見る<span style="font-size:11px;color:#6b7280;margin-left:6px">目安（±1〜3°）</span></b><span>射場の縁と安土が写った写真で、縁をタップするだけ。柱などの縦の線を0°の基準にします。センサー不要。</span></button>
+  <div class="sub" style="font-weight:700;margin:12px 2px 6px">的までの距離</div>
+  <button class="big" onclick="phStart('dist')"><b>写真で測る<span style="font-size:11px;color:#6b7280;margin-left:6px">センサー不要</span></b><span>的を撮るだけ。写真に残るカメラの情報から距離を出します。一度合わせると、さらに正確になります。</span></button>
+  <div class="card">
+    <div class="sub" style="margin-bottom:8px">的の大きさ</div>
+    <div class="seg" id="sizeSeg"><button data-v="0.36">尺二（36cm）</button><button data-v="0.24">八寸（24cm）</button></div>
+    <div class="sub" style="margin-top:10px">的は<b>星的</b>で測ってください。計算はこの端末の中だけで行い、映像はどこにも送りません。</div>
+  </div>
+  <div id="lastRes"></div>
+</div></div>
+
+<!-- 写真で測る画面 -->
+<div class="scr" id="photo" hidden><div class="wrap">
+  <div class="top"><button class="x" onclick="show('home');renderLast()">←</button><h1 id="phTitle">写真で測る</h1></div>
+  <div class="card"><div id="phMsg" style="font-size:13.5px;line-height:1.65"></div>
+    <div style="display:flex;gap:8px;margin-top:10px" id="phBtns"></div></div>
+  <canvas id="phCv" hidden style="display:block;max-width:100%;border-radius:12px;margin-bottom:12px;touch-action:manipulation"></canvas>
+  <div id="phRes"></div>
+</div></div>
+
+<!-- カメラの画面 -->
+<div class="scr" id="cam" hidden>
+  <video id="vid" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div id="camtop">
+    <button class="x" onclick="stopCam();show('home')">✕</button>
+    <div id="zoomwrap" hidden><span style="font-size:12px">ズーム</span><input type="range" id="zoom" min="1" max="1" step="0.1" value="1"><span id="zoomv" style="font-size:12px;width:36px;text-align:right">1.0×</span></div>
+  </div>
+  <div id="panel">
+    <div id="ptitle"></div>
+    <div id="pmsg"></div>
+    <div class="chips" id="chips"></div>
+    <div class="bar"><div id="prog"></div></div>
+    <div style="display:flex;gap:8px;margin-top:10px" id="pbtns"></div>
+  </div>
+</div>
+
+<!-- 結果の画面 -->
+<div class="scr" id="result" hidden><div class="wrap" id="resbody"></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   安土チェック（ホーム画面アプリの外枠で動くページ）
+   ・カメラ映像の線/円に合わせると、スマホの傾きセンサーと組み合わせて自動で測る
+   ・曲がり：射場の縁 → 安土の前の縁 の「向き」をそれぞれ測り、その差を出す
+             線を画面の中心に合わせるので、カメラの画角が分からなくても向きが正確に出る
+   ・距離：的の写った大きさ（横幅）と、カメラの画角から計算
+           画角は、的を映したままスマホを振ると、センサーの回転量と的の動きから自動で求まる
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const D2R=Math.PI/180,R2D=180/Math.PI;
+const LS={get(k,d){try{const v=localStorage.getItem('az_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('az_'+k,JSON.stringify(v));}catch(e){}}};
+let matoD=LS.get('size',0.36);
+
+function show(id){['home','cam','result','photo'].forEach(s=>$(s).hidden=s!==id);}
+function closeAz(){stopCam();try{if(window.parent!==window)window.parent.postMessage({kyudo:1,type:'az-close'},'*');}catch(e){}
+  if(window.parent===window){if(history.length>1)history.back();else window.close();}}
+function initSize(){[...$('sizeSeg').children].forEach(b=>{b.classList.toggle('on',+b.dataset.v===matoD);b.onclick=()=>{matoD=+b.dataset.v;LS.set('size',matoD);initSize();};});}
+initSize();
+
+
+/* アプリの中でカメラ・傾きセンサーが使えない時：ブラウザで開く案内を出す */
+function blocked(what){ // アプリの中ではカメラの映像・傾きセンサーを直接使えないので、写真で測る方法に切り替える
+  const alt=what&&what.indexOf('距離')>=0?'dist':'two';
+  const o=document.createElement('div');
+  o.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML=`<div class="card" style="max-width:380px;width:100%">
+    <div style="font-size:15px;font-weight:700;margin-bottom:8px">写真で測る方法に切り替えます</div>
+    <div class="sub">アプリの中では、カメラの映像や傾きセンサーを直接使えません。スマホのカメラで撮った写真を使う方法なら、アプリの中でそのまま測れます（こちらの方が正確です）。</div>
+    <button class="btn" style="width:100%;margin-top:12px" id="blkGo">写真で測る</button>
+    <button class="btn2" style="width:100%;margin-top:8px" id="blkX">閉じる</button></div>`;
+  document.body.appendChild(o);
+  o.querySelector('#blkGo').onclick=()=>{o.remove();phStart(alt);};o.querySelector('#blkX').onclick=()=>o.remove();
+}
+/* ---------- 3次元の計算 ---------- */
+const mul=(A,B)=>A.map((r,i)=>B[0].map((_,j)=>r.reduce((s,_,k)=>s+A[i][k]*B[k][j],0)));
+const mv=(A,v)=>A.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const nrm=a=>{const n=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/n,a[1]/n,a[2]/n];};
+const wrap180=x=>{x=((x+180)%360+360)%360-180;return x;};
+function rotM(a,b,g){ // 端末の座標 → 地面の座標（z が真上）。W3C の alpha/beta/gamma
+  const ca=Math.cos(a*D2R),sa=Math.sin(a*D2R),cb=Math.cos(b*D2R),sb=Math.sin(b*D2R),cg=Math.cos(g*D2R),sg=Math.sin(g*D2R);
+  const Rz=[[ca,-sa,0],[sa,ca,0],[0,0,1]],Rx=[[1,0,0],[0,cb,-sb],[0,sb,cb]],Ry=[[cg,0,sg],[0,1,0],[-sg,0,cg]];
+  return mul(mul(Rz,Rx),Ry);
+}
+// カメラ（画像の右=X, 下=Y, 写す向き=Z）→ 端末の座標
+const camToDev=v=>[v[0],-v[1],-v[2]];
+
+/* ---------- 傾きセンサー ---------- */
+let ori=null,oriCount=0;const oriBuf=[];
+function onOri(e){if(e.alpha==null&&e.beta==null)return;const o={a:e.alpha||0,b:e.beta||0,g:e.gamma||0,t:e.timeStamp||performance.now()};
+  ori=o;oriCount++;oriBuf.push(o);if(oriBuf.length>120)oriBuf.shift();}
+// 映像が撮られた瞬間の姿勢（映像は少し遅れて届くので、その分さかのぼる）
+function oriAt(t){if(!oriBuf.length)return ori;if(t==null)return ori;let best=oriBuf[oriBuf.length-1],bd=1e9;for(const o of oriBuf){const d=Math.abs(o.t-t);if(d<bd){bd=d;best=o;}}return best;}
+let frameT=null;
+async function startSensors(){
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    let r='granted';try{r=await DeviceOrientationEvent.requestPermission();}catch(e){}
+    if(r==='denied')throw new Error('perm'); // iPhone は許可が要る。Android の新しい Chrome では 'prompt' が返ることもあるので、実際に値が来るかで判断する
+  }
+  window.addEventListener('deviceorientation',onOri,true);
+  await new Promise(r=>setTimeout(r,700));
+  if(!oriCount)throw new Error('nosensor');
+}
+function screenAngle(){return (screen.orientation&&screen.orientation.angle)||window.orientation||0;}
+
+/* ---------- カメラ ---------- */
+let stream=null,track=null,running=false,mode='',work=null,wctx=null,full=null,fctx=null;
+async function startCam(){
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  track=stream.getVideoTracks()[0];
+  const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});
+  await new Promise(r=>{if(v.videoWidth)r();else v.onloadedmetadata=()=>r();});
+  // ズーム（使える機種だけ）
+  const zw=$('zoomwrap');zw.hidden=true;
+  try{const c=track.getCapabilities&&track.getCapabilities();
+    if(c&&c.zoom){const z=$('zoom');z.min=c.zoom.min;z.max=Math.min(c.zoom.max,10);z.step=c.zoom.step||0.1;
+      const cur=(track.getSettings().zoom)||c.zoom.min;z.value=cur;$('zoomv').textContent=(+cur).toFixed(1)+'×';
+      z.oninput=()=>{track.applyConstraints({advanced:[{zoom:+z.value}]}).catch(()=>{});$('zoomv').textContent=(+z.value).toFixed(1)+'×';onZoom&&onZoom();};
+      zw.hidden=mode!=='dist';}}catch(e){}
+  running=true;loop();
+}
+function stopCam(){running=false;try{window.removeEventListener('devicemotion',onMotion,true);}catch(e){}if(typeof LV!=='undefined'&&LV)LV.drag=null;try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}stream=null;track=null;}
+function curZoom(){try{return (track&&track.getSettings().zoom)||1;}catch(e){return 1;}}
+let onZoom=null;
+function loop(){
+  if(!running)return;
+  const v=$('vid');
+  const go=(meta)=>{frameT=meta&&meta.captureTime?meta.captureTime:performance.now()-70;try{frame();}catch(e){console.error(e);} if(running)schedule();};
+  const schedule=()=>{if(v.requestVideoFrameCallback)v.requestVideoFrameCallback((now,meta)=>go(meta));else requestAnimationFrame(()=>setTimeout(()=>go(null),30));};
+  schedule();
+}
+// 画面上の位置 ↔ 映像の位置（object-fit:cover）
+function mapping(){
+  const v=$('vid'),W=v.videoWidth,H=v.videoHeight,sw=innerWidth,sh=innerHeight;
+  const s=Math.max(sw/W,sh/H);return {W,H,s,ox:(sw-W*s)/2,oy:(sh-H*s)/2,sw,sh};
+}
+function prepOverlay(){const c=$('ov');const dpr=devicePixelRatio||1;if(c.width!==Math.round(innerWidth*dpr)){c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr);}
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,innerWidth,innerHeight);return g;}
+
+function setPanel(title,msg,chips,prog,btns){
+  $('ptitle').textContent=title;$('pmsg').innerHTML=msg;
+  $('chips').innerHTML=(chips||[]).map(c=>`<span class="chip ${c[1]||''}">${c[0]}</span>`).join('');
+  $('prog').style.width=Math.round((prog||0)*100)+'%';
+  $('pbtns').innerHTML=btns||'';
+}
+
+/* =====================================================================
+   曲がりを測る
+   ===================================================================== */
+const STEPS=[
+  {key:'s1',title:'① 射場の縁',msg:'射場に立ち、<b>安土の方を向いて</b>、射場の床の<b>矢道側の縁</b>（射位の線と平行なまっすぐな縁）を<b>斜め上から見下ろすように</b>写し、縁を画面の白い線に重ねてください。'},
+  {key:'s2',title:'② 安土の前の縁',msg:'安土の前まで行き、<b>射場の時と同じく安土の方を向いて</b>、安土の前の<b>まっすぐな横の縁</b>（土台の板・屋根の前の縁など）を<b>近くから</b>写し、白い線に重ねてください。'},
+  {key:'s3',title:'③ もう一度 射場の縁（おすすめ）',msg:'射場に戻って①と同じ縁をもう一度写すと、センサーのずれを打ち消して、さらに正確になります。'}
+];
+let bend=null; // {step, s1:{h,t,sd,tilt}, s2, s3}
+let acc=[];   // 測定中のサンプル
+async function startBend(){
+  try{await startSensors();}catch(e){blocked('傾きセンサー');return;}
+  bend={step:0};mode='bend';acc=[];
+  show('cam');
+  try{await startCam();}catch(e){stopCam();show('home');blocked('カメラ');return;}
+}
+function bendSkip(){ // ③を飛ばして結果へ
+  stopCam();showBendResult();
+}
+function edgeFrame(){
+  const st=STEPS[bend.step];
+  const v=$('vid');const W0=v.videoWidth,H0=v.videoHeight;if(!W0)return;
+  if(screenAngle()!==0){setPanel(st.title,'スマホを<b>縦向き</b>にしてください。',[],0);prepOverlay();return;}
+  // 縮小した映像で、中心の横線のまわりのまっすぐな縁を探す
+  const ww=640,wh=Math.round(H0*ww/W0);
+  if(!work||work.width!==ww||work.height!==wh){work=document.createElement('canvas');work.width=ww;work.height=wh;wctx=work.getContext('2d',{willReadFrequently:true});}
+  wctx.drawImage(v,0,0,ww,wh);
+  const y0=Math.round(wh*0.32),y1=Math.round(wh*0.68),x0=Math.round(ww*0.06),x1=Math.round(ww*0.94);
+  const img=wctx.getImageData(0,y0-1,ww,y1-y0+2).data;
+  const bw=ww,bh=y1-y0+2,G=new Float32Array(bw*bh);
+  for(let i=0,j=0;i<G.length;i++,j+=4)G[i]=0.299*img[j]+0.587*img[j+1]+0.114*img[j+2];
+  const line=findEdge(G,bw,bh,x0,x1,ww/2,wh/2-y0+1);
+  const g=prepOverlay(),m=mapping();
+  const toS=(x,y)=>[(x*W0/ww)*m.s+m.ox,((y)*H0/wh)*m.s+m.oy];
+  // 白いガイド線（映像の中心を通る水平線）
+  const [cxS,cyS]=toS(ww/2,wh/2);
+  g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2;g.setLineDash([10,8]);g.beginPath();g.moveTo(0,cyS);g.lineTo(m.sw,cyS);g.stroke();g.setLineDash([]);
+  g.fillStyle='#fff';g.beginPath();g.arc(cxS,cyS,4,0,7);g.fill();
+  const chips=[];let ok=false,tiltOk=false,res=null;
+  if(line){
+    const yl=x=>line.k*(x-ww/2)+line.m+wh/2;
+    const off=Math.abs(line.m)/wh,ang=Math.atan(line.k)*R2D;
+    const aligned=off<0.012&&Math.abs(ang)<12;
+    g.strokeStyle=aligned?'#22c55e':'#f59e0b';g.lineWidth=3;g.beginPath();g.moveTo(...toS(line.xa,yl(line.xa)));g.lineTo(...toS(line.xb,yl(line.xb)));g.stroke();
+    chips.push([aligned?'線が重なっています':'縁を白い線に重ねて',aligned?'ok':'ng']);
+    if(ori){
+      res=edgeHeading(line,ww,wh,oriAt(frameT));
+      tiltOk=res.tilt>=15;
+      chips.push([tiltOk?`見下ろし ${res.tilt.toFixed(0)}°`:`もっと近づいて見下ろす（${res.tilt.toFixed(0)}°）`,tiltOk?'ok':'ng']);
+    }else chips.push(['センサー待ち','ng']);
+    ok=aligned&&tiltOk&&line.q>0.5;
+  }else chips.push(['まっすぐな縁が見つかりません','ng']);
+  // 重なっている間、自動で集めて平均する
+  if(ok&&res){
+    acc.push({h:res.h,tilt:res.tilt,t:performance.now()});
+    if(acc.length>1){const a0=acc[0].h;acc[acc.length-1].h=a0+wrap180(acc[acc.length-1].h-a0);}
+    if(acc.length>=8){const hs=acc.slice(-8).map(s=>s.h);const sd=std(hs);if(sd>0.6)acc=acc.slice(-3);} // 動いている間は集め直す
+  }else if(acc.length&&!ok){acc=[];}
+  const NEED=30;
+  setPanel(st.title,st.msg,chips,acc.length/NEED,
+    bend.step===2?`<button class="btn2" onclick="bendSkip()">③は飛ばして結果を見る</button>`:'');
+  if(acc.length>=NEED){
+    const hs=acc.map(s=>s.h).sort((a,b)=>a-b);const med=hs[Math.floor(hs.length/2)];
+    const rec={h:med,sd:std(acc.map(s=>s.h)),tilt:median(acc.map(s=>s.tilt)),t:Date.now()};
+    bend[st.key]=rec;acc=[];
+    try{navigator.vibrate&&navigator.vibrate(80);}catch(e){}
+    bend.step++;
+    if(bend.step>=3){stopCam();showBendResult();}
+  }
+}
+function std(a){const m=a.reduce((s,x)=>s+x,0)/a.length;return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length);}
+function median(a){const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)];}
+// 縁を探す：縦方向の明るさの変化が強い点を集め、ほぼ水平な直線を投票で選んでから、細かく当てはめ直す
+function findEdge(G,bw,bh,x0,x1,xc,yc){
+  const pts=[];
+  for(let y=1;y<bh-1;y++)for(let x=Math.max(1,x0);x<Math.min(bw-1,x1);x++){
+    const p=y*bw+x;
+    const gy=(G[p+bw-1]+2*G[p+bw]+G[p+bw+1])-(G[p-bw-1]+2*G[p-bw]+G[p-bw+1]);
+    const gx=(G[p-bw+1]+2*G[p+1]+G[p+bw+1])-(G[p-bw-1]+2*G[p-1]+G[p+bw-1]);
+    if(Math.abs(gy)<70||Math.abs(gy)<1.2*Math.abs(gx))continue;
+    pts.push(x,y,gy);
+  }
+  if(pts.length<60)return null;
+  const NA=97,amax=24*D2R,acc=new Map();let best=null,bv=0;
+  for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],g=pts[i+2];
+    for(let t=0;t<NA;t++){const a=-amax+2*amax*t/(NA-1);const r=Math.round(y-yc-Math.tan(a)*(x-xc));const key=(t*4096+r+2048)*2+(g>0?1:0);
+      const nv=(acc.get(key)||0)+Math.abs(g);acc.set(key,nv);if(nv>bv){bv=nv;best=key;}}}
+  if(!best)return null;
+  const pol=best%2,tb=(best-pol)/2,t=Math.floor(tb/4096),r=tb-t*4096-2048,a=-amax+2*amax*t/(NA-1),k=Math.tan(a);
+  // 細かく：縁に沿って、縦方向の変わり目を小数点以下まで拾う
+  const fine=[];const sgn=pol?1:-1;
+  for(let x=Math.max(2,x0);x<Math.min(bw-2,x1);x+=2){
+    const yp=yc+r+k*(x-xc);if(yp<4||yp>bh-5)continue;const yi=Math.round(yp);
+    let bi=-99,bvv=0;
+    for(let dy=-3;dy<=3;dy++){const y=yi+dy;if(y<2||y>bh-3)continue;const p=y*bw+x;
+      const gy=sgn*((G[p+bw-1]+2*G[p+bw]+G[p+bw+1])-(G[p-bw-1]+2*G[p-bw]+G[p-bw+1]));if(gy>bvv){bvv=gy;bi=dy;}}
+    if(bi===-99||bvv<50)continue;
+    const gyAt=y=>{const p=y*bw+x;return sgn*((G[p+bw-1]+2*G[p+bw]+G[p+bw+1])-(G[p-bw-1]+2*G[p-bw]+G[p-bw+1]));};
+    const y=yi+bi;const am=gyAt(y-1),a0=gyAt(y),ap=gyAt(y+1),den=am-2*a0+ap;const off=den?0.5*(am-ap)/den:0;
+    fine.push([x-xc,y+Math.max(-1,Math.min(1,off))-yc]);
+  }
+  const tried=Math.max(1,(Math.min(bw-2,x1)-Math.max(2,x0))/2);
+  if(fine.length<25)return null;
+  let use=fine,kk=k,mm=r,sd=1;
+  for(let it=0;it<5;it++){
+    const n=use.length;let sx=0,sy=0;use.forEach(p=>{sx+=p[0];sy+=p[1];});const mx=sx/n,my=sy/n;
+    let sxx=0,sxy=0;use.forEach(p=>{sxx+=(p[0]-mx)**2;sxy+=(p[0]-mx)*(p[1]-my);});
+    kk=sxy/sxx;mm=my-kk*mx;
+    const res=use.map(p=>p[1]-(kk*p[0]+mm));sd=Math.sqrt(res.reduce((s,v)=>s+v*v,0)/n)||1e-6;
+    const keep=use.filter((p,i)=>Math.abs(res[i])<2.5*sd+0.1);if(keep.length===use.length||keep.length<25)break;use=keep;
+  }
+  const xs=use.map(p=>p[0]);
+  return {k:kk,m:mm-(0),xa:Math.min(...xs)+xc,xb:Math.max(...xs)+xc,q:use.length/tried,sd};
+}
+// 縁の「向き」（水平面での方位）を、センサーの姿勢と画面上の線から出す
+function edgeHeading(line,ww,wh,o){
+  o=o||ori;
+  // 線：v = k u + m（u,v は映像の中心からの位置）→ a u + b v + c = 0
+  const a=-line.k,b=1,c=-line.m,n=Math.hypot(a,b);
+  const fGuess=(ww/2)/Math.tan(26*D2R); // 縦向き映像の横の画角を約52°とした目安（中心からのずれの補正にだけ使う）
+  const nc=[a/n,b/n,(c/n)/fGuess];
+  const R=rotM(o.a,o.b,o.g);
+  const ne=nrm(mv(R,camToDev(nc)));
+  const up=[0,0,1];
+  let d=cross(ne,up);const s=Math.hypot(d[0],d[1],d[2]);d=nrm(d);
+  const right=mv(R,camToDev([1,0,0]));if(dot(d,right)<0)d=d.map(x=>-x);
+  const h=Math.atan2(d[0],d[1])*R2D;
+  const tilt=Math.asin(Math.min(1,s))*R2D; // 視線と縁がつくる面の、水平からの傾き（大きいほど正確）
+  return {h,tilt};
+}
+function showBendResult(){
+  const b=bend;show('result');
+  if(!b||!b.s1||!b.s2){$('resbody').innerHTML='<div class="top"><button class="x" onclick="show(\'home\')">←</button><h1>安土の曲がり</h1></div><div class="card">測定が途中で終わりました。</div>';return;}
+  let h1=b.s1.h,drift=null;
+  if(b.s3){ // ①と③の差を、時間の割合で配分して打ち消す
+    const d13=wrap180(b.s3.h-b.s1.h);const f=(b.s2.t-b.s1.t)/Math.max(1,b.s3.t-b.s1.t);h1=b.s1.h+d13*f;drift=d13;
+  }
+  let phi=wrap180(b.s2.h-h1);if(phi>90)phi-=180;if(phi<-90)phi+=180;
+  const e1=0.05/Math.tan(Math.max(5,b.s1.tilt)*D2R),e2=0.05/Math.tan(Math.max(5,b.s2.tilt)*D2R); // 傾きセンサーの誤差の影響
+  const eDrift=b.s3?Math.abs(drift)*0.35+0.1:Math.min(2,0.4*Math.max(0.5,(b.s2.t-b.s1.t)/60000));
+  const err=Math.sqrt(b.s1.sd**2/30+b.s2.sd**2/30+e1*e1+e2*e2+eDrift*eDrift+0.15**2);
+  const W=LS.get('width',6);
+  const cm=W*100*Math.tan(Math.abs(phi)*D2R);
+  const near=Math.abs(phi)<err?'ほぼまっすぐです（誤差の範囲内）':(phi>0?'安土の<b>右側が手前</b>（射場寄り）、左側が奥に曲がっています':'安土の<b>左側が手前</b>（射場寄り）、右側が奥に曲がっています');
+  const r={type:'bend',phi,err,t:Date.now(),drift};
+  LS.set('lastBend',r);
+  $('resbody').innerHTML=`<div class="top"><button class="x" onclick="show('home');renderLast()">←</button><h1>安土の曲がり</h1></div>
+    <div class="card"><div class="sub">射場に対する安土の向き</div>
+      <div class="num">${Math.abs(phi).toFixed(1)}°<span class="pm">±${err.toFixed(1)}°</span></div>
+      <div style="font-size:14px;margin-top:6px;line-height:1.6">${near}</div></div>
+    <div class="card"><div class="sub">安土の幅が <input id="wIn" type="number" inputmode="decimal" step="0.1" value="${W}" onchange="LS.set('width',+this.value||6);showBendResult()"> m なら</div>
+      <div style="font-size:22px;font-weight:800;margin-top:6px">左右で約 ${cm.toFixed(0)} cm の差</div>
+      <div class="sub">（片方の端が、もう片方より射場にこれだけ近い）</div></div>
+    <div class="card sub">①射場：見下ろし ${b.s1.tilt.toFixed(0)}°　②安土：見下ろし ${b.s2.tilt.toFixed(0)}°${b.s3?`<br>③で分かったセンサーのずれ：${drift.toFixed(2)}°（打ち消し済み）`:'<br>③をすると、センサーのずれを打ち消してさらに正確になります。'}</div>
+    <button class="btn" style="width:100%" onclick="startBend()">もう一度測る</button>`;
+}
+
+/* =====================================================================
+   的までの距離を測る
+   ===================================================================== */
+let dist=null; // {samples:[], fSaved}
+function fKey(){return 'f_'+(track&&track.getSettings?((track.getSettings().width||0)+'x'+(track.getSettings().height||0)):'');}
+async function startDist(){
+  try{await startSensors();}catch(e){blocked('傾きセンサー');return;}
+  mode='dist';dist={samples:[],lastC:null,state:'find'};
+  show('cam');
+  try{await startCam();}catch(e){stopCam();show('home');blocked('カメラ');return;}
+  onZoom=()=>{if(dist){dist.samples=[];}};
+}
+function distFrame(){
+  const v=$('vid');const W0=v.videoWidth,H0=v.videoHeight;if(!W0)return;
+  if(!full||full.width!==W0||full.height!==H0){full=document.createElement('canvas');full.width=W0;full.height=H0;fctx=full.getContext('2d',{willReadFrequently:true});}
+  if(screenAngle()!==0){prepOverlay();setPanel('的までの距離','スマホを<b>縦向き</b>にしてください。',[],0);return;}
+  fctx.drawImage(v,0,0,W0,H0);
+  const g=prepOverlay(),m=mapping();
+  const toS=(x,y)=>[x*m.s+m.ox,y*m.s+m.oy];
+  // 円のガイド
+  const gr=Math.min(W0,H0)*0.12;const [cx,cy]=toS(W0/2,H0/2);
+  g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.setLineDash([8,6]);g.beginPath();g.arc(cx,cy,gr*m.s,0,7);g.stroke();g.setLineDash([]);
+  // 的を探す：前に見つけた場所のまわり、無ければ画面の中央
+  const c0=dist.lastC||{x:W0/2,y:H0/2,r:gr*0.6};
+  let mt=findMatoNear(c0.x,c0.y,Math.max(gr*1.3,c0.r*3));
+  if(mt&&Math.hypot(mt.cx-W0/2,mt.cy-H0/2)>Math.min(W0,H0)*0.45)mt=null;
+  const chips=[];
+  if(mt){
+    dist.lastC={x:mt.cx,y:mt.cy,r:mt.a};
+    g.strokeStyle='#22d3ee';g.lineWidth=3;g.beginPath();g.ellipse(...toS(mt.cx,mt.cy),mt.a*m.s,mt.b*m.s,0,0,7);g.stroke();
+    const big=mt.a*2>=Math.min(W0,H0)*0.06;
+    chips.push([`的 ${(mt.a*2).toFixed(1)}px`,big?'ok':'ng']);
+    if(!big)chips.push(['ズームして的を大きく','ng']);
+    const o=oriAt(frameT);
+    if(o&&mt.a*2>=12)dist.samples.push({u:mt.cx-W0/2,v:mt.cy-H0/2,a:mt.a,R:rotM(o.a,o.b,o.g),t:performance.now()});
+    if(dist.samples.length>400)dist.samples.shift();
+  }else{dist.lastC=null;chips.push(['的が見つかりません（円の中へ）','ng']);}
+  // 振った範囲（角度）
+  const S=dist.samples;let span=0;
+  if(S.length>10){const dirs=S.map(s=>mv(s.R,camToDev([0,0,1])));const hs=dirs.map(d=>Math.atan2(d[0],d[1])*R2D);const h0=hs[0];const rel=hs.map(h=>wrap180(h-h0));span=Math.max(...rel)-Math.min(...rel);}
+  const fSaved=LS.get(fKey()+'_z'+curZoom().toFixed(1),null);
+  const need=6; // 何度くらい振るか
+  chips.push([`振った幅 ${span.toFixed(1)}° / ${need}°`,span>=need?'ok':'']);
+  const prog=Math.min(1,span/need)*Math.min(1,S.length/60);
+  setPanel('的までの距離',
+    mt?'的を映したまま、スマホを<b>ゆっくり左右に振って</b>ください（的が画面から出ない範囲で。円の外に出ても大丈夫です）。カメラの写り方を自動で合わせます。':'的を<b>点線の円の中</b>に入れてください。遠い時はズームして、的を大きく写すと正確になります。',
+    chips,prog,
+    fSaved&&mt?`<button class="btn2" onclick="distQuick()">振らずに測る（前回合わせた値）</button>`:'');
+  if(span>=need&&S.length>=60){stopCam();distFinish();}
+}
+// 的の外周（白→暗）を全周から拾い、楕円を当てはめる
+function findMatoNear(x,y,rad){
+  const x0=Math.max(0,Math.floor(x-rad)),y0=Math.max(0,Math.floor(y-rad)),w=Math.min(full.width-x0,Math.ceil(rad*2)),h=Math.min(full.height-y0,Math.ceil(rad*2));
+  if(w<16||h<16)return null;
+  const d=fctx.getImageData(x0,y0,w,h).data;const G=new Float32Array(w*h);
+  for(let i=0,j=0;i<G.length;i++,j+=4)G[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  // 明るいかたまりの中から、真ん中が暗くて丸いものを探す
+  const hist=new Array(64).fill(0);for(let i=0;i<G.length;i++)hist[Math.min(63,G[i]>>2)]++;
+  let sum=0;for(let i=0;i<64;i++)sum+=i*hist[i];let sB=0,wB=0,mx=-1,th=128;
+  for(let i=0;i<64;i++){wB+=hist[i];if(!wB)continue;const wF=G.length-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,bb=wB*wF*(mB-mF)**2;if(bb>mx){mx=bb;th=i*4+2;}}
+  const lab=new Int32Array(w*h);let best=null,nl=0;
+  for(let i=0;i<w*h;i++){
+    if(lab[i]||G[i]<th)continue;nl++;const st=[i];lab[i]=nl;let n=0,minx=1e9,maxx=-1,miny=1e9,maxy=-1;
+    while(st.length){const p=st.pop();n++;const px=p%w,py=(p/w)|0;if(px<minx)minx=px;if(px>maxx)maxx=px;if(py<miny)miny=py;if(py>maxy)maxy=py;
+      for(const q of [p-1,p+1,p-w,p+w]){if(q<0||q>=w*h||Math.abs((q%w)-px)>1)continue;if(!lab[q]&&G[q]>=th){lab[q]=nl;st.push(q);}}}
+    const bw=maxx-minx+1,bh=maxy-miny+1;if(bw<6||bh<5||minx===0||miny===0||maxx===w-1||maxy===h-1)continue;
+    const ar=bw/bh;if(ar<0.75||ar>1.6)continue;const fill=n/(bw*bh);if(fill<0.4||fill>0.95)continue;
+    const cx=(minx+maxx)/2,cy=(miny+maxy)/2;const cv=G[Math.round(cy)*w+Math.round(cx)];
+    let ringS=0,nr=0;for(let a=0;a<16;a++){const t=a*Math.PI/8;const xx=Math.round(cx+Math.cos(t)*bw*0.35),yy=Math.round(cy+Math.sin(t)*bh*0.35);ringS+=G[yy*w+xx];nr++;}
+    const ring=ringS/nr;if(ring-cv<30)continue; // 星（真ん中の黒）
+    const score=n*(ring-cv)/(1+Math.hypot(cx+x0-x,cy+y0-y)/rad);
+    if(!best||score>best.score)best={cx,cy,r:bw/2,score};
+  }
+  if(!best)return null;
+  return refineEllipse(G,w,h,best.cx,best.cy,best.r,x0,y0);
+}
+function refineEllipse(G,w,h,cx,cy,R,x0,y0){
+  const at=(x,y)=>{if(x<0||y<0||x>w-1.001||y>h-1.001)return NaN;const ix=x|0,iy=y|0,fx=x-ix,fy=y-iy,p=iy*w+ix;return G[p]*(1-fx)*(1-fy)+G[p+1]*fx*(1-fy)+G[p+w]*(1-fx)*fy+G[p+w+1]*fx*fy;};
+  let fit=null;
+  for(let it=0;it<2;it++){
+    const pts=[];const NA=120;
+    for(let k=0;k<NA;k++){const t=k*2*Math.PI/NA,ca=Math.cos(t),sa=Math.sin(t);const r0=R*0.6,r1=R*1.5,st=0.25;const pr=[];
+      for(let r=r0;r<=r1;r+=st)pr.push(at(cx+ca*r,cy+sa*r));if(pr.some(isNaN))continue;
+      const sm=pr.map((v,i)=>(pr[Math.max(0,i-2)]+pr[Math.max(0,i-1)]+v+pr[Math.min(pr.length-1,i+1)]+pr[Math.min(pr.length-1,i+2)])/5);
+      let bi=-1,bv=0;for(let i=2;i<sm.length-2;i++){const d=sm[i+1]-sm[i-1];if(d<bv){bv=d;bi=i;}}
+      if(bi<0||-bv<6)continue;
+      const dm=sm[bi]-sm[bi-2],d0=sm[bi+1]-sm[bi-1],dp=sm[bi+2]-sm[bi],den=dm-2*d0+dp,off=den?0.5*(dm-dp)/den:0;
+      const r=r0+(bi+Math.max(-1,Math.min(1,off)))*st;pts.push([ca*r,sa*r]);}
+    if(pts.length<30)return null;
+    let use=pts;
+    for(let k=0;k<4;k++){fit=ellipseFit(use);if(!fit)return null;
+      const res=use.map(p=>Math.sqrt((p[0]-fit.cx)**2/fit.a**2+(p[1]-fit.cy)**2/fit.b**2)-1);const s=Math.sqrt(res.reduce((t,v)=>t+v*v,0)/res.length)||1e-6;
+      const keep=use.filter((p,i)=>Math.abs(res[i])<2.5*s+0.004);fit.sr=s;if(keep.length===use.length||keep.length<30)break;use=keep;}
+    cx+=fit.cx;cy+=fit.cy;R=fit.a;
+  }
+  if(fit.b/fit.a<0.6||fit.b/fit.a>1.25||fit.sr>0.06)return null;
+  return {cx:cx+x0,cy:cy+y0,a:fit.a,b:fit.b};
+}
+function ellipseFit(pts){
+  const M=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]],V=[0,0,0,0];
+  pts.forEach(([x,y])=>{const r=[x*x,y*y,x,y];for(let i=0;i<4;i++){V[i]+=r[i];for(let j=0;j<4;j++)M[i][j]+=r[i]*r[j];}});
+  const s=solve(M,V);if(!s)return null;const [A,B,C,D]=s;if(A<=0||B<=0)return null;
+  const cx=-C/(2*A),cy=-D/(2*B),Gv=1+A*cx*cx+B*cy*cy;return {cx,cy,a:Math.sqrt(Gv/A),b:Math.sqrt(Gv/B)};
+}
+function solve(M,V){const n=V.length,A=M.map((r,i)=>[...r,V[i]]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;if(Math.abs(A[p][c])<1e-12)return null;[A[c],A[p]]=[A[p],A[c]];
+    for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k];}}
+  return A.map((r,i)=>r[n]/r[i]);}
+// 画角（焦点距離 f）を、振った時の「的の見える方向が地面に対して動かない」ことから求める
+function solveF(S){
+  const cost=f=>{const ws=S.map(s=>nrm(mv(s.R,camToDev([s.u/f,s.v/f,1]))));const m=nrm(ws.reduce((a,w)=>[a[0]+w[0],a[1]+w[1],a[2]+w[2]],[0,0,0]));
+    return ws.reduce((t,w)=>{const c=cross(w,m);return t+dot(c,c);},0)/ws.length;};
+  let lo=Math.log(100),hi=Math.log(20000);
+  // 粗く探してから黄金分割
+  let bestL=lo,bc=1e9;for(let i=0;i<=60;i++){const L=lo+(hi-lo)*i/60;const c=cost(Math.exp(L));if(c<bc){bc=c;bestL=L;}}
+  let a=bestL-(hi-lo)/60,b=bestL+(hi-lo)/60;const gr=(Math.sqrt(5)-1)/2;
+  let c1=b-gr*(b-a),c2=a+gr*(b-a),f1=cost(Math.exp(c1)),f2=cost(Math.exp(c2));
+  for(let i=0;i<60;i++){if(f1<f2){b=c2;c2=c1;f2=f1;c1=b-gr*(b-a);f1=cost(Math.exp(c1));}else{a=c1;c1=c2;f1=f2;c2=a+gr*(b-a);f2=cost(Math.exp(c2));}}
+  return {f:Math.exp((a+b)/2),rms:Math.sqrt(Math.min(f1,f2))*R2D};
+}
+function distCompute(S,f){
+  // 1枚ごとの距離（中心から外れた的は、その分の角度を補正）
+  const ds=S.map(s=>{const ray=Math.hypot(s.u,s.v,f)/f;return f*matoD/(2*s.a)*ray;});
+  const med=median(ds);const sd=std(ds);
+  return {d:med,sdFrames:sd,n:ds.length};
+}
+function distFinish(){
+  const S=dist.samples.slice();
+  const sol=solveF(S);
+  // 振った幅から、画角の推定がどれだけ確かか（ブートストラップ）
+  const fs=[];for(let k=0;k<20;k++){const sub=[];for(let i=0;i<S.length;i++)sub.push(S[(Math.random()*S.length)|0]);fs.push(solveF(sub).f);}
+  const fsd=std(fs);
+  const r=distCompute(S,sol.f);
+  const relF=fsd/sol.f;
+  const meanA=median(S.map(s=>s.a));
+  // 画角のばらつき・1枚ごとのばらつき・的の縁の読み取りの癖（約0.15px）・映像の遅れの癖（約0.5%）
+  const err=Math.sqrt((r.d*relF)**2+(r.sdFrames/Math.sqrt(r.n))**2+(r.d*0.15/meanA)**2+(r.d*0.005)**2);
+  LS.set(fKey()+'_z'+curZoom().toFixed(1),{fRatio:sol.f/Math.max(1,$('vid').videoWidth),relF,t:Date.now()});
+  showDistResult(r.d,err,{f:sol.f,rms:sol.rms,n:S.length});
+}
+function distQuick(){
+  const v=$('vid');const sv=LS.get(fKey()+'_z'+curZoom().toFixed(1),null);if(!sv)return;
+  const S=dist.samples.slice(-30);if(S.length<10){return;}
+  const f=sv.fRatio*v.videoWidth;const r=distCompute(S,f);stopCam();
+  const meanA=median(S.map(s=>s.a));
+  const err=Math.sqrt((r.d*Math.max(0.005,sv.relF||0.01))**2+(r.sdFrames/Math.sqrt(r.n))**2+(r.d*0.15/meanA)**2+(r.d*0.005)**2);
+  showDistResult(r.d,err,{f,quick:true,n:S.length});
+}
+function showDistResult(d,err,info){
+  show('result');
+  LS.set('lastDist',{type:'dist',d,err,t:Date.now()});
+  $('resbody').innerHTML=`<div class="top"><button class="x" onclick="show('home');renderLast()">←</button><h1>的までの距離</h1></div>
+    <div class="card"><div class="sub">スマホから的まで（直線）</div>
+      <div class="num">${d.toFixed(2)}<span style="font-size:22px">m</span><span class="pm">±${Math.max(0.01,err).toFixed(2)}m</span></div></div>
+    <div class="card sub">的：${matoD===0.36?'尺二（36cm）':'八寸（24cm）'}${info.quick?'　前回合わせたカメラの値で計算':''}<br>使った映像：${info.n}枚</div>
+    <div class="card sub">射位から的までを測る時は、<b>射位の真上（目の高さ）</b>にスマホを構えて測ってください。</div>
+    <button class="btn" style="width:100%" onclick="startDist()">もう一度測る</button>`;
+}
+
+function frame(){if(mode==='live')liveFrame();else if(mode==='bend')edgeFrame();else if(mode==='dist')distFrame();}
+/* =====================================================================
+   ライブで測る（三脚＋カメラ＋重力センサー・ボタンだけ）
+   ① 射場の縁：広角のまま、下の帯に射場の縁を入れる → 重力センサーの「真下」g と縁の線から、縁の水平な向き ds を出す
+      （射場の縁は近くて目の高さよりずっと下に見えるので、向きがとても正確に出る）
+   ② 的：三脚はそのままで、アプリがズームする → 安土に並んだ的を全部見つけ、何十フレームも大きさを測って平均する
+      的の横の直径を写した幅が、測った幅と一致する距離を、斜めから見た縮みも入れて正確に解く（phMatoPos）
+      → 的の中心の3次元の位置 → 射場の縁に垂直な向きでの奥行き s と、縁に沿った横の位置 w
+      → s = s0 + 傾き·w の直線を当てはめ、曲がり φ = −atan(傾き)（的の向きは φ に合わせてくり返し解き直す）
+   ③ 的までの距離もいっしょに出す（画角の目安を、巻き尺で一度合わせると正確になる）
+   ※ 射場から見た安土の線は目の高さに近すぎて、線の傾きだけでは角度がほとんど決まらない。
+     そのため、的の大きさ（＝距離）の差で測る。重力センサーは、①の縁の向きと、的の向きを決めるのに使う
+   ===================================================================== */
+let LV=null;
+const F_RATIO_DEF=0.78; // 1倍のレンズで、映像の長い辺に対する焦点距離の目安（±12%）
+function liveOK(){
+  try{
+    if(window.__EXT_FALLBACK!==undefined)return false; // アプリの枠（Google）の中では、カメラの映像とセンサーが使えない
+    if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return false;
+    if(document.featurePolicy&&document.featurePolicy.allowsFeature&&!document.featurePolicy.allowsFeature('camera'))return false;
+    return true;
+  }catch(e){return false;}
+}
+async function startLive(){
+  LV={acc:null,accN:0,accT:0,sign:1,gHist:[],lastProc:0,vg:null,vgT:0,step:'edge',edge:[],res:{},drag:null,rot:0,rotT:0,
+      tracks:[],nFr:0,guide:LS.get('gs2',0.78),zoom1:1};
+  try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){await DeviceMotionEvent.requestPermission().catch(()=>'denied');}}catch(e){}
+  window.addEventListener('devicemotion',onMotion,true);
+  mode='live';show('cam');$('zoomwrap').hidden=true;
+  try{await startCam();}catch(e){stopCam();show('home');liveCamFail();return;}
+  try{const c=track.getCapabilities&&track.getCapabilities();if(c&&c.zoom){track.applyConstraints({advanced:[{zoom:c.zoom.min}]}).catch(()=>{});}}catch(e){}
+  liveDragSetup();
+}
+function liveCamFail(){
+  const o=document.createElement('div');o.id='lvfail';o.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML=`<div class="card" style="max-width:380px;width:100%"><div style="font-size:15px;font-weight:700;margin-bottom:8px">カメラを使えませんでした</div>
+    <div class="sub">カメラの使用を許可してください。許可しても使えない時は、写真で測る方法なら、そのまま測れます。</div>
+    <button class="btn" style="width:100%;margin-top:12px" onclick="$('lvfail').remove();phStart('two')">写真で測る</button>
+    <button class="btn2" style="width:100%;margin-top:8px" onclick="$('lvfail').remove()">閉じる</button></div>`;
+  document.body.appendChild(o);
+}
+function onMotion(e){
+  const a=e.accelerationIncludingGravity;if(!LV||!a||a.x==null)return;const v=[a.x,a.y,a.z];
+  if(!LV.acc)LV.acc=v.slice();else for(let i=0;i<3;i++)LV.acc[i]+=0.15*(v[i]-LV.acc[i]);
+  LV.accN++;const now=performance.now();LV.accMag=Math.hypot(...v);
+  if(LV.accN===10&&LV.acc[1]<-3&&Math.abs(LV.acc[1])>Math.abs(LV.acc[2]))LV.sign=-1; // 向きが逆に出る機種
+  // ①のあと、三脚ごと向きが変わっていないか（ジャイロの回転を足し合わせる）
+  // ①のあと、三脚を「横に回した」（鉛直の軸の周りの回転）かをジャイロで見張る。上下に傾けるのはOK（重力センサーで直す）
+  const r=e.rotationRate,gc=gravCam();
+  if(r&&gc&&LV.accT&&LV.step!=='edge'){const dt=Math.min(0.1,(now-LV.accT)/1000);
+    const th=screenAngle()*D2R,c=Math.cos(th),sn=Math.sin(th);const wx=(r.beta||0),wy=(r.gamma||0),wz=(r.alpha||0); // 端末の座標（x右・y上・z手前）の回転の速さ（°/秒）
+    const sx=wx*c-wy*sn,sy=wx*sn+wy*c;const wc=[sx,-sy,-wz];const yawRate=dot(wc,gc);
+    if(Math.abs(yawRate)>0.3)LV.rot+=yawRate*dt;} // 小さな揺れ（雑音）は数えない
+  LV.accT=now;
+}
+function gravCam(){ // カメラの座標（x右・y下・z写す向き）での真下
+  if(!LV||!LV.acc||performance.now()-LV.accT>800)return null;
+  const a=LV.acc.map(x=>x*LV.sign);const d=[-a[0],-a[1],-a[2]];
+  const th=screenAngle()*D2R,c=Math.cos(th),s=Math.sin(th);
+  const sx=d[0]*c-d[1]*s,sy=d[0]*s+d[1]*c;
+  return nrm([sx,-sy,-d[2]]);
+}
+function liveDragSetup(){
+  const c=$('ov');c.style.pointerEvents='auto';c.style.touchAction='none';
+  c.onpointerdown=e=>{if(mode!=='live'||LV.step!=='edge')return;if(Math.abs(e.clientY/innerHeight-LV.guide)<0.14){LV.drag=true;c.setPointerCapture(e.pointerId);}};
+  c.onpointermove=e=>{if(!LV||!LV.drag)return;LV.guide=Math.max(0.3,Math.min(0.9,e.clientY/innerHeight));LV.edge=[];};
+  c.onpointerup=c.onpointercancel=()=>{if(LV&&LV.drag){LS.set('gs2',LV.guide);LV.drag=null;}};
+}
+const robSdL=a=>{if(a.length<3)return 0;const b=[...a].sort((x,y)=>x-y),md=b[b.length>>1];const d=b.map(x=>Math.abs(x-md)).sort((x,y)=>x-y);return 1.4826*d[d.length>>1];};
+const medL=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1];};
+function lvSource(){return window.__fakeFrame||$('vid');} // テスト用に、映像の代わりの画像を使えるように
+function lvSize(){const s=lvSource();return s.videoWidth?[s.videoWidth,s.videoHeight]:[s.width,s.height];}
+function lvF(){const [W,H]=lvSize();const z=window.__fakeZoom||curZoom()||1;return LS.get('fr',F_RATIO_DEF)*Math.max(W,H)*z;}
+function liveFrame(){
+  const now=performance.now();if(now-LV.lastProc<(LV.step==='mato'?250:100))return;LV.lastProc=now;
+  if(LV.step==='edge')lvEdgeFrame(now);else if(LV.step==='mato')lvMatoFrame(now);
+  liveDraw();liveUI();
+}
+function lvGrav(now,G,w,h,f){
+  let g=gravCam(),src='sensor';
+  if(!g){ // センサーが無い時は、柱などの縦の線
+    if(now-LV.vgT>900&&G){LV.vgT=now;try{const P={cv:work,W:w,H:h,L:Math.max(w,h),sm:G,sw:w,sh:h,sc:1};const vs=phFindVerticals(P);const gr=vs.length>=2?phGravity(vs,f):null;LV.vg=gr?gr.g:null;}catch(e){LV.vg=null;}}
+    g=LV.vg;src=g?'lines':'';
+  }
+  LV.gSrc=src;LV.g=g;
+  if(g){LV.gHist.push({t:now,g});while(LV.gHist.length&&now-LV.gHist[0].t>600)LV.gHist.shift();}
+  LV.still=!!g&&LV.gHist.length>2&&Math.acos(Math.min(1,dot(LV.gHist[0].g,g)))*R2D<0.5&&(src!=='sensor'||Math.abs((LV.accMag||9.8)-9.81)<1.0);
+  return g;
+}
+function lvEdgeFrame(now){
+  const src=lvSource(),[W,H]=lvSize();if(!W)return;
+  const sc=Math.min(1,1280/Math.max(W,H)),w=Math.round(W*sc),h=Math.round(H*sc);
+  if(!work||work.width!==w||work.height!==h){work=document.createElement('canvas');work.width=w;work.height=h;wctx=work.getContext('2d',{willReadFrequently:true});}
+  wctx.drawImage(src,0,0,w,h);const px=wctx.getImageData(0,0,w,h).data;
+  const G=new Float32Array(w*h);for(let i=0,j=0;i<G.length;i++,j+=4)G[i]=0.299*px[j]+0.587*px[j+1]+0.114*px[j+2];
+  const M=lvMap();const toFy=sy=>((sy-M.oy)/M.s)*sc;const x0=Math.max(2,Math.round((0-M.ox)/M.s*sc)),x1=Math.min(w-2,Math.round((M.sw-M.ox)/M.s*sc));
+  const half=Math.max(8,Math.round(0.07*innerHeight/M.s*sc));
+  const yc=Math.round(toFy(LV.guide*innerHeight)),top=Math.max(1,yc-half),bot=Math.min(h-2,yc+half);
+  const L=bot-top>8?findEdge(G.subarray(top*w,bot*w),w,bot-top,x0,x1,w/2,h/2-top):null;
+  const Ls=L&&L.q>=0.35&&L.sd<2.2?{k:L.k,b:L.m,mx:0,my:L.m,vertical:false,xa:L.xa,xb:L.xb,sd:L.sd,n:Math.max(25,L.q*(x1-x0)/2)}:null;
+  LV.res.s=Ls;LV.w=w;LV.h=h;LV.sc=sc;
+  const f=lvF()*sc;const g=lvGrav(now,G,w,h,f);
+  if(Ls&&g&&LV.still){const ds=phDir(Ls,g,f);if(ds.every(isFinite)){LV.edge.push({ds,g});if(LV.edge.length>40)LV.edge.shift();}}
+}
+function lvEdgeDone(){
+  if(LV.edge.length<8)return;
+  const avg=k=>nrm([0,1,2].map(i=>LV.edge.reduce((s,e)=>s+e[k][i],0)/LV.edge.length));
+  LV.ds=avg('ds');LV.g0=avg('g');
+  // 向きのばらつき（°）
+  LV.dsSd=robSdL(LV.edge.map(e=>Math.atan2(dot(cross(LV.ds,e.ds),LV.g0),dot(LV.ds,e.ds))*R2D))/Math.sqrt(LV.edge.length/3);
+  LV.step='mato';LV.rot=0;LV.tracks=[];LV.nFr=0;LV.zoom1=curZoom()||1;
+  // 三脚はそのまま、ズームして的を大きく写す（使える機種だけ。最大3倍まで）
+  try{const c=track&&track.getCapabilities&&track.getCapabilities();if(c&&c.zoom){const z=Math.min(c.zoom.max,2.5);track.applyConstraints({advanced:[{zoom:z}]}).catch(()=>{});
+    const zw=$('zoomwrap');zw.hidden=false;const zi=$('zoom');zi.min=c.zoom.min;zi.max=Math.min(c.zoom.max,10);zi.step=c.zoom.step||0.1;zi.value=z;$('zoomv').textContent=(+z).toFixed(1)+'×';
+    onZoom=()=>{LV.tracks=[];LV.nFr=0;};}}catch(e){}
+}
+// a を b に重ねる最小の回転で、v を回す（ロドリゲスの公式）
+function rotMin(a,b,v){const k=cross(a,b),s=Math.hypot(...k),c=dot(a,b);if(s<1e-9)return v.slice();const u=k.map(x=>x/s);
+  const uv=cross(u,v),ud=dot(u,v);return nrm([0,1,2].map(i=>v[i]*c+uv[i]*s+u[i]*ud*(1-c)));}
+function lvMap(){const [W,H]=lvSize();const sw=innerWidth,sh=innerHeight;const s=Math.max(sw/W,sh/H);return {W,H,s,ox:(sw-W*s)/2,oy:(sh-H*s)/2,sw,sh};}
+function lvMatoFrame(now){
+  const src=lvSource(),[W,H]=lvSize();if(!W)return;
+  const L0=Math.max(W,H),s1=Math.min(1,2560/L0);const Wc=Math.round(W*s1),Hc=Math.round(H*s1);
+  if(!full||full.width!==Wc||full.height!==Hc){full=document.createElement('canvas');full.width=Wc;full.height=Hc;fctx=full.getContext('2d',{willReadFrequently:true});}
+  fctx.drawImage(src,0,0,Wc,Hc);
+  const sc=Math.min(1,1600/Math.max(Wc,Hc)),sw=Math.round(Wc*sc),sh=Math.round(Hc*sc);
+  if(!work||work.width!==sw||work.height!==sh){work=document.createElement('canvas');work.width=sw;work.height=sh;wctx=work.getContext('2d',{willReadFrequently:true});}
+  wctx.drawImage(full,0,0,sw,sh);const d=wctx.getImageData(0,0,sw,sh).data;const sm=new Float32Array(sw*sh);for(let i=0,j=0;i<sm.length;i++,j+=4)sm[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  const P={cv:full,W:Wc,H:Hc,L:Math.max(Wc,Hc),sm,sw,sh,sc,f:lvF()*s1};LV.P=P;LV.s1=s1;
+  lvGrav(now,null,0,0,P.f);
+  const found=[];
+  // 前のフレームで見つけた的の周りを先に見る（速く・安定）
+  LV.tracks.forEach(t=>{const m=phRefineMato(P,t.cx,t.cy,t.a);if(m)found.push(m);});
+  if(LV.nFr%4===0||found.length<2){phFindMato(P).forEach(c=>{if(found.some(m=>Math.hypot(m.cx-c.cx,m.cy-c.cy)<c.R))return;const m=phRefineMato(P,c.cx,c.cy,c.R);if(m&&!found.some(q=>Math.hypot(q.cx-m.cx,q.cy-m.cy)<m.a))found.push(m);});}
+  LV.nFr++;
+  found.forEach(m=>{let t=LV.tracks.find(t=>Math.hypot(t.cx-m.cx,t.cy-m.cy)<Math.max(4,m.a*0.6));
+    if(!t){t={cx:m.cx,cy:m.cy,a:m.a,as:[],cxs:[],cys:[],bs:[],sas:[]};LV.tracks.push(t);}
+    t.cx=m.cx;t.cy=m.cy;t.a=m.a;t.as.push(m.a);t.cxs.push(m.cx);t.cys.push(m.cy);t.bs.push(m.b);t.sas.push(m.sa);
+    if(t.as.length>60){t.as.shift();t.cxs.shift();t.cys.shift();t.bs.shift();t.sas.shift();}});
+  LV.found=found;
+  LV.out=lvCompute(false);
+}
+// 的の大きさから、曲がりと距離を出す
+function lvCompute(withMC){
+  const P=LV.P;if(!P||!LV.ds)return null;
+  const ts=LV.tracks.filter(t=>t.as.length>=Math.min(12,Math.max(5,LV.nFr*0.5))).sort((a,b)=>medL(a.cxs)-medL(b.cxs));
+  if(ts.length<2)return {n:ts.length};
+  const ms=ts.map(t=>({cx:medL(t.cxs),cy:medL(t.cys),a:medL(t.as),sa:Math.hypot(robSdL(t.as)/Math.sqrt(t.as.length),0.06,medL(t.sas)/Math.sqrt(t.as.length)),n:t.as.length}));
+  const solveOnce=(f,g,ds,jit)=>{
+    let m=nrm(cross(g,ds));if(m[2]<0)m=m.map(x=>-x);const up=g.map(x=>-x);
+    let phi=0,out=null;
+    for(let it=0;it<8;it++){if(out)phi=(phi+out.phi)/2;
+      const e=nrm([0,1,2].map(i=>Math.cos(phi)*ds[i]-Math.sin(phi)*m[i]));
+      const pts=ms.map((q,i)=>{const p=phMatoPos({W:P.W,H:P.H,f},{...q,a:q.a+(jit?jit[i]:0)},e,up).P;return {s:dot(p,m),w:dot(p,ds),r:Math.hypot(...p)};});
+      const n=pts.length,mw=pts.reduce((a,b)=>a+b.w,0)/n,msd=pts.reduce((a,b)=>a+b.s,0)/n;
+      let sxx=0,sxy=0;pts.forEach(p=>{sxx+=(p.w-mw)**2;sxy+=(p.w-mw)*(p.s-msd);});const slope=sxx>0?sxy/sxx:0;
+      out={phi:Math.atan(-slope),pts,span:Math.max(...pts.map(p=>p.w))-Math.min(...pts.map(p=>p.w))};
+    }
+    return out;};
+  const gNow=LV.g||LV.g0;const dsNow=rotMin(LV.g0,gNow,LV.ds);
+  const base=solveOnce(P.f,gNow,dsNow,null);if(!base)return null;
+  const res={n:ms.length,phi:base.phi*R2D,pts:base.pts,ms,span:base.span};
+  if(withMC||!LV.lastMC||performance.now()-LV.lastMC>1500){LV.lastMC=performance.now();
+    const vals=[],rs=ms.map(()=>[]);
+    for(let k=0;k<120;k++){const fk=P.f*(1+gaussR()*(LS.get('fr',null)?0.015:0.12));const gk=nrm(gNow.map(x=>x+gaussR()*0.3*D2R));
+      const rot=gaussR()*Math.hypot(LV.dsSd||0.2,0.15)*D2R;const d0=rotMin(gNow,gk,dsNow);const ds=nrm([0,1,2].map(i=>d0[i]*Math.cos(rot)+cross(gk,d0)[i]*Math.sin(rot)));
+      const o=solveOnce(fk,gk,ds,ms.map(q=>gaussR()*q.sa));if(o){vals.push(o.phi*R2D);o.pts.forEach((p,i)=>rs[i].push(p.r));}}
+    LV.mcPhi=robSdL(vals);LV.mcR=rs.map(robSdL);}
+  res.err=Math.sqrt((LV.mcPhi||0)**2+0.05**2);res.rErr=LV.mcR||[];
+  return res;
+}
+function liveDraw(){
+  const g=prepOverlay();const M=lvMap();
+  if(LV.step==='edge'){const sc=LV.sc||1;const toS=(u,v)=>[(u+LV.w/2)/sc*M.s+M.ox,(v+LV.h/2)/sc*M.s+M.oy];
+    const y=LV.guide*innerHeight,hh=0.07*innerHeight;g.fillStyle='rgba(96,165,250,.12)';g.fillRect(0,y-hh,innerWidth,hh*2);
+    g.setLineDash([8,6]);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.5;g.beginPath();g.moveTo(0,y);g.lineTo(innerWidth,y);g.stroke();g.setLineDash([]);
+    g.font='600 12px sans-serif';const lb='射場の縁をここに（帯は指で動かせます）';const tw=g.measureText(lb).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(8,y-hh+2,tw+14,20);g.fillStyle='#fff';g.fillText(lb,15,y-hh+16);
+    const L=LV.res.s;if(L){const p=toS(L.xa-LV.w/2,L.k*(L.xa-LV.w/2)+L.b),q=toS(L.xb-LV.w/2,L.k*(L.xb-LV.w/2)+L.b);g.strokeStyle='#60a5fa';g.lineWidth=4;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke();}
+  }else if(LV.step==='mato'&&LV.P){const k=1/LV.s1;
+    (LV.found||[]).forEach(m=>{g.strokeStyle='#22d3ee';g.lineWidth=2.5;g.beginPath();g.ellipse(m.cx*k*M.s+M.ox,m.cy*k*M.s+M.oy,m.a*k*M.s,m.b*k*M.s,0,0,7);g.stroke();});
+    const o=LV.out;if(o&&o.pts){o.ms.forEach((q,i)=>{const x=q.cx*k*M.s+M.ox,y=(q.cy-q.a*1.6)*k*M.s+M.oy;const t=o.pts[i].r.toFixed(2)+'m';g.font='700 13px sans-serif';const tw=g.measureText(t).width;
+      g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-tw/2-5,y-16,tw+10,19);g.fillStyle='#fff';g.textAlign='center';g.fillText(t,x,y-2);g.textAlign='left';});}
+  }
+  if(LV.g){const ang=Math.atan2(-LV.g[0],LV.g[1]);const cx=innerWidth/2,cy=innerHeight*0.1,r=34;g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2;g.beginPath();g.moveTo(cx-r*Math.cos(ang),cy-r*Math.sin(ang));g.lineTo(cx+r*Math.cos(ang),cy+r*Math.sin(ang));g.stroke();}
+}
+function liveUI(){
+  const sens=[LV.gSrc==='sensor'?'傾きセンサー':LV.gSrc==='lines'?'縦の線で基準':'基準なし',LV.gSrc?'ok':'ng'];
+  if(LV.step==='edge'){
+    const n=LV.edge.length,ok=n>=8;
+    const msg=!LV.gSrc?'0°の基準が取れていません（傾きセンサーが使えない時は、柱などまっすぐ立っている物も入れてください）。'
+      :!LV.res.s?'<b>三脚に固定</b>し、ズームせずに、<b>射場の縁</b>（矢道側のまっすぐな縁）を青い帯に入れてください。'
+      :ok?'射場の縁の向きが取れました。<b>三脚は動かさずに</b>「次へ」を押してください。':'そのまま止めてください…';
+    setPanel('① 射場の縁',msg,[sens,['射場の縁',LV.res.s?'ok':'ng'],[LV.still?'止まっている':'動いている',LV.still?'ok':'']],Math.min(1,n/8),
+      `<button class="btn" style="flex:1" ${ok?'':'disabled'} onclick="lvEdgeDone()">次へ（的を測る）</button>`);
+  }else if(LV.step==='mato'){
+    const o=LV.out,moved=Math.abs(LV.rot)>1.0;
+    let msg;
+    if(moved)msg='<span style="color:#fca5a5">三脚を横に回したようです（上下に傾けるのはOK）。①からやり直してください。</span>';
+    else if(!o||o.n<2)msg=`三脚は<b>横には回さず</b>（上下に傾けるのはOK）、<b>安土に並んだ的</b>（2つ以上。左右の端ほど正確）が画面に入るようにしてください。スマホは<b>横向き</b>がおすすめです。${(track&&track.getCapabilities&&track.getCapabilities().zoom)?'的がはみ出す時は、ズームを少し戻してください。':''}`;
+    else msg=`<div style="font-size:32px;font-weight:800;line-height:1.1">${Math.abs(o.phi).toFixed(1)}°<span style="font-size:14px;font-weight:600;margin-left:6px">±${o.err.toFixed(1)}°</span></div>
+      <div style="font-size:13px;margin-top:2px">${Math.abs(o.phi)<o.err?'ほぼまっすぐ':(o.phi>0?'安土の右側が手前':'安土の左側が手前')}　的 ${o.n}個</div>`;
+    const prog=o&&o.ms?Math.min(1,Math.min(...o.ms.map(q=>q.n))/30):0;
+    setPanel('② 的を測る',msg,[sens,['的 '+((o&&o.n)||0)+'個',o&&o.n>=2?'ok':'ng'],[moved?'向きが変わった':'三脚OK',moved?'ng':'ok']],prog,
+      `<button class="btn" style="flex:1" ${o&&o.n>=2&&prog>=0.5&&!moved?'':'disabled'} onclick="liveRecord()">この値で記録</button><button class="btn2" onclick="startLive()">①から</button>`);
+  }
+}
+function liveRecord(){
+  const o=lvCompute(true);if(!o||o.n<2)return;stopCam();
+  const fr=LS.get('fr',null);
+  show('result');
+  const rows=o.ms.map((q,i)=>`<div class="mrow" style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #eef0f3"><span>${i===0?'左端':i===o.ms.length-1?'右端':'左から'+(i+1)+'つ目'}の的</span><b>${o.pts[i].r.toFixed(2)}m <span class="pm">±${((o.rErr||[])[i]||0).toFixed(2)}</span></b></div>`).join('');
+  const ds=o.pts[o.pts.length-1].s-o.pts[0].s;
+  $('resbody').innerHTML=`<div class="top"><button class="x" onclick="show('home');renderLast()">←</button><h1>安土チェックの結果</h1></div>`+
+    bendResultHtml(o.phi,o.err,`ライブで測定：射場の縁の向き（${LV.gSrc==='sensor'?'傾きセンサー':'縦の線'}を0°の基準）と、的 ${o.n}個の大きさ（それぞれ数十フレームの平均）から計算。<br>±は、的の大きさの読み取り・画角・センサー・縁の向きのずれを揺らして出した目安です。`,
+      `<div style="font-size:12.5px;color:#4b5563;margin-top:6px">${Math.abs(ds)<0.005?'左右の端の的の奥行きは同じ':`${ds<0?'右':'左'}の端の的が、${Math.abs(ds*100).toFixed(1)}cm 手前`}（左右の端の的の間 ${o.span.toFixed(2)}m）</div>`)+
+    `<div class="card"><div class="sub" style="margin-bottom:4px">カメラ（三脚）から各的の中心まで</div>${rows}
+      <div class="sub" style="margin-top:6px">${fr?'画角は巻き尺で合わせた値を使っています。':'距離は画角の目安（±12%）から出しているので、巻き尺で一度合わせると正確になります。'}</div>
+      <div style="display:flex;gap:6px;margin-top:8px;align-items:center"><input id="calD" type="number" step="0.01" placeholder="巻き尺の距離（m）" style="flex:1;min-width:0;padding:8px;border:1px solid #d1d5db;border-radius:8px"><select id="calI" style="padding:8px;border:1px solid #d1d5db;border-radius:8px">${o.ms.map((_,i)=>`<option value="${i}">${i===0?'左端':i===o.ms.length-1?'右端':(i+1)+'つ目'}</option>`).join('')}</select><button class="btn2" onclick="lvCalib()">合わせる</button></div></div>
+    <button class="btn" style="width:100%;margin-top:10px" onclick="startLive()">もう一度測る</button>
+    <button class="btn2" style="width:100%;margin-top:8px" onclick="show('home');renderLast()">ホームへ</button>`;
+  LV.lastOut=o;
+  LS.set('lastDist',{type:'dist',d:o.pts.reduce((a,p)=>a+p.r,0)/o.pts.length,err:Math.max(...(o.rErr||[0])),t:Date.now()});
+}
+function lvCalib(){ // 巻き尺で測った距離に合わせて、画角（焦点距離の割合）を直す
+  const o=LV&&LV.lastOut;const d=+$('calD').value,i=+$('calI').value;if(!o||!(d>1&&d<100))return;
+  const r=o.pts[i].r;const fr=LS.get('fr',F_RATIO_DEF)*(d/r); // 距離はほぼ f に比例
+  LS.set('fr',fr);alert('画角を合わせました。次の測定から、距離がより正確になります。');
+}
+
+function renderLast(){
+  const b=LS.get('lastBend',null),d=LS.get('lastDist',null);
+  const fmt=t=>{const x=new Date(t);return (x.getMonth()+1)+'/'+x.getDate()+' '+x.getHours()+':'+String(x.getMinutes()).padStart(2,'0');};
+  $('lastRes').innerHTML=(b||d)?`<div class="card"><div class="sub" style="margin-bottom:4px">前回の結果</div>
+    ${b?`<div style="font-size:14px">曲がり ${Math.abs(b.phi).toFixed(1)}° ±${b.err.toFixed(1)}°　<span class="sub">${fmt(b.t)}</span></div>`:''}
+    ${d?`<div style="font-size:14px">距離 ${d.d.toFixed(2)}m ±${d.err.toFixed(2)}m　<span class="sub">${fmt(d.t)}</span></div>`:''}</div>`:'';
+}
+renderLast();
+// ライブ測定は、カメラとセンサーを使える所（ホーム画面のアプリの外枠）で開いた時だけ出す
+(function(){const b=$('liveBox');if(!b)return;
+  b.innerHTML=liveOK()?`<button class="big" onclick="startLive()" style="border:2px solid #1a2744"><b>カメラで自動で測る<span style="font-size:11px;color:#15803d;margin-left:6px">三脚・いちばん正確（±0.3〜0.8°）</span></b><span>三脚に固定して、①射場の縁を帯に入れる → ②そのまま安土に並んだ的を写すだけ。曲がりと、各的までの距離が出ます。</span></button>`
+    :`<div class="card sub" style="font-size:12px">「カメラで自動で測る」は、ホーム画面のアプリを最新にすると使えます（今は写真で測れます）。</div>`;})();
+/* =====================================================================
+   写真だけで測る（傾きセンサー不要）
+   ・鉛直（0°の基準）は、写真に写った柱・支柱など「まっすぐ立っている線」から自動で求める
+   ・射場の縁・安土の縁は、タップした所のまっすぐな縁に自動で吸い付く
+   ・3次元のベクトル計算：
+       線の「見える面」の法線 n と鉛直 g から、水平な線の向き d = n × g
+       2本の向きの角度 φ = atan2((d1×d2)·g, d1·d2)
+       的の位置は、写った大きさから距離 r を出し、P = r・(視線の向き)
+   ===================================================================== */
+const PH={img:null,W:0,H:0,f:0,fSrc:'',ex:{},lens:'',sm:null,sw:0,sh:0,sc:1,verts:[],g:null,gSd:null,lines:{s:null,a:[]},matos:[],mode:'',step:'',mPh:[null,null],ref:null};
+let phView={s:1};
+
+/* ---------- 写真の読み込みと Exif（焦点距離） ---------- */
+function phExif(buf){
+  const out={};
+  try{
+    const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return out;
+    let o=2;
+    while(o<v.byteLength-10){
+      const m=v.getUint16(o);if((m&0xFF00)!==0xFF00)break;const len=v.getUint16(o+2);
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){
+        const t=o+10,le=v.getUint16(t)===0x4949;const u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+        const str=(p,n)=>{let s='';for(let i=0;i<n;i++){const c=v.getUint8(p+i);if(!c)break;s+=String.fromCharCode(c);}return s.trim();};
+        const rd=(ifd,cb)=>{const n=u16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;cb(u16(e),u16(e+2),u32(e+4),e+8);}};
+        let ep=0;
+        rd(t+u32(t+4),(tag,type,cnt,vp)=>{if(tag===0x8769)ep=u32(vp);if(tag===0x010F||tag===0x0110){const p=cnt>4?t+u32(vp):vp;out[tag===0x010F?'make':'model']=str(p,cnt);}});
+        if(ep)rd(t+ep,(tag,type,cnt,vp)=>{if(tag===0xA405)out.f35=u16(vp);if(tag===0x920A){const p=t+u32(vp);const d=u32(p+4);if(d)out.fmm=u32(p)/d;}});
+        break;
+      }
+      o+=2+len;
+    }
+  }catch(e){}
+  return out;
+}
+function phLensKey(ex){return ((ex.make||'')+' '+(ex.model||'')+' '+(ex.fmm?ex.fmm.toFixed(2):'')).trim()||'default';}
+async function phLoad(file){
+  const buf=await file.arrayBuffer();const ex=phExif(buf);
+  const url=URL.createObjectURL(file);
+  const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=url;});
+  const L0=Math.max(img.naturalWidth,img.naturalHeight),s=Math.min(1,4000/L0);
+  const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);
+  cv.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+  const W=cv.width,H=cv.height,L=Math.max(W,H);
+  const sc=Math.min(1,1600/L),sw=Math.round(W*sc),sh=Math.round(H*sc);
+  const c2=document.createElement('canvas');c2.width=sw;c2.height=sh;const x2=c2.getContext('2d');x2.drawImage(cv,0,0,sw,sh);
+  const d=x2.getImageData(0,0,sw,sh).data;const sm=new Float32Array(sw*sh);
+  for(let i=0,j=0;i<sm.length;i++,j+=4)sm[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  const lens=phLensKey(ex);
+  let f,fSrc;const cal=LS.get('cal_'+lens,null);
+  if(cal){f=cal*L;fSrc='cal';}else if(ex.f35){f=ex.f35/43.267*1.25*L;fSrc='exif';}else{f=25/43.267*1.25*L;fSrc='guess';}
+  return {cv,W,H,L,ex,lens,f,fSrc,sm,sw,sh,sc};
+}
+function phPatch(P,x0,y0,w,h){
+  x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));w=Math.max(2,Math.min(P.W-x0,Math.ceil(w)));h=Math.max(2,Math.min(P.H-y0,Math.ceil(h)));
+  const d=P.cv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data;const g=new Float32Array(w*h);
+  for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  return {x0,y0,w,h,g,at(x,y){x-=x0;y-=y0;if(x<0||y<0||x>w-1.001||y>h-1.001)return NaN;const ix=x|0,iy=y|0,fx=x-ix,fy=y-iy,p=iy*w+ix;return g[p]*(1-fx)*(1-fy)+g[p+1]*fx*(1-fy)+g[p+w]*(1-fx)*fy+g[p+w+1]*fx*fy;}};
+}
+
+/* ---------- 直線：当てはめ（傾き・切片のばらつきも） ---------- */
+// 横寄りの線は y = k x + b、縦寄りの線は x = k y + b として当てはめ、最後は a x + b y + c = 0（中心からの座標）に直す
+function phFitLine(pts,vertical){
+  let use=pts,fit=null;
+  for(let it=0;it<6;it++){
+    const n=use.length;let sx=0,sy=0;use.forEach(p=>{const X=vertical?p[1]:p[0],Y=vertical?p[0]:p[1];sx+=X;sy+=Y;});const mx=sx/n,my=sy/n;
+    let sxx=0,sxy=0;use.forEach(p=>{const X=vertical?p[1]:p[0],Y=vertical?p[0]:p[1];sxx+=(X-mx)**2;sxy+=(X-mx)*(Y-my);});
+    const k=sxy/sxx,b=my-k*mx;const res=use.map(p=>{const X=vertical?p[1]:p[0],Y=vertical?p[0]:p[1];return Y-(k*X+b);});
+    const sd=Math.sqrt(res.reduce((s,v)=>s+v*v,0)/Math.max(1,n-2))||1e-6;
+    fit={k,b,mx,my,sd,n,sk:sd/Math.sqrt(sxx),sm:sd/Math.sqrt(n),vertical,x0:Infinity,x1:-Infinity};
+    const keep=use.filter((p,i)=>Math.abs(res[i])<2.5*sd+0.1);if(keep.length===use.length||keep.length<12)break;use=keep;
+  }
+  use.forEach(p=>{const X=vertical?p[1]:p[0];fit.x0=Math.min(fit.x0,X);fit.x1=Math.max(fit.x1,X);});
+  fit.pts=use.length;return fit;
+}
+function phHomog(L,k,m){ // k,m を差し替えて、a u + b v + c = 0
+  k=k==null?L.k:k;const b=m==null?L.b:(m-k*L.mx);
+  return L.vertical?[1,-k,-b]:[-k,1,-b];
+}
+/* ---------- タップした所のまっすぐな縁に吸い付く ---------- */
+function phSnap(P,x,y,wantVertical){
+  const R=Math.round(P.L*0.05);const Q=phPatch(P,x-R,y-R,2*R,2*R);const w=Q.w,h=Q.h,G=Q.g;
+  const pts=[];
+  for(let yy=1;yy<h-1;yy++)for(let xx=1;xx<w-1;xx++){const p=yy*w+xx;
+    const gy=(G[p+w-1]+2*G[p+w]+G[p+w+1])-(G[p-w-1]+2*G[p-w]+G[p-w+1]),gx=(G[p-w+1]+2*G[p+1]+G[p+w+1])-(G[p-w-1]+2*G[p-1]+G[p+w-1]);
+    const along=wantVertical?gx:gy,across=wantVertical?gy:gx;
+    if(Math.abs(along)<60||Math.abs(along)<1.3*Math.abs(across))continue;pts.push(xx+Q.x0,yy+Q.y0,along);}
+  if(pts.length<30)return null;
+  // 投票：タップ地点を通る近くの、まっすぐな線
+  const NA=141,amax=35*Math.PI/180;const acc=new Map();let best=null,bv=0;
+  for(let i=0;i<pts.length;i+=3){const X=wantVertical?pts[i+1]-y:pts[i]-x,Y=wantVertical?pts[i]-x:pts[i+1]-y,gv=pts[i+2];
+    for(let t=0;t<NA;t++){const a=-amax+2*amax*t/(NA-1);const r=Math.round(Y-Math.tan(a)*X);if(Math.abs(r)>R*0.5)continue;
+      const key=(t*4096+r+2048)*2+(gv>0?1:0);const nv=(acc.get(key)||0)+Math.abs(gv)/(1+Math.abs(r)/(R*0.15));acc.set(key,nv);if(nv>bv){bv=nv;best=key;}}}
+  if(best==null)return null;
+  const pol=best%2,tb=(best-pol)/2,t=Math.floor(tb/4096),r=tb-t*4096-2048;const k=Math.tan(-amax+2*amax*t/(NA-1));
+  return phTrack(P,x,y,k,r,pol?1:-1,wantVertical);
+}
+// 線に沿って両方向へたどり、縁の位置を小数点以下まで拾う
+function phTrack(P,x,y,k,r,sgn,vert){
+  const pos=s=>vert?[x+(k*s+r),y+s]:[x+s,y+(k*s+r)]; // s：線に沿った長さ
+  const pts=[];const step=Math.max(2,P.L/800),band=4;
+  for(const dir of [1,-1]){let miss=0;
+    for(let s=(dir>0?0:-step);Math.abs(s)<P.L;s+=dir*step){
+      const [cx,cy]=pos(s);if(cx<4||cy<4||cx>P.W-5||cy>P.H-5)break;
+      const Q=phPatch(P,cx-band-3,cy-band-3,2*band+7,2*band+7);
+      const prof=[];for(let d=-band;d<=band;d+=0.25){const qx=vert?cx+d:cx,qy=vert?cy:cy+d;
+        let sum=0,nn=0;for(const e of [-1,0,1]){const v=vert?Q.at(qx,qy+e):Q.at(qx+e,qy);if(!isNaN(v)){sum+=v;nn++;}}prof.push(nn?sum/nn:NaN);}
+      if(prof.some(isNaN)){miss++;if(miss>6)break;continue;}
+      let bi=-1,bv=0;for(let i=2;i<prof.length-2;i++){const dd=sgn*((prof[i+2]+prof[i+1])-(prof[i-1]+prof[i-2]));if(dd>bv){bv=dd;bi=i;}}
+      if(bi<3||bi>prof.length-4||bv<14){miss++;if(miss>6)break;continue;}
+      miss=0;
+      const gg=i=>sgn*((prof[i+2]+prof[i+1])-(prof[i-1]+prof[i-2]));const dm=gg(bi-1),d0=gg(bi),dp=gg(bi+1),den=dm-2*d0+dp,off=den?0.5*(dm-dp)/den:0;
+      const dd=-band+(bi+Math.max(-1,Math.min(1,off)))*0.25;
+      pts.push(vert?[cx+dd-P.W/2,cy-P.H/2]:[cx-P.W/2,cy+dd-P.H/2]);
+    }}
+  if(pts.length<20)return null;
+  const fit=phFitLine(pts,vert);
+  if(fit.sd>1.5||fit.x1-fit.x0<P.L*0.04)return null;
+  return fit;
+}
+/* ---------- 鉛直（0°の基準）を、写真の縦の線から自動で求める ---------- */
+function phFindVerticals(P){
+  const {sm,sw,sh,sc}=P;const pts=[];
+  for(let y=1;y<sh-1;y++)for(let x=1;x<sw-1;x++){const p=y*sw+x;
+    const gx=(sm[p-sw+1]+2*sm[p+1]+sm[p+sw+1])-(sm[p-sw-1]+2*sm[p-1]+sm[p+sw-1]),gy=(sm[p+sw-1]+2*sm[p+sw]+sm[p+sw+1])-(sm[p-sw-1]+2*sm[p-sw]+sm[p-sw+1]);
+    if(Math.abs(gx)<80||Math.abs(gx)<2.5*Math.abs(gy))continue;pts.push(x,y,gx);}
+  const NA=81,amax=20*Math.PI/180;const acc=new Map();
+  for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],g=pts[i+2];
+    for(let t=0;t<NA;t++){const a=-amax+2*amax*t/(NA-1);const r=Math.round(x-sw/2-Math.tan(a)*(y-sh/2));const key=(t*8192+r+4096)*2+(g>0?1:0);acc.set(key,(acc.get(key)||0)+Math.abs(g));}}
+  const peaks=[...acc.entries()].sort((a,b)=>b[1]-a[1]);const chosen=[];
+  for(const [key] of peaks){if(chosen.length>=14)break;const pol=key%2,tb=(key-pol)/2,t=Math.floor(tb/8192),r=tb-t*8192-4096;
+    if(chosen.some(c=>Math.abs(c.r-r)<=4))continue;chosen.push({t,r,pol,k:Math.tan(-amax+2*amax*t/(NA-1))});}
+  const lines=[];
+  for(const c of chosen){
+    // その線を支える点のまん中あたりから、元の写真でたどる
+    const sup=[];for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1];if((pts[i+2]>0)!==(c.pol===1))continue;if(Math.abs(x-sw/2-(c.r+c.k*(y-sh/2)))<=1.5)sup.push(y);}
+    if(sup.length<sh*0.05)continue;sup.sort((a,b)=>a-b);const ym=sup[sup.length>>1];
+    const xm=sw/2+c.r+c.k*(ym-sh/2);
+    const L=phTrack(P,xm/sc,ym/sc,c.k,0,c.pol?1:-1,true);
+    if(L&&L.x1-L.x0>P.H*0.08)lines.push(L);
+  }
+  return lines;
+}
+function phVP(lines){ // 線の集まる点（同次座標）＝ 最小固有値の固有ベクトル
+  const M=[[0,0,0],[0,0,0],[0,0,0]];
+  lines.forEach(L=>{const h=phHomog(L);const n=Math.hypot(h[0],h[1]);const l=[h[0]/n,h[1]/n,h[2]/n];const w=1/Math.max(1e-6,(L.sk*Math.max(100,(L.x1-L.x0)/2))**2+L.sm**2+0.05);
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)M[i][j]+=w*l[i]*l[j];});
+  let x=[0.1,1,0.001];
+  for(let it=0;it<80;it++){const s=solve(M.map(r=>r.slice()).map((r,i)=>{r[i]+=1e-9;return r;}),x);if(!s)break;const n=Math.hypot(...s);x=s.map(t=>t/n);}
+  return x;
+}
+function phGravity(lines,f){ // 縦の線が集まる点 → カメラから見た鉛直（下向き）
+  if(lines.length<2)return null;
+  let use=lines;
+  for(let it=0;it<4&&use.length>2;it++){
+    const v=phVP(use);const g=nrm([v[0],v[1],v[2]*f]);
+    // それぞれの線が、この鉛直とどれだけ合わないか（角度）
+    const errs=use.map(L=>{const h=phHomog(L);const n=nrm([h[0],h[1],h[2]/f]);return Math.abs(Math.asin(Math.max(-1,Math.min(1,dot(n,g)))))*R2D;});
+    const worst=errs.indexOf(Math.max(...errs));if(errs[worst]<0.4)break;use=use.filter((_,i)=>i!==worst);
+  }
+  const v=phVP(use);let g=nrm([v[0],v[1],v[2]*f]);if(g[1]<0)g=g.map(t=>-t);
+  return {g,used:use};
+}
+// 水平な線の、水平面での向き（カメラの右向きをそろえる）
+function phDir(L,g,f,dk,dm){const h=phHomog(L,dk==null?null:L.k+dk,dm==null?null:L.my+dm);const n=nrm([h[0],h[1],h[2]/f]);let d=nrm(cross(n,g));if(d[0]<0)d=d.map(t=>-t);return d;}
+function phAngle(d1,d2,g){let a=Math.atan2(dot(cross(d1,d2),g),dot(d1,d2))*R2D;if(a>90)a-=180;if(a<-90)a+=180;return a;}
+
+/* ---------- 的（星的）：探す・輪郭を測る ---------- */
+function phFindMato(P){
+  const {sm,sw,sh,sc}=P;const out=[];
+  for(const T of [235,210,185,160,135,110,90,70,55]){
+    const lab=new Int32Array(sw*sh);let nl=0;
+    for(let i=0;i<sw*sh;i++){if(sm[i]<T||lab[i])continue;nl++;const st=[i];lab[i]=nl;let n=0,x0=1e9,x1=-1,y0=1e9,y1=-1;
+      while(st.length){const p=st.pop();n++;const x=p%sw,y=(p/sw)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(n>sw*sh*0.02)break;
+        for(const q of [p-1,p+1,p-sw,p+sw]){if(q<0||q>=sw*sh||Math.abs((q%sw)-x)>1)continue;if(!lab[q]&&sm[q]>=T){lab[q]=nl;st.push(q);}}}
+      const w=x1-x0+1,h=y1-y0+1;if(w<5||w>sw/6||h<4)continue;const ar=w/h;if(ar<0.75||ar>1.6)continue;const fill=n/(w*h);if(fill<0.4||fill>0.95)continue;
+      const R=w/2,cx=(x0+x1)/2,cy=(y0+y1)/2,ry=h/w;const val=(xx,yy)=>{xx=Math.round(xx);yy=Math.round(yy);return (xx>=0&&yy>=0&&xx<sw&&yy<sh)?sm[yy*sw+xx]:NaN;};
+      let ok=0,rs=0,nA=0;for(let a=0;a<32;a++){const t=a*Math.PI/16,ca=Math.cos(t),sa=Math.sin(t);const ri=val(cx+ca*R*0.7,cy+sa*R*0.7*ry),ro=Math.min(val(cx+ca*R*1.4,cy+sa*R*1.4*ry),val(cx+ca*R*1.7,cy+sa*R*1.7*ry));
+        if(isNaN(ri)||isNaN(ro)){nA=0;break;}nA++;rs+=ri;if(ri-ro>35)ok++;}
+      if(!nA||ok/nA<0.85)continue;const ringM=rs/nA;const cen=val(cx,cy);if(ringM-cen<30)continue;
+      if(out.some(o=>Math.hypot(o.cx*sc-cx,o.cy*sc-cy)<R))continue;out.push({cx:cx/sc,cy:cy/sc,R:R/sc,score:(ringM-cen)*(ok/nA)*Math.min(1,w/8)});} // 同じ的を2度数えない（座標をそろえて比べる）
+  }
+  out.sort((a,b)=>b.score-a.score);return out.slice(0,10);
+}
+function phRefineMato(P,cx,cy,R0){
+  let R=R0,fit=null;
+  for(let it=0;it<2;it++){
+    const Q=phPatch(P,cx-R*1.8,cy-R*1.8,R*3.6,R*3.6);const pts=[];
+    for(let a=0;a<144;a++){const t=a*2*Math.PI/144,ca=Math.cos(t),sa=Math.sin(t);const r0=R*0.6,r1=R*1.5,st=0.25;const pr=[];
+      for(let r=r0;r<=r1;r+=st)pr.push(Q.at(cx+ca*r,cy+sa*r));if(pr.some(isNaN))continue;
+      const s=pr.map((v,i)=>(pr[Math.max(0,i-2)]+pr[Math.max(0,i-1)]+v+pr[Math.min(pr.length-1,i+1)]+pr[Math.min(pr.length-1,i+2)])/5);
+      let bi=-1,bv=0;for(let i=2;i<s.length-2;i++){const d=s[i+1]-s[i-1];if(d<bv){bv=d;bi=i;}}if(bi<0||-bv<6)continue;
+      const dm=s[bi]-s[bi-2],d0=s[bi+1]-s[bi-1],dp=s[bi+2]-s[bi],den=dm-2*d0+dp,off=den?0.5*(dm-dp)/den:0;const r=r0+(bi+Math.max(-1,Math.min(1,off)))*st;pts.push([ca*r,sa*r]);}
+    if(pts.length<30)return null;
+    let use=pts;
+    for(let k=0;k<4;k++){fit=ellipseFit(use);if(!fit)return null;const res=use.map(p=>Math.sqrt((p[0]-fit.cx)**2/fit.a**2+(p[1]-fit.cy)**2/fit.b**2)-1);
+      const s=Math.sqrt(res.reduce((t,v)=>t+v*v,0)/res.length)||1e-6;const keep=use.filter((p,i)=>Math.abs(res[i])<2.5*s+0.004);fit.sr=s;fit.n=keep.length;if(keep.length===use.length||keep.length<30)break;use=keep;}
+    cx+=fit.cx;cy+=fit.cy;R=fit.a;
+  }
+  if(fit.b/fit.a<0.6||fit.b/fit.a>1.25)return null;
+  return {cx,cy,a:fit.a,b:fit.b,sa:Math.max(0.03,fit.sr*fit.a*Math.sqrt(2/fit.n))};
+}
+function phAutoMato(P){for(const c of phFindMato(P)){const m=phRefineMato(P,c.cx,c.cy,c.R);if(m)return m;}return null;}
+function phMatoPos(P,m,e,up){ // 的の中心の3次元の位置（カメラから見て、m）
+  // 的（直径 D の円、横の向き e・縦の向き up の面）をカメラに写した時の横幅が、測った幅 2a と一致する距離 ρ を探す
+  // （斜めから見た縮み・画面の端ほど大きく写る効果も、全部そのまま計算に入る）
+  const u=m.cx-P.W/2,v=m.cy-P.H/2,rh=nrm([u,v,P.f]);
+  if(!e)e=nrm([rh[2],0,-rh[0]]);if(!up)up=nrm(cross(e,rh)).map(t=>-t);
+  const CS=PH_CS;
+  const wAt=rho=>{let mn=1e9,mx=-1e9;for(let i=0;i<CS.length;i++){const c=CS[i][0]*matoD/2,s_=CS[i][1]*matoD/2;
+      const X=rh[0]*rho+c*e[0]+s_*up[0],Z=rh[2]*rho+c*e[2]+s_*up[2];const x=X/Z;if(x<mn)mn=x;if(x>mx)mx=x;}return P.f*(mx-mn);};
+  let lo=0.3,hi=1000;for(let i=0;i<50;i++){const md=Math.sqrt(lo*hi);if(wAt(md)>2*m.a)lo=md;else hi=md;}
+  const r=Math.sqrt(lo*hi);return {P:rh.map(t=>t*r),r};
+}
+const PH_CS=Array.from({length:120},(_,i)=>[Math.cos(i*Math.PI/60),Math.sin(i*Math.PI/60)]);
+/* ---------- 画面 ---------- */
+function phShow(){show('photo');}
+function phPick(cb){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;$('phMsg').innerHTML='写真を読み込んでいます…';
+    try{const P=await phLoad(f);await new Promise(r=>setTimeout(r,30));cb(P);}catch(e){alert('写真を読み込めませんでした');}};
+  inp.click();
+}
+function phPickLib(cb){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;$('phMsg').innerHTML='写真を読み込んでいます…';try{cb(await phLoad(f));}catch(e){alert('写真を読み込めませんでした');}};inp.click();}
+const PH_STEPS={
+  one:{title:'写真1枚で曲がりを見る',first:'射場に立って、<b>射場の縁（矢道側）と安土が両方写る</b>ように、横向きで1枚撮ってください。<b>柱やフェンスの支柱など、まっすぐ立っている物</b>が写っていると、それを0°の基準にします。'},
+  two:{title:'同じ的を左右に置いて測る',first:'<b>① 基準の写真</b>：スマホを<b>三脚で射場に固定</b>し、ズームせずに、<b>射場の縁と、柱などまっすぐ立っている物</b>が写るように撮ってください。<br>このあと、<b>三脚は動かさずに</b>、同じ的を安土の左端・右端に置いて、的を1枚ずつ撮ります。<br>的の写真は、<b>的が画面からはみ出さない範囲でズーム</b>すると正確になります（1.5〜2倍。左と右は同じ倍率で）。'},
+  dist:{title:'写真で的までの距離',first:'的を大きく写すほど正確です（ズームしても大丈夫）。<b>星的</b>を撮ってください。'}
+};
+function phStart(mode){
+  PH.mode=mode;PH.step='photo';PH.lines={s:null,a:[]};PH.matos=[];PH.mPh=[null,null];PH.ref=null;PH.img=null;
+  show('photo');$('phTitle').textContent=PH_STEPS[mode].title;$('phRes').innerHTML='';
+  $('phMsg').innerHTML=PH_STEPS[mode].first;
+  $('phBtns').innerHTML=`<button class="btn" style="flex:1" onclick="phPick(phGot)">撮る</button><button class="btn2" style="flex:1" onclick="phPickLib(phGot)">写真を選ぶ</button>`;
+  $('phCv').hidden=true;
+}
+function phGot(P){
+  Object.assign(PH,{img:P});const A=PH.img;
+  $('phCv').hidden=false;
+  if(PH.mode==='dist'){PH.matos=[phAutoMato(A)].filter(Boolean);PH.step='mato';phRender();phCompute();return;}
+  if(PH.mode==='two'&&(PH.step==='photoL'||PH.step==='photoR')){ // 的の写真（左・右）
+    const side=PH.step==='photoL'?0:1;PH.mPh[side]=A;PH.matos[side]=phAutoMato(A);
+    PH.step=side?'matoR':'matoL';phRender();if(side)phCompute();return;
+  }
+  // 鉛直を自動で
+  $('phMsg').innerHTML='まっすぐ立っている線を探しています…';
+  setTimeout(()=>{
+    try{PH.verts=phFindVerticals(A);const gr=phGravity(PH.verts,A.f);PH.g=gr&&gr.g;PH.vUsed=gr?gr.used:[];}catch(e){PH.verts=[];PH.g=null;PH.vUsed=[];}
+    if(PH.mode==='two'){PH.ref=A;PH.mPh=[null,null];PH.matos=[null,null];}
+    PH.step='s';phRender();
+  },30);
+}
+function phRender(){
+  if(PH.mode==='two'){PH.img=PH.step==='matoL'?PH.mPh[0]:PH.step==='matoR'?PH.mPh[1]:PH.ref;}
+  const A=PH.img;if(!A)return;
+  const c=$('phCv');const wr=document.querySelector('#photo .wrap'),cs=getComputedStyle(wr);const cw=Math.min(wr.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),900);const s=cw/A.W;phView.s=s;
+  const dpr=devicePixelRatio||1;c.width=Math.round(cw*dpr);c.height=Math.round(A.H*s*dpr);c.style.width=cw+'px';c.style.height=Math.round(A.H*s)+'px';
+  const g=c.getContext('2d');g.setTransform(dpr*s,0,0,dpr*s,0,0);g.drawImage(A.cv,0,0);
+  const line=(L,col,wd)=>{if(!L)return;g.strokeStyle=col;g.lineWidth=wd/s;g.beginPath();
+    const P=t=>L.vertical?[L.k*t+L.b+A.W/2,t+A.H/2]:[t+A.W/2,L.k*t+L.b+A.H/2];const ext=(L.x1-L.x0)*0.1;g.moveTo(...P(L.x0-ext));g.lineTo(...P(L.x1+ext));g.stroke();};
+  const onRef=!(PH.mode==='two'&&(PH.step==='matoL'||PH.step==='matoR')); // 的の写真には、基準の写真の線は描かない
+  if(onRef){(PH.verts||[]).forEach(L=>line(L,(PH.vUsed||[]).includes(L)?'rgba(34,197,94,.9)':'rgba(200,200,200,.6)',2));
+    line(PH.lines.s,'#2563eb',4);PH.lines.a.forEach(L=>line(L,'#eab308',4));}
+  const showM=PH.mode==='two'?(PH.step==='matoL'?[PH.matos[0]]:PH.step==='matoR'?[PH.matos[1]]:[]):PH.matos;
+  showM.forEach(m=>{if(!m)return;g.strokeStyle='#06b6d4';g.lineWidth=3/s;g.beginPath();g.ellipse(m.cx,m.cy,m.a,m.b,0,0,7);g.stroke();});
+  const n=(PH.vUsed||[]).length;
+  const vMsg=PH.g?`<span style="color:#15803d">✓ 0°の基準（縦の線 ${n}本）</span>`:'<span style="color:#b45309">まっすぐ立っている線が見つかりません。下の「縦の線をタップ」で、柱などを2本以上タップしてください</span>';
+  const msgs={
+    s:`${vMsg}<br><b>射場の縁</b>（矢道側のまっすぐな縁）をタップしてください。青い線が付きます。`,
+    a:`${vMsg}<br><b>安土の横の縁</b>（屋根の前の縁・安土の下の縁など）をタップしてください（1〜3本、多いほど正確）。黄色い線が付きます。`,
+    ref2:`${vMsg}<br>基準の写真ができました。次に、三脚は動かさずに<b>的を安土の左端</b>に置いて撮ってください（的がはみ出さない範囲でズームOK）。`,
+    matoL:`② 左の的${PH.matos[0]?'を見つけました（水色の円）。違う時は、的の真ん中をタップしてください。':'が見つかりません。的の真ん中をタップしてください。'}<br>次に、三脚は動かさずに、<b>同じ的を安土の右端</b>に置いて撮ってください。`,
+    matoR:`③ 右の的${PH.matos[1]?'を見つけました（水色の円）。違う時は、的の真ん中をタップしてください。':'が見つかりません。的の真ん中をタップしてください。'}`,
+    v:'柱など、<b>まっすぐ立っている物</b>を2本以上タップしてください。',
+    mato:PH.matos[0]?'的を見つけました（水色の円）。違う時は、的の真ん中をタップしてください。':'的が見つかりません。的の真ん中をタップしてください。',
+  };
+  $('phMsg').innerHTML=msgs[PH.step]||'';
+  const btn=[];
+  if(PH.step==='s')btn.push(`<button class="btn2" style="flex:1" onclick="PH.step='v';phRender()">縦の線をタップ</button>`);
+  if(PH.step==='a')btn.push(`<button class="btn" style="flex:1" onclick="phCompute()" ${PH.lines.a.length?'':'disabled'}>計算する</button>`);
+  if(PH.step==='ref2')btn.push(`<button class="btn" style="flex:1" onclick="PH.step='photoL';phPick(phGot)">② 左の的を撮る</button><button class="btn2" onclick="PH.step='photoL';phPickLib(phGot)">選ぶ</button>`);
+  if(PH.step==='matoL')btn.push(`<button class="btn" style="flex:1" onclick="PH.step='photoR';phPick(phGot)" ${PH.matos[0]?'':'disabled'}>③ 右の的を撮る</button><button class="btn2" onclick="PH.step='photoR';phPickLib(phGot)" ${PH.matos[0]?'':'disabled'}>選ぶ</button>`);
+  if(PH.step==='v')btn.push(`<button class="btn" style="flex:1" onclick="PH.step='s';phRender()">決定</button>`);
+  btn.push(`<button class="btn2" onclick="phStart(PH.mode)">やり直す</button>`);
+  $('phBtns').innerHTML=btn.join('');
+  c.onclick=e=>{const r=c.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*A.W,y=(e.clientY-r.top)/r.height*A.H;phTap(x,y);};
+}
+function phTap(x,y){
+  const A=PH.img;
+  if(PH.step==='v'){const L=phSnap(A,x,y,true);if(!L){toastPh('そこにまっすぐな縦の線が見つかりません');return;}
+    PH.verts.push(L);const gr=phGravity(PH.verts,A.f);PH.g=gr&&gr.g;PH.vUsed=gr?gr.used:[];phRender();return;}
+  if(PH.step==='s'){const L=phSnap(A,x,y,false);if(!L){toastPh('そこにまっすぐな縁が見つかりません。縁の上をタップしてください');return;}
+    PH.lines.s=L;PH.lines.sTap=[x,y];PH.step=PH.mode==='two'?'ref2':'a';phRender();return;}
+  if(PH.step==='a'){const L=phSnap(A,x,y,false);if(!L){toastPh('そこにまっすぐな縁が見つかりません');return;}
+    PH.lines.a.push(L);if(PH.lines.a.length>3)PH.lines.a.shift();phRender();return;}
+  if(PH.step==='matoL'||PH.step==='matoR'||PH.step==='mato'){
+    const idx=PH.step==='matoR'?1:0;const est=(PH.matos[idx]&&PH.matos[idx].a)||(PH.matos[0]&&PH.matos[0].a)||A.L/80;let m=null;
+    for(const R of [est,est*0.6,est*1.6,est*2.5]){m=phRefineMato(A,x,y,R);if(m&&Math.hypot(m.cx-x,m.cy-y)<m.a*1.2)break;m=null;}
+    if(!m){toastPh('そこに的が見つかりませんでした');return;}
+    PH.matos[idx]=m;phRender();if(PH.step!=='matoL')phCompute();return;}
+}
+function toastPh(t){$('phMsg').innerHTML='<span style="color:#b45309">'+t+'</span>';}
+
+/* ---------- 計算（ベクトル）と、ばらつきの見積もり ---------- */
+function gaussR(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());}
+function phCompute(){
+  const A=PH.mode==='two'?PH.ref:PH.img; // 2枚モードの向きの計算は、基準の写真（ズームなし）で行う
+  const fRel=A.fSrc==='cal'?0.005:A.fSrc==='exif'?0.03:0.1;
+  const fTxt=A.fSrc==='cal'?'この端末に合わせ済み':A.fSrc==='exif'?`写真の情報から（${A.ex.f35}mm相当）`:'目安（写真にカメラの情報がありません）';
+  let html='';
+  if(PH.mode==='dist'){
+    const m=PH.matos[0];if(!m){$('phRes').innerHTML='';return;}
+    const r=phMatoPos(A,m).r;const err=Math.hypot(r*fRel,r*m.sa/m.a,r*0.15/m.a);
+    PH.lastDist=r;
+    html=`<div class="card"><div class="sub">スマホから的まで（直線）</div><div class="num">${r.toFixed(2)}<span style="font-size:22px">m</span><span class="pm">±${err.toFixed(2)}m</span></div>
+      <div class="sub" style="margin-top:4px">カメラ：${fTxt}　的の幅 ${(m.a*2).toFixed(1)}px</div></div>
+      <div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:4px">この端末に合わせる（一度だけ）</div><div class="sub">巻き尺などで距離が分かっている場所から撮った時に、その距離を入れると、次からもっと正確になります。</div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input id="phCal" type="number" inputmode="decimal" step="0.01" placeholder="本当の距離"> m <button class="btn2" onclick="phCalibrate()">合わせる</button></div></div>`;
+    $('phRes').innerHTML=html;return;
+  }
+  if(!PH.g){$('phRes').innerHTML='<div class="card" style="color:#b45309">0°の基準（まっすぐ立っている線）がありません。「縦の線をタップ」から、柱などを2本以上タップしてください。</div>';return;}
+  if(!PH.lines.s){$('phRes').innerHTML='';return;}
+  const g0=PH.g;
+  // 揺らして計算し直す（線の読み取りのばらつき・鉛直のばらつき・焦点距離のずれ）
+  const runMC=(fn)=>{const vals=[];for(let t=0;t<300;t++){
+      const f=A.f*(1+gaussR()*fRel);
+      const vs=PH.vUsed.map(L=>{const k=L.k+gaussR()*L.sk;return {...L,k,b:(L.my+gaussR()*Math.max(L.sm,0.05))-k*L.mx};});
+      const gr=vs.length>=2?phGravity(vs,f):null;const g=gr?gr.g:g0;
+      vals.push(fn(f,g));}
+    return robSd(vals);};
+  // ばらつき：たまに外れる回があっても引きずられないように、中央値からのずれ（MAD）で出す
+  const robSd=v=>{const a=v.filter(Number.isFinite).sort((x,y)=>x-y);if(a.length<5)return 99;const md=a[a.length>>1];
+    const d=a.map(x=>Math.abs(x-md)).sort((x,y)=>x-y);return 1.4826*d[d.length>>1];};
+  const jit=L=>({dk:gaussR()*Math.max(L.sk,1e-5),dm:gaussR()*Math.max(L.sm,0.05)});
+  if(PH.mode==='one'){
+    const ds=phDir(PH.lines.s,g0,A.f);
+    // 安土の線ごとに角度とばらつきを出し、ばらつきの小さい線ほど重くして平均する
+    const per=PH.lines.a.map(L=>{const phi=phAngle(ds,phDir(L,g0,A.f),g0);
+      const sd=runMC((f,g)=>{const j=jit(PH.lines.s),jj=jit(L);return phAngle(phDir(PH.lines.s,g,f,j.dk,j.dm),phDir(L,g,f,jj.dk,jj.dm),g);});
+      return {phi,sd:Math.max(sd,0.05)};});
+    const wsum=per.reduce((s,p)=>s+1/p.sd**2,0);const phi=per.reduce((s,p)=>s+p.phi/p.sd**2,0)/wsum;
+    const err=Math.sqrt(1/wsum+0.3**2); // 縁そのものの曲がり（目安0.3°）も足す
+    html=bendResultHtml(phi,err,`安土の線 ${per.length}本（${per.map(p=>p.phi.toFixed(1)+'°±'+p.sd.toFixed(1)).join('・')}）　0°の基準：縦の線 ${PH.vUsed.length}本　カメラ：${fTxt}<br>遠くの安土の線は、目の高さに近いほど角度が出にくいので、安土の下の縁など、目の高さから離れた線を選ぶと正確になります。`);
+  }else if(PH.mode==='two'){
+    const mL=PH.matos[0],mR=PH.matos[1],BL=PH.mPh[0],BR=PH.mPh[1];if(!mL||!mR||!BL||!BR){$('phRes').innerHTML='';return;}
+    const relL=BL.fSrc==='exif'?0.03:fRel,relR=BR.fSrc==='exif'?0.03:fRel;
+    const calc=(f,g,jL,jR,jS,kL,kR)=>{
+      const ds=phDir(PH.lines.s,g,f,jS&&jS.dk,jS&&jS.dm);
+      let m=nrm(cross(g,ds));if(m[2]<0)m=m.map(t=>-t); // 射場の線に垂直で、安土の方を向いた水平の向き
+      // 的は安土の面に沿って置かれている：的の横の向き e は、射場の線を「今求めている曲がり φ」だけ回した向き
+      // （斜めから見ると、的の向きで写る幅が変わる。仮の φ から出した φ' は φ が増えると同じだけ減るので、
+      //   φ と φ' の平均を取りながらくり返すと、すぐに本当の値に収束する）
+      const up=g.map(t=>-t);let phi=0,out=null;
+      for(let it=0;it<6;it++){if(out)phi=(phi+out.phi/R2D)/2;const c=Math.cos(phi),sn=Math.sin(phi);const e=nrm([c*ds[0]-sn*m[0],c*ds[1]-sn*m[1],c*ds[2]-sn*m[2]]);
+        const pL=phMatoPos({...BL,f:BL.f*(kL||1)},{...mL,a:mL.a+(jL||0)},e,up).P,pR=phMatoPos({...BR,f:BR.f*(kR||1)},{...mR,a:mR.a+(jR||0)},e,up).P;
+        const sL=dot(pL,m),sR=dot(pR,m),w=Math.abs(dot(vsub(pR,pL),ds)); // 右が奥（sR が大きい）→ φ は負
+        out={dS:sR-sL,w,phi:Math.atan2(-(sR-sL),w)*R2D,sL,sR};}
+      return out;};
+    const r0=calc(A.f,g0);
+    // 的の大きさの測りまちがい：当てはめのばらつき＋ふちのにじみ・ピントによる偏り（目安0.08px）
+    const one=(f,g)=>{const k=1+gaussR()*Math.max(relL,relR);return calc(f,g,gaussR()*Math.hypot(mL.sa,0.08),gaussR()*Math.hypot(mR.sa,0.08),jit(PH.lines.s),k,k);};
+    const vals=[];for(let t=0;t<300;t++){const f=A.f*(1+gaussR()*fRel);const vs=PH.vUsed.map(L=>{const k=L.k+gaussR()*L.sk;return {...L,k,b:(L.my+gaussR()*Math.max(L.sm,0.05))-k*L.mx};});
+      const gr=vs.length>=2?phGravity(vs,f):null;vals.push(one(f,gr?gr.g:g0));}
+    const sdOf=k=>robSd(vals.map(v=>v[k]));
+    const sdPhi=sdOf('phi'),sdDs=sdOf('dS');
+    const zoomDiff=BL.ex.f35&&BR.ex.f35&&BL.ex.f35!==BR.ex.f35;
+    // 基準の写真と的の写真でレンズが変わると、向きが少しずれることがある（目安0.2°）
+    const lensOff=(BL.ex.f35&&PH.ref.ex.f35&&BL.ex.f35!==PH.ref.ex.f35)?0.2:0;
+    html=bendResultHtml(r0.phi,Math.sqrt(sdPhi*sdPhi+lensOff*lensOff+0.05**2),
+      `射場からの距離：左の的 ${r0.sL.toFixed(2)}m ／ 右の的 ${r0.sR.toFixed(2)}m（差 ${(r0.dS*100).toFixed(1)}cm ±${(sdDs*100).toFixed(1)}cm）<br>左右の的の間 ${r0.w.toFixed(2)}m　的の写り：左 ${(mL.a*2).toFixed(1)}px・右 ${(mR.a*2).toFixed(1)}px（大きいほど正確）`,
+      zoomDiff?'<div style="color:#b45309;font-size:12.5px;margin-top:6px">左と右の的の写真で、ズームの倍率が違うようです。同じ倍率で撮ると正確になります。</div>':'');
+  }
+  $('phRes').innerHTML=html;
+}
+const vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+function bendResultHtml(phi,err,detail,extra){
+  const near=Math.abs(phi)<err?'ほぼまっすぐです（誤差の範囲内）':(phi>0?'安土の<b>右側が手前</b>（射場寄り）、左側が奥に曲がっています':'安土の<b>左側が手前</b>（射場寄り）、右側が奥に曲がっています');
+  const Wd=LS.get('width',6);const cm=Wd*100*Math.tan(Math.abs(phi)*Math.PI/180);
+  LS.set('lastBend',{type:'bend',phi,err,t:Date.now()});
+  return `<div class="card"><div class="sub">射場に対する安土の向き</div><div class="num">${Math.abs(phi).toFixed(1)}°<span class="pm">±${err.toFixed(1)}°</span></div>
+    <div style="font-size:14px;margin-top:6px;line-height:1.6">${near}</div>${extra||''}</div>
+    <div class="card"><div class="sub">安土の幅が ${Wd} m なら、左右で約 <b style="font-size:18px;color:#1a2744">${cm.toFixed(0)} cm</b> の差</div></div>
+    <div class="card sub">${detail}</div>`;
+}
+function phCalibrate(){
+  const real=parseFloat(($('phCal')||{}).value);if(!(real>0.3)||!PH.lastDist){toastPh('本当の距離を入れてください');return;}
+  const A=PH.img;const fNew=A.f*real/PH.lastDist;LS.set('cal_'+A.lens,fNew/A.L);A.f=fNew;A.fSrc='cal';phCompute();toastPh('この端末に合わせました');
+}
+// テスト用
+window.__ph={PH,phFindMato,phRefineMato,phLoad,phSnap,phFindVerticals,phGravity,phDir,phAngle,phAutoMato,phMatoPos,phCompute,phGot,phStart,phTap};
+
+// テスト用（ブラウザの自動テストから中身を呼べるように）
+window.__az={rotM,edgeHeading,findEdge,solveF,distCompute,camToDev,mv,nrm,refineEllipse,testMato:(cv,x,y,r)=>{full=cv;fctx=cv.getContext('2d',{willReadFrequently:true});return findMatoNear(x,y,r);}};
+</script>
+</body>
+</html>

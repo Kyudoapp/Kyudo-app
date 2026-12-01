@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>骨格解析</title>
+<meta name="theme-color" content="#f4f5f7">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#f4f5f7;color:#111827;font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif}
+  body{overflow:auto;-webkit-overflow-scrolling:touch}
+  [hidden]{display:none!important}
+  .wrap{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(28px + env(safe-area-inset-bottom,0px))}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .x{background:#fff;border:1px solid #e5e7eb;color:#111827;width:38px;height:38px;border-radius:50%;font-size:18px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  h1{font-size:18px;font-weight:700}
+  h2{font-size:15px;font-weight:700;margin-bottom:6px}
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:12px}
+  .sub{font-size:12px;color:#6b7280;line-height:1.6}
+  .seg{display:flex;background:#eef0f3;border-radius:10px;padding:3px;gap:3px}
+  .seg button{flex:1;border:0;background:transparent;color:#6b7280;padding:8px 4px;border-radius:8px;font-size:13px}
+  .seg button.on{background:#fff;color:#111827;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;background:#1a2744;color:#fff}
+  .btn2{border:1px solid #d1d5db;border-radius:10px;padding:8px 12px;font-size:13px;background:#fff;color:#111827}
+  .lab{font-size:12px;color:#6b7280;margin:10px 0 6px}
+  #stage{position:relative;background:#111;border-radius:12px;overflow:hidden}
+  #vid{display:block;width:100%;max-height:60vh;object-fit:contain;background:#111}
+  #ov{position:absolute;left:0;top:0;pointer-events:none}
+  .ctl{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .ctl input[type=range]{flex:1}
+  .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #f0f1f3;font-size:13.5px}
+  .mrow:first-of-type{border-top:0}
+  .mrow b{font-size:15px;white-space:nowrap}
+  .good{color:#15803d}.warn{color:#b45309}.unk{color:#6b7280}
+  .pm{font-size:12px;color:#6b7280;font-weight:500}
+  .tag{font-size:11px;font-weight:600;color:#15803d;background:#dcfce7;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+  .num{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 12px;font-size:15px;background:#fff}
+  .bar{height:8px;border-radius:4px;background:#e5e7eb;overflow:hidden;margin-top:10px}
+  .bar>div{height:100%;width:0;background:#22c55e}
+  .split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 2px}
+  #chart{width:100%;height:160px;display:block}
+  .lg{display:inline-flex;align-items:center;gap:4px;margin-right:10px}
+  .lg i{display:inline-block;width:12px;height:3px;border-radius:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" onclick="closePose()">✕</button><h1>骨格解析</h1></div>
+
+  <!-- はじめ -->
+  <div id="start">
+    <div class="card">
+      <div class="sub" style="margin-bottom:10px">射の動画から体の骨格（肩・肘・手首・腰など）を読み取り、<b>体のブレ・左右差・動くスピード・手先に力が入っていないか</b>と、<b>会の角度</b>を数字で出します。角度は、背景の柱などの縦の線と両かかとの線から<b>カメラの傾き・体に対する向きを補正できた時だけ</b>出します。動画は端末の中だけで解析し、どこにも送りません。</div>
+      <div class="lab">撮った向き</div>
+      <div class="seg" id="viewSeg"><button data-v="front">正面か後ろから</button><button data-v="side">横（的の方向）から</button></div>
+      <div class="lab">解析の細かさ</div>
+      <div class="seg" id="qSeg"><button data-v="1">標準</button><button data-v="2">高精度（時間2〜3倍）</button></div>
+      <div class="lab">撮ったレンズ（画角。角度の補正に使います）</div>
+      <div class="seg" id="lensSeg"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="3">3×</button></div>
+      <div class="lab">身長（cm。長さ・速さの目安に使います）</div>
+      <input id="hIn" class="num" type="number" inputmode="numeric" min="120" max="220">
+      <div class="card" style="background:#f8fafc;margin:12px 0 0;padding:12px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px">正確に測れる撮り方</div>
+        <div class="sub" style="color:#374151">
+          ① <b>正面</b>（胸の前から、矢の線と直角）がいちばん正確。後ろからは左右を取り違えることがあり、横からは腕が体と重なるので苦手です<br>
+          ② スマホは<b>横向き</b>、<b>4〜6m</b>離れて、頭から足と弓まで全部入れる<br>
+          ③ <b>三脚で胸〜肩の高さ</b>（1.2〜1.4m）に置く（傾きは⑤で直すので、多少傾いても大丈夫）<br>
+          ④ <b>逆光にしない</b>（明るい矢道や空を背にしない）。後ろに他の人が写らないように<br>
+          ⑤ <b>背景に柱・壁の角・戸の枠など、まっすぐ立っている物</b>が写るように（カメラの傾きを直すのに使います）<br>
+          ⑥ <b>両足のかかと</b>が見えるように（体の向きを求めるのに使います）<br>
+          ⑦ できれば<b>60fps（スロー撮影も可）</b>で、足踏みから残心まで1本
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button class="btn" style="flex:1" onclick="pick(false)">動画を選ぶ</button>
+        <button class="btn2" style="flex:1" onclick="pick(true)">今撮る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 解析中 -->
+  <div id="busy" class="card" hidden>
+    <div style="font-size:15px;font-weight:700" id="busyT">準備しています…</div>
+    <div class="sub" id="busyS" style="margin-top:4px">初めての時は、解析の部品（約10MB）を読み込みます。</div>
+    <div class="bar"><div id="busyP"></div></div>
+  </div>
+
+  <!-- 結果 -->
+  <div id="view" hidden>
+    <div id="stage"><video id="vid" playsinline muted preload="auto"></video><canvas id="ov"></canvas></div>
+    <div class="ctl">
+      <button class="btn2" id="playBtn" onclick="togglePlay()">▶</button>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <button class="btn2" id="rateBtn" onclick="cycleRate()">0.5×</button>
+    </div>
+    <div class="sub" style="margin:4px 2px 10px">骨格の線：<span style="color:#ca8a04;font-weight:700">黄＝弓手</span>・<span style="color:#2563eb;font-weight:700">青＝馬手</span>。赤い矢印は、その瞬間に手首・肘にかかっている見かけの力（加速）です。</div>
+    <div id="sum"></div>
+    <div class="card"><h2>カメラの補正</h2><div id="camBox"></div></div>
+    <div class="card"><h2>この瞬間（<span id="nowT">0.0</span>秒）</h2>
+      <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:200px" id="nowM"></div>
+      <div style="width:150px;flex-shrink:0;margin:0 auto"><canvas id="topv" style="width:150px;height:150px;display:block;background:#f8fafc;border-radius:10px"></canvas>
+      <div class="sub" style="text-align:center;margin-top:2px" id="topvL">カメラの傾き・向きを直した図<br>（縦の点線＝本当の鉛直）</div></div></div></div>
+    <div class="card"><h2>スピードの流れ</h2>
+      <div class="sub" style="margin-bottom:6px"><span class="lg"><i style="background:#ca8a04"></i>弓手の手首</span><span class="lg"><i style="background:#2563eb"></i>馬手の手首</span><span class="lg"><i style="background:#16a34a"></i>馬手の肘</span><span class="lg"><i style="background:rgba(250,204,21,.35);height:10px"></i>引分け</span></div>
+      <canvas id="chart"></canvas><div class="sub" style="margin-top:4px">グラフをタップすると、その時間に移動します。</div></div>
+    <button class="btn2" style="width:100%" onclick="reset()">別の動画を解析する</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script>
+'use strict';
+/* =====================================================================
+   骨格解析
+   ・MediaPipe Pose（端末の中で動く骨格推定）で、各コマの骨格を読み取る
+   ・角度は、カメラの傾き（背景の縦の線）と体の向き（両かかと）を補正できた時だけ出す
+   ・体のブレ、左右差、動くスピード、手先にスピード（力）が入っていないか を数字にする
+   ・弓手は左手、馬手は右手
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const R2D=180/Math.PI;
+const POSE_BASE='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+const LS={get(k,d){try{const v=localStorage.getItem('pose_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('pose_'+k,JSON.stringify(v));}catch(e){}}};
+let viewMode=LS.get('view','front');
+function segInit(id,get,set){[...$(id).children].forEach(b=>{b.classList.toggle('on',b.dataset.v===get());b.onclick=()=>{set(b.dataset.v);segInit(id,get,set);};});}
+segInit('viewSeg',()=>viewMode,v=>{viewMode=v;LS.set('view',v);if(frames.length)analyzeAll();});
+let quality=LS.get('q','1');
+segInit('qSeg',()=>quality,v=>{quality=v;LS.set('q',v);});
+setTimeout(()=>{segInit('lensSeg',()=>lens,v=>{lens=v;LS.set('lens',v);});const hi=$('hIn');hi.value=Math.round(bodyH);hi.onchange=()=>{const v=+hi.value;if(v>=120&&v<=220){bodyH=v;LS.set('h',v);}};},0);
+function closePose(){try{$('vid').pause();}catch(e){}try{if(window.parent!==window)window.parent.postMessage({kyudo:1,type:'az-close'},'*');}catch(e){}
+  if(window.parent===window){if(history.length>1)history.back();else window.close();}}
+
+/* 骨格の番号（弓手＝左、馬手＝右） */
+const J={nose:0,bSh:11,dSh:12,bEl:13,dEl:14,bWr:15,dWr:16,bHip:23,dHip:24,bKn:25,dKn:26,bAn:27,dAn:28};
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[0,11],[0,12]];
+
+let pose=null,frames=[],vidW=0,vidH=0,url=null,A=null;
+let poseQ=null;
+async function ensurePose(){
+  if(typeof Pose==='undefined')throw new Error('load');
+  if(!pose){pose=new Pose({locateFile:f=>POSE_BASE+f});}
+  if(poseQ!==quality){
+    pose.setOptions({modelComplexity:+quality,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:0.5,minTrackingConfidence:0.5,selfieMode:false});
+    poseQ=quality;
+  }
+  await pose.initialize();
+  return pose;
+}
+function pick(cam){
+  const inp=document.createElement('input');inp.type='file';inp.accept='video/*';if(cam)inp.setAttribute('capture','environment');
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];if(f)analyze(f);};inp.click();
+}
+function reset(){try{$('vid').pause();}catch(e){}$('view').hidden=true;$('start').hidden=false;window.scrollTo(0,0);}
+const once=(el,ev)=>new Promise(r=>{const h=()=>{el.removeEventListener(ev,h);r();};el.addEventListener(ev,h);});
+
+async function analyze(file){
+  $('start').hidden=true;$('view').hidden=true;$('busy').hidden=false;
+  $('busyT').textContent='準備しています…';$('busyP').style.width='0%';
+  const v=$('vid');
+  try{
+    if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
+    v.src=url;v.muted=true;v.playsInline=true;
+    await Promise.race([once(v,'loadeddata'),new Promise((_,j)=>setTimeout(()=>j(new Error('video')),15000))]);
+    vidW=v.videoWidth;vidH=v.videoHeight;
+    const dur=v.duration;if(!isFinite(dur)||dur<=0)throw new Error('video');
+    await ensurePose();
+    const fps=dur>20?8:dur>12?10:15;const N=Math.max(3,Math.floor(dur*fps));
+    frames=[];let last=null;REF=null;CAM=null;
+    pose.onResults(r=>{last=r;});
+    const grab=async t=>{
+      v.currentTime=t;await Promise.race([once(v,'seeked'),new Promise(r=>setTimeout(r,1500))]);
+      if(v.requestVideoFrameCallback)await new Promise(r=>{let done=false;v.requestVideoFrameCallback(()=>{done=true;r();});setTimeout(()=>{if(!done)r();},120);});
+      last=null;await pose.send({image:v});
+      const lm=last&&last.poseLandmarks,wl=last&&last.poseWorldLandmarks;
+      return {t,lm:lm?lm.map(p=>({x:p.x*vidW,y:p.y*vidH,v:p.visibility})):null,wl:wl?wl.map(p=>({x:p.x,y:p.y,z:p.z})):null};
+    };
+    pose.reset&&pose.reset();
+    $('busyT').textContent='骨格を読み取っています…';
+    for(let i=0;i<N;i++){
+      const fr=await grab(Math.min(dur-0.001,i/fps));frames.push(fr);
+      if(!REF&&fr.lm)captureRef(v); // 背景の縦の線を探すコマ
+      $('busyP').style.width=Math.round((i+1)/N*80)+'%';
+      $('busyS').textContent=`${i+1} / ${N} コマ`;
+    }
+    // 離れ（馬手の手首がいちばん速い所）の前後0.4秒だけ、1/60秒刻みで読み直す
+    const tH=roughHanare();
+    if(tH!=null){
+      $('busyT').textContent='離れの前後を細かく読んでいます…';
+      const t0=Math.max(0,tH-0.45),t1=Math.min(dur-0.001,tH+0.4),M=Math.round((t1-t0)*60);
+      pose.reset&&pose.reset();
+      const dense=[];
+      for(let k=0;k<=M;k++){const fr=await grab(t0+k/60);fr.dense=true;dense.push(fr);
+        $('busyP').style.width=Math.round(80+(k+1)/(M+1)*20)+'%';$('busyS').textContent=`離れの前後 ${k+1} / ${M+1} コマ`;}
+      frames=frames.filter(f=>f.t<t0+0.05||f.t>t1-0.05).concat(dense.slice(3)).sort((a,b)=>a.t-b.t); // 読み直しの最初の数コマは、追いかけが落ち着くまで使わない
+    }
+    $('busyP').style.width='100%';
+    if(frames.filter(f=>f.lm).length<Math.max(3,N*0.3))throw new Error('noperson');
+    $('busy').hidden=true;$('view').hidden=false;
+    v.currentTime=0;setupPlayer();analyzeAll();drawAt(0);
+  }catch(e){
+    $('busy').hidden=true;$('start').hidden=false;
+    alert(e.message==='load'?'解析の部品を読み込めませんでした。電波の良い所でもう一度お試しください。':
+          e.message==='noperson'?'人の骨格を読み取れませんでした。全身がはっきり写った動画でお試しください。':
+          e.message==='video'?'この動画を開けませんでした。':'解析できませんでした（'+e.message+'）');
+  }
+}
+
+// ざっと離れの時刻を探す（画面上で、馬手の手首がいちばん速い所。打起しの頂点より後）
+function roughHanare(){
+  let top=null,best=1e9;frames.forEach((f,i)=>{if(!f.lm)return;const y=(f.lm[15].y+f.lm[16].y)/2;if(y<best){best=y;top=i;}});
+  let tH=null,vmax=0;
+  for(let i=Math.max(1,top||1);i<frames.length;i++){const a=frames[i-1],b=frames[i];if(!a.lm||!b.lm)continue;
+    const v=Math.hypot(b.lm[16].x-a.lm[16].x,b.lm[16].y-a.lm[16].y)/Math.max(1e-3,b.t-a.t);if(v>vmax){vmax=v;tH=(a.t+b.t)/2;}}
+  return tH;
+}
+/* ---------- 計算の道具 ---------- */
+const sub3=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:(a.z||0)-(b.z||0)}),len3=a=>Math.hypot(a.x,a.y,a.z||0),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:((a.z||0)+(b.z||0))/2});
+const pct=(arr,p)=>{const a=arr.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);if(!a.length)return null;return a[Math.min(a.length-1,Math.max(0,Math.round((a.length-1)*p)))];};
+const mean=a=>{const b=a.filter(x=>x!=null&&isFinite(x));return b.length?b.reduce((s,x)=>s+x,0)/b.length:null;};
+const fx=(v,d=1)=>(v==null||!isFinite(v))?'—':(Math.round(v*10**d)/10**d).toFixed(d);
+function smoothArr(raw){return raw.map((p,i)=>{const n=[raw[i-1],p,raw[i+1]].filter(Boolean);if(!p||!n.length)return p;return {x:mean(n.map(q=>q.x)),y:mean(n.map(q=>q.y)),z:0};});}
+function speedSeries(P){return P.map((p,i)=>{const a=P[i-1],b=P[i+1];if(!a||!b||!p)return null;const dt=frames[i+1].t-frames[i-1].t;return len3(sub3(b,a))/dt;});}
+function velAt(P,i){const a=P[i-1],b=P[i+1];if(!a||!b)return null;const dt=Math.max(1e-3,frames[i+1].t-frames[i-1].t);return {x:(b.x-a.x)/dt,y:(b.y-a.y)/dt};}
+function accSeries(P){return P.map((p,i)=>{const a=P[i-1],b=P[i+1];if(!a||!b||!p)return null;const t0=frames[i-1].t,t1=frames[i].t,t2=frames[i+1].t;
+  const k=(q,r,s)=>2*((s-r)/(t2-t1)-(r-q)/(t1-t0))/(t2-t0);return {x:k(a.x,p.x,b.x),y:k(a.y,p.y,b.y),z:0};});}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const nrm=a=>{const n=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/n,a[1]/n,a[2]/n];};
+function gaussR(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());}
+const robSd=v=>{const a=v.filter(Number.isFinite).sort((x,y)=>x-y);if(a.length<5)return 99;const md=a[a.length>>1];
+  const d=a.map(x=>Math.abs(x-md)).sort((x,y)=>x-y);return 1.4826*d[d.length>>1];};
+function solve(M,Vv){const n=Vv.length,A=M.map((r,i)=>[...r,Vv[i]]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;if(Math.abs(A[p][c])<1e-12)return null;[A[c],A[p]]=[A[p],A[c]];
+    for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k];}}
+  return A.map((r,i)=>r[n]/r[i]);}
+
+/* =====================================================================
+   カメラのモデル（画角・傾きを考えてから角度を出す）
+   ① 画角：撮ったレンズ（0.5×〜3×）から焦点距離 f を決める（±12%を誤差に入れる）
+   ② 鉛直：背景の柱・壁の角など「まっすぐ立っている物」の縦の線が集まる点 → カメラから見た鉛直 g
+      （カメラの左右の傾き・見下ろしの角度が分かる）
+   ③ 体の面：両かかとを、地面と平行な面に投影した「足踏みの線」の向き dF
+      正面から → 足踏みの線を含む鉛直な面、横から → 足踏みの線に垂直な鉛直な面
+   ④ 骨格の点を、カメラからの光線とその面の交点に直す（＝斜め・傾き・遠近を直した図）
+      その面の中で、鉛直（g）と水平を基準に角度を測る。誤差は①〜③を揺らして求める
+   ===================================================================== */
+const LENS={'0.5':13,'1':26,'2':52,'3':77},F_REL=0.12;
+let lens=LS.get('lens','1'),bodyH=LS.get('h',170);
+let REF=null,CAM=null;
+function fVid(){return LENS[lens]*Math.max(vidW,vidH)/34.6*1.06;} // 35mm換算 → 画素（動画は手ぶれ補正で少し切り取られる分を足す）
+function captureRef(v){const L0=Math.max(vidW,vidH),s=Math.min(1,1920/L0);const cv=document.createElement('canvas');cv.width=Math.round(vidW*s);cv.height=Math.round(vidH*s);
+  cv.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,cv.width,cv.height);REF={cv,s,manual:[]};}
+function makeP(cv){
+  const W=cv.width,H=cv.height,L=Math.max(W,H);const sc=Math.min(1,1600/L),sw=Math.round(W*sc),sh=Math.round(H*sc);
+  const c2=document.createElement('canvas');c2.width=sw;c2.height=sh;const x2=c2.getContext('2d');x2.drawImage(cv,0,0,sw,sh);
+  const d=x2.getImageData(0,0,sw,sh).data;const sm=new Float32Array(sw*sh);for(let i=0,j=0;i<sm.length;i++,j+=4)sm[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  return {cv,W,H,L,sm,sw,sh,sc};
+}
+function phPatch(P,x0,y0,w,h){
+  x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));w=Math.max(2,Math.min(P.W-x0,Math.ceil(w)));h=Math.max(2,Math.min(P.H-y0,Math.ceil(h)));
+  const d=P.cv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data;const g=new Float32Array(w*h);
+  for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  return {x0,y0,w,h,g,at(x,y){x-=x0;y-=y0;if(x<0||y<0||x>w-1.001||y>h-1.001)return NaN;const ix=x|0,iy=y|0,fx_=x-ix,fy=y-iy,p=iy*w+ix;return g[p]*(1-fx_)*(1-fy)+g[p+1]*fx_*(1-fy)+g[p+w]*(1-fx_)*fy+g[p+w+1]*fx_*fy;}};
+}
+function phFitLine(pts,vertical){
+  let use=pts,fit=null;
+  for(let it=0;it<6;it++){
+    const n=use.length;let sx=0,sy=0;use.forEach(p=>{const X=vertical?p[1]:p[0],Y=vertical?p[0]:p[1];sx+=X;sy+=Y;});const mx=sx/n,my=sy/n;
+    let sxx=0,sxy=0;use.forEach(p=>{const X=vertical?p[1]:p[0],Y=vertical?p[0]:p[1];sxx+=(X-mx)**2;sxy+=(X-mx)*(Y-my);});
+    const k=sxy/sxx,b=my-k*mx;const res=use.map(p=>{const X=vertical?p[1]:p[0],Y=vertical?p[0]:p[1];return Y-(k*X+b);});
+    const sd=Math.sqrt(res.reduce((s,v)=>s+v*v,0)/Math.max(1,n-2))||1e-6;
+    fit={k,b,mx,my,sd,n,sk:sd/Math.sqrt(sxx),sm:sd/Math.sqrt(n),vertical,x0:Infinity,x1:-Infinity};
+    const keep=use.filter((p,i)=>Math.abs(res[i])<2.5*sd+0.1);if(keep.length===use.length||keep.length<12)break;use=keep;
+  }
+  use.forEach(p=>{const X=vertical?p[1]:p[0];fit.x0=Math.min(fit.x0,X);fit.x1=Math.max(fit.x1,X);});
+  fit.pts=use.length;return fit;
+}
+function phHomog(L,k,m){k=k==null?L.k:k;const b=m==null?L.b:(m-k*L.mx);return L.vertical?[1,-k,-b]:[-k,1,-b];}
+function phSnap(P,x,y){ // タップした所の、縦のまっすぐな縁に吸い付く
+  const R=Math.round(P.L*0.05);const Q=phPatch(P,x-R,y-R,2*R,2*R);const w=Q.w,h=Q.h,G=Q.g;const pts=[];
+  for(let yy=1;yy<h-1;yy++)for(let xx=1;xx<w-1;xx++){const p=yy*w+xx;
+    const gy=(G[p+w-1]+2*G[p+w]+G[p+w+1])-(G[p-w-1]+2*G[p-w]+G[p-w+1]),gx=(G[p-w+1]+2*G[p+1]+G[p+w+1])-(G[p-w-1]+2*G[p-1]+G[p+w-1]);
+    if(Math.abs(gx)<50||Math.abs(gx)<1.3*Math.abs(gy))continue;pts.push(xx+Q.x0,yy+Q.y0,gx);}
+  if(pts.length<30)return null;
+  const NA=141,amax=35*Math.PI/180;const acc=new Map();let best=null,bv=0;
+  for(let i=0;i<pts.length;i+=3){const X=pts[i+1]-y,Y=pts[i]-x,gv=pts[i+2];
+    for(let t=0;t<NA;t++){const a=-amax+2*amax*t/(NA-1);const r=Math.round(Y-Math.tan(a)*X);if(Math.abs(r)>R*0.5)continue;
+      const key=(t*4096+r+2048)*2+(gv>0?1:0);const nv=(acc.get(key)||0)+Math.abs(gv)/(1+Math.abs(r)/(R*0.15));acc.set(key,nv);if(nv>bv){bv=nv;best=key;}}}
+  if(best==null)return null;
+  const pol=best%2,tb=(best-pol)/2,t=Math.floor(tb/4096),r=tb-t*4096-2048;const k=Math.tan(-amax+2*amax*t/(NA-1));
+  return phTrack(P,x,y,k,r,pol?1:-1);
+}
+function phTrack(P,x,y,k,r,sgn){ // 縦の線に沿って上下へたどり、縁の位置を小数点以下まで拾う
+  const pos=s=>[x+(k*s+r),y+s];const pts=[];const step=Math.max(2,P.L/800),band=4;
+  for(const dir of [1,-1]){let miss=0;
+    for(let s=(dir>0?0:-step);Math.abs(s)<P.L;s+=dir*step){
+      const [cx,cy]=pos(s);if(cx<4||cy<4||cx>P.W-5||cy>P.H-5)break;
+      if(P.mask&&cx>P.mask.x0&&cx<P.mask.x1&&cy>P.mask.y0&&cy<P.mask.y1){miss++;if(miss>6)break;continue;} // 人と弓の所は使わない
+      const Q=phPatch(P,cx-band-3,cy-band-3,2*band+7,2*band+7);
+      const prof=[];for(let d=-band;d<=band;d+=0.25){let sum=0,nn=0;for(const e of [-1,0,1]){const v=Q.at(cx+d,cy+e);if(!isNaN(v)){sum+=v;nn++;}}prof.push(nn?sum/nn:NaN);}
+      if(prof.some(isNaN)){miss++;if(miss>6)break;continue;}
+      let bi=-1,bv=0;for(let i=2;i<prof.length-2;i++){const dd=sgn*((prof[i+2]+prof[i+1])-(prof[i-1]+prof[i-2]));if(dd>bv){bv=dd;bi=i;}}
+      if(bi<3||bi>prof.length-4||bv<12){miss++;if(miss>6)break;continue;}
+      miss=0;
+      const gg=i=>sgn*((prof[i+2]+prof[i+1])-(prof[i-1]+prof[i-2]));const dm=gg(bi-1),d0=gg(bi),dp=gg(bi+1),den=dm-2*d0+dp,off=den?0.5*(dm-dp)/den:0;
+      const dd=-band+(bi+Math.max(-1,Math.min(1,off)))*0.25;pts.push([cx+dd-P.W/2,cy-P.H/2]);
+    }}
+  if(pts.length<15)return null;
+  const fit=phFitLine(pts,true);if(fit.sd>1.5||fit.x1-fit.x0<P.L*0.04)return null;return fit;
+}
+function phFindVerticals(P){ // 背景の縦の線を自動で探す（人と弓の周りは除く）
+  const {sm,sw,sh,sc}=P;const m=P.mask;const pts=[];
+  for(let y=1;y<sh-1;y++)for(let x=1;x<sw-1;x++){
+    if(m){const X=x/sc,Y=y/sc;if(X>m.x0&&X<m.x1&&Y>m.y0&&Y<m.y1)continue;}
+    const p=y*sw+x;
+    const gx=(sm[p-sw+1]+2*sm[p+1]+sm[p+sw+1])-(sm[p-sw-1]+2*sm[p-1]+sm[p+sw-1]),gy=(sm[p+sw-1]+2*sm[p+sw]+sm[p+sw+1])-(sm[p-sw-1]+2*sm[p-sw]+sm[p-sw+1]);
+    if(Math.abs(gx)<70||Math.abs(gx)<2.5*Math.abs(gy))continue;pts.push(x,y,gx);}
+  const NA=81,amax=20*Math.PI/180;const acc=new Map();
+  for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],g=pts[i+2];
+    for(let t=0;t<NA;t++){const a=-amax+2*amax*t/(NA-1);const r=Math.round(x-sw/2-Math.tan(a)*(y-sh/2));const key=(t*8192+r+4096)*2+(g>0?1:0);acc.set(key,(acc.get(key)||0)+Math.abs(g));}}
+  const peaks=[...acc.entries()].sort((a,b)=>b[1]-a[1]);const chosen=[];
+  for(const [key] of peaks){if(chosen.length>=16)break;const pol=key%2,tb=(key-pol)/2,t=Math.floor(tb/8192),r=tb-t*8192-4096;
+    if(chosen.some(c=>Math.abs(c.r-r)<=4))continue;chosen.push({t,r,pol,k:Math.tan(-amax+2*amax*t/(NA-1))});}
+  const lines=[];
+  for(const c of chosen){
+    const sup=[];for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1];if((pts[i+2]>0)!==(c.pol===1))continue;if(Math.abs(x-sw/2-(c.r+c.k*(y-sh/2)))<=1.5)sup.push(y);}
+    if(sup.length<sh*0.05)continue;sup.sort((a,b)=>a-b);const ym=sup[sup.length>>1];const xm=sw/2+c.r+c.k*(ym-sh/2);
+    const L=phTrack(P,xm/sc,ym/sc,c.k,0,c.pol?1:-1);
+    if(L&&L.x1-L.x0>P.H*0.08&&!lines.some(q=>Math.abs((q.b+q.k*0)-(L.b))<3&&Math.abs(q.k-L.k)<0.01))lines.push(L);
+  }
+  return lines;
+}
+function phVP(lines){
+  const M=[[0,0,0],[0,0,0],[0,0,0]];
+  lines.forEach(L=>{const h=phHomog(L);const n=Math.hypot(h[0],h[1]);const l=[h[0]/n,h[1]/n,h[2]/n];const w=1/Math.max(1e-6,(L.sk*Math.max(100,(L.x1-L.x0)/2))**2+L.sm**2+0.05);
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)M[i][j]+=w*l[i]*l[j];});
+  let x=[0.1,1,0.001];
+  for(let it=0;it<60;it++){const s=solve(M.map(r=>r.slice()).map((r,i)=>{r[i]+=1e-9;return r;}),x);if(!s)break;const n=Math.hypot(...s);x=s.map(t=>t/n);}
+  return x;
+}
+function phGravity(lines,f){ // 縦の線が集まる点 → カメラから見た鉛直（下向き）。合わない線は外す
+  if(lines.length<2)return null;let use=lines;
+  for(let it=0;it<6&&use.length>2;it++){
+    const v=phVP(use);const g=nrm([v[0],v[1],v[2]*f]);
+    const errs=use.map(L=>{const h=phHomog(L);const n=nrm([h[0],h[1],h[2]/f]);return Math.abs(Math.asin(Math.max(-1,Math.min(1,dot(n,g)))))*R2D;});
+    const worst=errs.indexOf(Math.max(...errs));if(errs[worst]<0.5)break;use=use.filter((_,i)=>i!==worst);
+  }
+  const v=phVP(use);let g=nrm([v[0],v[1],v[2]*f]);if(g[1]<0)g=g.map(t=>-t);
+  return {g,used:use};
+}
+// 人（と弓）が動く範囲：すべてのコマの骨格を囲む四角を、身長の割合で広げる（弓の先まで入るように）
+function personBox(){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  frames.forEach(f=>{if(!f.lm)return;f.lm.forEach((p,k)=>{if(k>32||p.v<0.3)return;x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);});});
+  if(x0>x1)return null;const bh=y1-y0;return {x0:x0-0.35*bh,x1:x1+0.35*bh,y0:y0-0.3*bh,y1:y1+0.08*bh};
+}
+// 基準のコマから、縦の線を探す（自動＋タップで足した線）
+function findVerticalLines(){
+  if(!REF)return;if(!REF.P)REF.P=makeP(REF.cv);const B=personBox();
+  REF.P.mask=B?{x0:B.x0*REF.s,x1:B.x1*REF.s,y0:B.y0*REF.s,y1:B.y1*REF.s}:null;
+  REF.auto=phFindVerticals(REF.P);
+}
+function refLines(){return REF?[...(REF.auto||[]),...REF.manual]:[];}
+// 骨格の点（動画の画素）→ カメラからの光線
+const rayOf=(p,f)=>[p.x-vidW/2,p.y-vidH/2,f];
+// 体の面を決めて、点をその面の上の座標に直す道具を作る
+function planeModel(f,g,heelB,heelD,hipC,view,sideSign){
+  const gp=p=>{const r=rayOf(p,f);const d=dot(r,g);if(d<=1e-3*Math.hypot(...r))return null;return r.map(t=>t/d);}; // かかとの高さの水平な面との交点
+  const A=gp(heelB),B=gp(heelD);if(!A||!B)return null;
+  let dF=[A[0]-B[0],A[1]-B[1],A[2]-B[2]];const k=dot(dF,g);dF=nrm(dF.map((t,i)=>t-k*g[i])); // 馬手のかかと → 弓手のかかと（的の方向）
+  const rc=nrm(rayOf(hipC,f));const up=g.map(t=>-t);
+  let n=view==='front'?nrm(cross(dF,g)):dF.slice();if(dot(n,rc)<0)n=n.map(t=>-t);
+  let h=view==='front'?dF:nrm(cross(up,n)).map(t=>t*(sideSign||1));
+  const ob=Math.acos(Math.min(1,Math.abs(dot(n,rc))))*R2D;
+  return {f,g,n,h,up,dF,ob,footToRay:Math.acos(Math.min(1,Math.abs(dot(dF,rc))))*R2D,
+    rect(p){const r=rayOf(p,f);const d=dot(r,n);if(d<=1e-9)return null;const X=r.map(t=>t/d);return {x:dot(X,h),y:dot(X,up)};}};
+}
+const medPt=(k,idx)=>{const xs=[],ys=[];(idx||frames.map((_,i)=>i)).forEach(i=>{const f=frames[i];if(f&&f.lm&&f.lm[k].v>0.5){xs.push(f.lm[k].x);ys.push(f.lm[k].y);}});return xs.length?{x:pct(xs,0.5),y:pct(ys,0.5)}:null;};
+// カメラのモデルを作る（失敗の理由も返す）
+function buildCam(){
+  const out={ok:false,why:'',f:fVid(),lines:refLines(),g:null};
+  if(!REF){out.why='背景のコマを読めませんでした';return out;}
+  const gr=phGravity(out.lines,out.f*REF.s);
+  if(!gr){out.why='背景に、まっすぐ立っている物（柱・壁の角・戸の枠など）の縦の線が見つからないので、カメラの傾きが分かりません';return out;}
+  out.g=gr.g;out.used=gr.used;
+  out.roll=Math.atan2(gr.g[0],gr.g[1])*R2D;out.pitch=Math.asin(Math.max(-1,Math.min(1,gr.g[2])))*R2D;
+  // 足踏み：打起しより前（足が止まっている所）のかかと
+  const pre=frames.map((_,i)=>i).filter(i=>A0top==null||i<A0top);
+  out.heelB=medPt(29,pre)||medPt(29);out.heelD=medPt(30,pre)||medPt(30);
+  const hipC=(()=>{const a=medPt(23),b=medPt(24);return a&&b?mid(a,b):null;})();out.hipC=hipC;
+  if(!out.heelB||!out.heelD||!hipC){out.why='両足のかかとが写っていないので、体の向きが分かりません';return out;}
+  const pm=planeModel(out.f,out.g,out.heelB,out.heelD,hipC,viewMode,1);
+  if(!pm){out.why='足もとが目の高さより上に写っていて、体の向きが分かりません（カメラを胸の高さに）';return out;}
+  // 横からの時：面の中の横向きを「胸の側」にそろえる（鼻が肩より前）
+  let sideSign=1;
+  if(viewMode==='side'){const nose=medPt(0),sb=medPt(11),sd=medPt(12);if(nose&&sb&&sd){const a=pm.rect(nose),c=pm.rect(mid(sb,sd));if(a&&c&&a.x<c.x)sideSign=-1;}}
+  out.sideSign=sideSign;out.pm=planeModel(out.f,out.g,out.heelB,out.heelD,hipC,viewMode,sideSign);
+  // 選んだ向きと、足踏みの線から分かる向きが合っているか
+  out.viewMismatch=viewMode==='front'?out.pm.footToRay<30:out.pm.footToRay>60;
+  if(out.pm.ob>35){out.why=`体の面に対してカメラが ${fx(out.pm.ob,0)}° 斜めなので、${viewMode==='front'?'正面':'横'}からの角度は出せません`+(out.viewMismatch?'（撮った向きの選び方が違うかもしれません）':'');out.partial=true;return out;}
+  out.ok=true;return out;
+}
+let A0top=null;
+// 面の上の座標（cm）。カメラのモデルが無い時は、画面の座標（目安）
+function rectFn(cam){
+  if(cam&&cam.pm){const pm=cam.pm;
+    const nose=medPt(0),hb=medPt(29),hd=medPt(30);
+    const a=nose&&pm.rect(nose),b=hb&&pm.rect(hb),c=hd&&pm.rect(hd);
+    const tall=a&&b&&c?a.y-(b.y+c.y)/2:null;const k=tall>0?0.90*bodyH/tall:null; // 鼻〜かかと ≒ 身長の 0.90
+    if(k)return p=>{const q=pm.rect(p);return q?{x:q.x*k,y:q.y*k,z:0}:null;};
+  }
+  // 目安：画面の座標（右向き・上向き）。cm は鼻〜かかとの長さから
+  const nose=medPt(0),hb=medPt(29),hd=medPt(30);const tall=nose&&hb&&hd?((hb.y+hd.y)/2-nose.y):null;const k=tall>0?0.90*bodyH/tall:0.3;
+  const sb=medPt(11),sd=medPt(12);const sgn=viewMode==='front'&&sb&&sd&&sb.x<sd.x?-1:1;
+  return p=>({x:p.x*k*sgn,y:-p.y*k,z:0});
+}
+/* ---------- 会の角度（面の上で、鉛直・水平を基準に） ---------- */
+function angOf(v){return Math.atan2(v.y,v.x)*R2D;}
+const lineTilt=(a,b)=>Math.atan2(a.y-b.y,Math.abs(a.x-b.x)||1e-9)*R2D; // b→a の線の、水平からの傾き（a が高いと＋）
+function kaiAngles(R,K){ // R：点→面の座標、K：会の平均の点（画素）
+  const P={};for(const k in K){const q=R(K[k]);if(!q)return null;P[k]=q;}
+  const shC=mid(P[11],P[12]),hipC=mid(P[23],P[24]);const sp={x:shC.x-hipC.x,y:shC.y-hipC.y};
+  const o={torso:Math.atan2(sp.x,sp.y)*R2D};
+  if(viewMode==='front'){
+    o.shTilt=lineTilt(P[11],P[12]);o.hipTilt=lineTilt(P[23],P[24]);
+    const sh={x:P[11].x-P[12].x,y:P[11].y-P[12].y};
+    o.cross=Math.acos(Math.max(-1,Math.min(1,(sp.x*sh.x+sp.y*sh.y)/(Math.hypot(sp.x,sp.y)*Math.hypot(sh.x,sh.y)))))*R2D-90;
+    o.wrTilt=lineTilt(P[15],P[16]);o.wrSh=o.wrTilt-o.shTilt;
+    const u={x:P[11].x-P[13].x,y:P[11].y-P[13].y},w={x:P[15].x-P[13].x,y:P[15].y-P[13].y};
+    o.bowElbow=Math.acos(Math.max(-1,Math.min(1,(u.x*w.x+u.y*w.y)/(Math.hypot(u.x,u.y)*Math.hypot(w.x,w.y)))))*R2D;
+    o.bowArm=lineTilt(P[15],P[11]);
+    o.shCm=P[11].y-P[12].y;
+  }else{
+    const nk={x:P[0].x-shC.x,y:P[0].y-shC.y};o.neck=Math.atan2(nk.x,nk.y)*R2D;
+  }
+  return o;
+}
+// ±：レンズ（f）・縦の線・かかと・骨格の点を、それぞれのばらつきで揺らして計算し直す
+function kaiAnglesMC(cam,K,N){
+  const vals=[];const bodyPx=(()=>{const a=medPt(0),b=medPt(29);return a&&b?Math.abs(b.y-a.y):vidH*0.6;})();
+  const sL=0.004*bodyPx,sH=0.005*bodyPx;
+  for(let t=0;t<N;t++){
+    const f=cam.f*(1+gaussR()*F_REL);
+    const vs=cam.used.map(L=>{const k=L.k+gaussR()*L.sk;return {...L,k,b:(L.my+gaussR()*Math.max(L.sm,0.08))-k*L.mx};});
+    const gr=phGravity(vs,f*REF.s);if(!gr)continue;
+    const jit=p=>({x:p.x+gaussR()*sH,y:p.y+gaussR()*sH});
+    const pm=planeModel(f,gr.g,jit(cam.heelB),jit(cam.heelD),cam.hipC,viewMode,cam.sideSign);if(!pm)continue;
+    const Kj={};for(const k in K)Kj[k]={x:K[k].x+gaussR()*sL,y:K[k].y+gaussR()*sL};
+    const nose=medPt(0),hb=medPt(29),hd=medPt(30);const a=pm.rect(nose),b=pm.rect(hb),c=pm.rect(hd);const kk=0.90*bodyH/(a.y-(b.y+c.y)/2);
+    const o=kaiAngles(p=>{const q=pm.rect(p);return q?{x:q.x*kk,y:q.y*kk}:null;},Kj);if(o)vals.push(o);
+  }
+  const sd={};if(vals.length)Object.keys(vals[0]).forEach(k=>{sd[k]=robSd(vals.map(v=>v[k]));});return sd;
+}
+
+/* ---------- 全体の解析 ---------- */
+function analyzeAll(){
+  // 動きの区切り：打起しの頂点（両手首がいちばん高い）→ 離れ（馬手の手首がいちばん速い）
+  let top=null;{let best=1e9;frames.forEach((f,i)=>{if(!f.lm)return;const y=(f.lm[J.bWr].y+f.lm[J.dWr].y)/2;if(y<best){best=y;top=i;}});}
+  A0top=top;
+  if(REF&&!REF.auto)findVerticalLines();
+  CAM=buildCam();
+  const R=rectFn(CAM.ok?CAM:null),angOK=CAM.ok;
+  const Q=k=>smoothArr(frames.map(f=>f.lm&&f.lm[k].v>0.3?R(f.lm[k]):null)); // cm
+  const bWr=Q(J.bWr),dWr=Q(J.dWr),bEl=Q(J.bEl),dEl=Q(J.dEl),bSh=Q(J.bSh),dSh=Q(J.dSh),bHip=Q(J.bHip),dHip=Q(J.dHip),nose=Q(J.nose);
+  const toM=a=>a.map(v=>v==null?null:v/100);
+  const vbWr=toM(speedSeries(bWr)),vdWr=toM(speedSeries(dWr)),vdEl=toM(speedSeries(dEl)),vbEl=toM(speedSeries(bEl));
+  const abWr=accSeries(bWr),adWr=accSeries(dWr),abEl=accSeries(bEl),adEl=accSeries(dEl);
+  let hanare=null;{let best=0;vdWr.forEach((v,i)=>{if(v!=null&&(top==null||i>top)&&v>best){best=v;hanare=i;}});}
+  if(hanare!=null&&top!=null&&hanare-top<3)hanare=null;
+  let hEnd=null;
+  if(top!=null&&hanare!=null){const back=Math.max(1,Math.round(0.2/Math.max(1e-3,frames[1].t-frames[0].t)));hEnd=Math.max(top+2,hanare-back);}
+  const hipC=bHip.map((p,i)=>p&&dHip[i]?mid(p,dHip[i]):null),shC=bSh.map((p,i)=>p&&dSh[i]?mid(p,dSh[i]):null);
+  const rng=(arr,key)=>{const a=arr.filter(Boolean).map(p=>p[key]);return a.length?(pct(a,0.95)-pct(a,0.05)):null;};
+  const relX=(a,b)=>a.map((p,i)=>p&&b[i]?{x:p.x-b[i].x,y:p.y-b[i].y}:null);
+  // 角度の時間の流れ（カメラのモデルがある時だけ）
+  const torso=frames.map((_,i)=>angOK&&hipC[i]&&shC[i]?Math.atan2(shC[i].x-hipC[i].x,shC[i].y-hipC[i].y)*R2D:null);
+  const shDiff=frames.map((_,i)=>angOK&&viewMode==='front'&&bSh[i]&&dSh[i]?bSh[i].y-dSh[i].y:null);
+  // 引分けの左右の開き（正面）：足踏みの線の向きに、弓手の肘・馬手の肘がそれぞれどれだけ外へ開いたか
+  let share=null;
+  if(viewMode==='front'&&top!=null&&hEnd!=null&&bEl[top]&&dEl[top]&&bEl[hEnd]&&dEl[hEnd]){
+    const db=(bEl[hEnd].x-bEl[top].x),dd=-(dEl[hEnd].x-dEl[top].x);
+    if(db+dd>4)share={bow:Math.max(0,db)/(Math.max(0,db)+Math.max(0,dd)),db,dd};
+  }
+  // 手先：腕を1本の棒として肩から回した場合に比べて、手首がどれだけ余分に速く動いたか
+  const ang2=(Sh,El,Wr,i)=>{if(!Sh[i]||!El[i]||!Wr[i])return null;const u=sub3(Sh[i],El[i]),w=sub3(Wr[i],El[i]);return Math.acos(Math.max(-1,Math.min(1,(u.x*w.x+u.y*w.y)/((len3(u)*len3(w))||1))))*R2D;};
+  const tip=(vW,vE,Wr,El,Sh,only)=>{if(top==null||hEnd==null)return null;const sw=[],se=[],rr=[];
+    for(let i=top;i<=hEnd;i++){if(vW[i]==null||vE[i]==null||!Wr[i]||!El[i]||!Sh[i])continue;if(vW[i]+vE[i]<0.1)continue;if(only&&!only(i))continue;
+      sw.push(vW[i]);se.push(vE[i]);rr.push(len3(sub3(Wr[i],Sh[i]))/Math.max(5,len3(sub3(El[i],Sh[i]))));}
+    if(sw.length<4)return null;return {ratio:(mean(sw)/Math.max(1e-3,mean(se)))/mean(rr),n:sw.length};};
+  const accPeak=a=>{if(top==null||hEnd==null)return 0;let m=0;for(let i=top;i<=hEnd;i++){if(a[i])m=Math.max(m,len3(a[i]));}return m;};
+  let restarts=null;
+  if(top!=null&&hEnd!=null){const v=[];for(let i=top;i<=hEnd;i++)v.push((vbWr[i]||0)+(vdWr[i]||0));
+    const hi=Math.max(0.08,0.5*(pct(v,0.75)||0)),lo=hi*0.3;restarts=0;let moving=false,stopped=false;
+    v.forEach(x=>{if(x>hi){if(stopped)restarts++;moving=true;stopped=false;}else if(moving&&x<lo){stopped=true;}});}
+  // 会（離れの1秒前〜0.15秒前）の平均の点（画素）と、その角度・±
+  let kai=null;
+  if(hanare!=null){const tH=frames[hanare].t;const idx=frames.map((f,i)=>i).filter(i=>frames[i].t>=tH-1.0&&frames[i].t<=tH-0.15&&frames[i].lm);
+    if(idx.length>=3){const K={};[0,11,12,13,15,16,23,24].forEach(k=>{K[k]=medPt(k,idx)||{x:NaN,y:NaN};});
+      if(Object.values(K).every(p=>isFinite(p.x))){kai={K,idx};if(angOK){kai.v=kaiAngles(R,K);kai.sd=kaiAnglesMC(CAM,K,160);}}}}
+  // 離れの向き（面の上）
+  let rel=null;
+  if(hanare!=null){const vd=velAt(dWr,hanare),vb=velAt(bWr,hanare);
+    if(vd){rel={speed:Math.hypot(vd.x,vd.y)/100,down:Math.atan2(-vd.y,Math.abs(vd.x))*R2D,back:vd.x<0,vx:vd.x/100,vy:vd.y/100};}
+    if(vb&&rel)rel.bow={speed:Math.hypot(vb.x,vb.y)/100,x:vb.x/100,y:vb.y/100};}
+  A={top,hanare,hEnd,share,restarts,kai,rel,angOK,cam:CAM,R,
+    sway:{hip:rng(hipC,'x')||0,shoulder:rng(relX(shC,hipC),'x')||0,head:rng(relX(nose,hipC),'x')||0,hipY:rng(hipC,'y')||0},
+    torsoRange:angOK?pct(torso,0.95)-pct(torso,0.05):null,
+    speed:{bWr:Math.max(0,...vbWr.filter(x=>x!=null)),dWr:Math.max(0,...vdWr.filter(x=>x!=null)),dEl:Math.max(0,...vdEl.filter(x=>x!=null)),
+      hikiD:hEnd!=null?mean(vdWr.slice(top,hEnd+1)):null,hikiB:hEnd!=null?mean(vbWr.slice(top,hEnd+1)):null},
+    tipD:tip(vdWr,vdEl,dWr,dEl,dSh),tipB:tip(vbWr,vbEl,bWr,bEl,bSh,i=>(ang2(bSh,bEl,bWr,i)||0)>150),
+    accD:{wr:accPeak(adWr),el:accPeak(adEl)},accB:{wr:accPeak(abWr),el:accPeak(abEl)},
+    series:{vbWr,vdWr,vdEl,torso,shDiff},acc2:{}};
+  const P2=k=>smoothArr(frames.map(f=>f.lm?{x:f.lm[k].x,y:f.lm[k].y,z:0}:null));
+  [J.bWr,J.dWr,J.bEl,J.dEl].forEach(k=>{A.acc2[k]=accSeries(P2(k));});
+  try{A.check=shootCheck();}catch(e){A.check=null;}
+  renderSummary();renderCam();drawChart();
+}
+function row(name,judge,ok,val){return `<div class="mrow"><span>${name}<br><span class="sub ${ok===true?'good':ok===false?'warn':'unk'}">${judge}</span></span><b>${val}</b></div>`;}
+// 値と±から：はっきり良い／はっきりずれている／誤差の範囲で分からない
+function jg(v,sd,th){if(v==null||!isFinite(v))return null;const a=Math.abs(v);if(a+sd<=th)return true;if(a-sd>th)return false;return 'u';}
+function angRow(name,v,sd,th,goodTxt,badTxt){
+  if(v==null||!isFinite(v))return '';const x=Math.abs(v);let t,ok;
+  if(x+sd<=th){t=goodTxt;ok=true;}
+  else if(x-sd>th){t=badTxt;ok=false;}
+  else if(x<=th){if(x<sd){t=goodTxt+'（ただし誤差が大きめ）';}else{t=badTxt+'傾向（誤差の範囲で、はっきりとは言えない）';}ok=null;}
+  else{t=badTxt+'（基準の'+th+'°に近く、誤差の範囲）';ok=null;}
+  return row(name,t,ok,`${fx(x)}° <span class="pm">±${fx(sd)}</span>`);
+}
+function renderSummary(){
+  const a=A;const h=[];const front=viewMode==='front';
+  if(a.check){const c=a.check;const r=[];
+    r.push(row('人が写っているコマ',c.detect>0.9?'ほぼ全部で読み取れた':'読み取れないコマがある',c.detect>0.9,Math.round(c.detect*100)+'%'));
+    r.push(row('体・手先が画面に入っているか',c.cut<0.05?'切れていない':'手先や足が画面から出ている時がある',c.cut<0.05,'はみ出し '+Math.round(c.cut*100)+'%'));
+    r.push(row('人の大きさ（画面の高さに対して）',c.hgt>=0.55&&c.hgt<=0.92?'ちょうどよい':(c.hgt<0.55?'小さい（もう少し近づく）':'大きすぎる（少し離れる）'),c.hgt>=0.55&&c.hgt<=0.92,Math.round(c.hgt*100)+'%'));
+    r.push(row('腕の読み取りの確かさ',c.vis>0.8?'高い':'低め（逆光・重なりの可能性）',c.vis>0.8,Math.round(c.vis*100)+'%'));
+    r.push(row('離れの前後',c.dense?'1/60秒ずつ細かく読んだ':'離れが見つからず、細かくは読めていない',c.dense,c.dense?'60コマ/秒':'—'));
+    r.push(row('カメラの傾き・向きの補正',a.angOK?'できた（角度を出しています）':'できなかった（角度は出していません）',a.angOK,a.angOK?'補正済み':'—'));
+    h.push(`<div class="card"><h2>撮り方のチェック</h2>${r.join('')}</div>`);}
+  // 角度（カメラの補正がある時だけ）
+  if(!a.angOK){
+    h.push(`<div class="card" style="border-color:#fcd34d;background:#fffbeb"><h2>角度は出していません</h2><div class="sub" style="color:#92400e">${a.cam.why||'カメラの傾きが分かりません'}。<br>カメラが傾いていたり、体に対して斜めだったりすると、画面の上の角度は本当の角度とずれるので、補正できない時は角度を出しません。下の「カメラの補正」の写真で、<b>柱・壁の角などまっすぐ立っている物の縁</b>を2本以上タップすると、角度が出せるようになります。</div></div>`);
+  }else if(a.kai&&a.kai.v){const v=a.kai.v,s=a.kai.sd;const r=[];
+    r.push(angRow(front?'胴の傾き（左右）':'胴の傾き（前後）',v.torso,s.torso,2,'まっすぐ',front?(v.torso>0?'弓手側へ傾いている':'馬手側へ傾いている'):(v.torso>0?'前へかがんでいる':'後ろへ反っている')));
+    if(front){
+      r.push(angRow('肩の線の傾き',v.shTilt,s.shTilt,2,'ほぼ水平',(v.shTilt>0?'弓手の肩が高い':'馬手の肩が高い')+`（高さの差 約${fx(Math.abs(v.shCm),0)}cm）`));
+      r.push(angRow('腰の線の傾き',v.hipTilt,s.hipTilt,2,'ほぼ水平',v.hipTilt>0?'弓手側の腰が高い':'馬手側の腰が高い'));
+      r.push(angRow('縦横十文字（背骨と肩の線の直角からのずれ）',v.cross,s.cross,3,'ほぼ直角','直角からずれている'));
+      r.push(angRow('両手首の線の傾き（矢の線の目安）',v.wrTilt,s.wrTilt,3,'ほぼ水平',v.wrTilt>0?'弓手側が高い':'弓手側が低い'));
+      r.push(angRow('肩の線と両手首の線の平行',v.wrSh,s.wrSh,4,'平行に近い','平行からずれている'));
+      r.push(angRow('弓手の肘の伸び（まっすぐ＝0°）',180-v.bowElbow,s.bowElbow,10,'伸びている','曲がっている'));
+    }else{
+      r.push(angRow('首の傾き（肩の真ん中→鼻）',v.neck,s.neck,20,'頭がまっすぐ乗っている',v.neck>0?'頭が前に出ている':'頭が後ろに引けている'));
+    }
+    h.push(`<div class="card"><h2>会の角度<span class="tag">カメラの傾き・向きを補正済み</span></h2>${r.join('')}
+      <div class="sub" style="margin-top:6px">会（離れの1秒前〜0.15秒前）の平均です。背景の縦の線で本当の鉛直を、両かかとの線で体の向きを求め、骨格を${front?'足踏みの線を含む面（正面から見た面）':'足踏みの線に垂直な面（横から見た面）'}の上に直してから測っています。±は、レンズの画角・縦の線・かかとと骨格の読み取りのばらつきから出した誤差の目安です。誤差の範囲内でどちらとも言えない時は「はっきりしない」と出します。</div></div>`);
+  }
+  // 体のブレ
+  const lr=front?'左右':'前後';const b=[];
+  b.push(row(`腰の${lr}のブレ`,a.sway.hip<3?'安定している':'腰が動いている',a.sway.hip<3,'約'+fx(a.sway.hip,0)+'cm'));
+  b.push(row(`上体（肩）の${lr}のブレ`,a.sway.shoulder<3?'安定している':'上体がゆれている',a.sway.shoulder<3,'約'+fx(a.sway.shoulder,0)+'cm'));
+  b.push(row(`頭の${lr}のブレ`,a.sway.head<6?'安定している':'頭が動いている',a.sway.head<6,'約'+fx(a.sway.head,0)+'cm'));
+  if(a.torsoRange!=null)b.push(row('胴の傾きの変化（足踏み〜残心）',a.torsoRange<3?'ほとんど変わらない':'途中で傾きが変わっている',a.torsoRange<3,fx(a.torsoRange)+'°'));
+  h.push(`<div class="card"><h2>体のブレ</h2>${b.join('')}<div class="sub" style="margin-top:6px">足踏みから残心までに動いた幅（大きい方から5%を除く）。cmは身長 ${Math.round(bodyH)}cm から出しています${a.angOK?'':'（カメラの補正ができていないので、画面の向きでの目安）'}。</div></div>`);
+  // 左右差（正面）
+  const l=[];
+  if(a.share){const p=Math.round(a.share.bow*100);const okS=p>=35&&p<=65;
+    l.push(`<div class="mrow" style="display:block"><div style="display:flex;justify-content:space-between"><span>引分けの左右の開き（肘）<br><span class="sub ${okS?'good':'warn'}">${okS?'左右均等に近い':(p<35?'馬手の肘ばかり開いている（弓手の押し開きが少ない）':'弓手ばかり開いている（馬手の肘の開きが少ない）')}</span></span><b>${p} : ${100-p}</b></div>
+      <div class="split"><div style="width:${p}%;background:#ca8a04"></div><div style="flex:1;background:#2563eb"></div></div><div class="sub">打起しの頂点から会まで、足踏みの線の向きに 弓手の肘 ${fx(a.share.db,0)}cm ／ 馬手の肘 ${fx(a.share.dd,0)}cm 開いた</div></div>`);}
+  if(l.length)h.push(`<div class="card"><h2>左右差</h2>${l.join('')}</div>`);
+  // スピード
+  const sp=[];
+  if(a.speed.hikiD!=null)sp.push(row('引分けの速さ（馬手の手首）','引分けの間の平均',true,fx(a.speed.hikiD,2)+' m/秒'));
+  if(a.speed.hikiB!=null)sp.push(row('引分けの速さ（弓手の手首）','引分けの間の平均',true,fx(a.speed.hikiB,2)+' m/秒'));
+  if(a.restarts!=null)sp.push(row('引分けのなめらかさ',a.restarts===0?'止まらずに引けている':'途中で '+a.restarts+' 回止まって、また動いている',a.restarts===0,a.restarts+' 回'));
+  sp.push(row('いちばん速い時（馬手の手首）',a.hanare!=null?'多くは離れの瞬間（'+fx(frames[a.hanare].t)+'秒）':'',true,fx(a.speed.dWr,2)+' m/秒'));
+  h.push(`<div class="card"><h2>動くスピード</h2>${sp.join('')}<div class="sub" style="margin-top:6px">${front?'正面から見た面':'横から見た面'}の中での速さです（カメラに近づく・遠ざかる向きの動きは入りません）。</div></div>`);
+  // 手先
+  const tp=[];
+  const tipRow=(name,t,acc,who)=>{if(!t)return;const r=t.ratio;const okT=r<1.2;
+    tp.push(row(name,okT?(who==='d'?'肘から引けている（手先に速さが入っていない）':'腕全体で押せている'):(who==='d'?'手先で引いている傾向（手首が肘より速く動く）':'手首・手先で押している傾向'),okT,fx(r,2)+' 倍'));
+    if(acc.el>0)tp.push(row(name.replace('の速さ','')+'の見かけの力',acc.wr/acc.el<1.5?'手首と肘の加速が同じくらい':'手首に加速（力）が集まっている',acc.wr/acc.el<1.5,'手首は肘の '+fx(acc.wr/acc.el,1)+' 倍'));};
+  tipRow('馬手の手先の速さ',a.tipD,a.accD,'d');if(front)tipRow('弓手の手先の速さ',a.tipB,a.accB,'b');
+  if(tp.length)h.push(`<div class="card"><h2>手先に力が入っていないか</h2>${tp.join('')}<div class="sub" style="margin-top:6px">引分けの間、腕を1本の棒として肩から動かした時に比べて、手首がどれだけ余分に速く動いたかです。1倍以下なら肘・体から動けていて、大きいほど手先から動いています。見かけの力は、手首と肘の加速のいちばん大きい所の比です。</div></div>`);
+  // 離れ
+  if(a.rel){const r=[];const v=a.rel;
+    if(front&&a.angOK){const okR=v.back&&Math.abs(v.down)<12;
+      r.push(row('離れの向き（正面から見て）',!v.back?'後ろへ飛んでいない（緩みの可能性）':(Math.abs(v.down)<12?'矢の線の延長へほぼ水平':(v.down>0?'下へ落ちている':'上へはね上がっている')),okR,(v.down>=0?'下 ':'上 ')+fx(Math.abs(v.down),0)+'°'));}
+    r.push(row('離れの速さ（馬手の手首）',front?'正面から見た面の中':'横から見た面の中',true,fx(v.speed,1)+' m/秒'));
+    if(v.bow)r.push(row('離れの瞬間の弓手',v.bow.speed<0.4?'ほとんど動いていない（よく止まっている）':(front?((v.bow.x>0?'的の方向へ':'手前へ')+(v.bow.y<0?'・下へ':'・上へ')+'動いた'):((v.bow.x>0?'前へ':'後ろへ')+(v.bow.y<0?'・下へ':'・上へ')+'動いた')),v.bow.speed<0.4,fx(v.bow.speed,2)+' m/秒'));
+    h.push(`<div class="card"><h2>離れ</h2>${r.join('')}</div>`);}
+  h.push(`<div class="sub" style="margin:0 4px 12px">※ 数字は目安です。骨格の読み取り（MediaPipe）には1〜2cmほどの読み違いがあります。</div>`);
+  $('sum').innerHTML=h.join('');
+}
+/* ---------- カメラの補正の表示（タップで縦の線を足せる） ---------- */
+function renderCam(){
+  const box=$('camBox');if(!box)return;const c=A.cam;
+  const r=[];
+  const nAuto=(REF&&REF.auto||[]).length,nMan=REF?REF.manual.length:0;
+  r.push(row('縦の線（0°の基準）',c.g?`${(c.used||[]).length}本を使用（自動 ${nAuto}・タップ ${nMan}）`:'見つからない（2本以上必要）',!!c.g,c.g?'OK':'—'));
+  if(c.g){r.push(row('カメラの左右の傾き',Math.abs(c.roll)<1?'ほぼ水平':'傾いている（補正済み）',null,fx(Math.abs(c.roll))+'°'));
+    r.push(row('カメラの上下の向き',Math.abs(c.pitch)<3?'ほぼ水平':(c.pitch>0?'見下ろしている（補正済み）':'見上げている（補正済み）'),null,fx(Math.abs(c.pitch))+'°'));}
+  if(c.pm){r.push(row('体の面に対するカメラの角度',c.pm.ob<15?'ほぼ正対':c.pm.ob<35?'少し斜め（補正済み）':'斜めすぎる',c.pm.ob<15?true:c.pm.ob<35?null:false,fx(c.pm.ob,0)+'°'));
+    if(c.viewMismatch)r.push(row('撮った向き',`足踏みの線から見ると「${viewMode==='front'?'横から':'正面から'}」の動画のようです`,false,'要確認'));}
+  box.innerHTML=`<div class="sub" style="margin-bottom:8px">背景の<b>縦の線（緑）</b>で本当の鉛直を、<b>両かかとの線（オレンジ）</b>で体の向きを求めています。足りない時・違う時は、写真の中の<b>柱・壁の角など、まっすぐ立っている物の縁をタップ</b>すると線を足せます（青）。</div>
+    <canvas id="refCv" style="width:100%;display:block;border-radius:10px;touch-action:manipulation;background:#111"></canvas>
+    <div style="display:flex;gap:8px;margin:8px 0 4px"><button class="btn2" style="flex:1" onclick="clearManual()" ${nMan?'':'disabled'}>足した線を消す</button></div>
+    ${r.join('')}
+    <div class="lab">撮ったレンズ（画角）</div><div class="seg" id="lensSeg2"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="3">3×</button></div>
+    <div class="lab">身長（cm）</div><input id="hIn2" class="num" type="number" inputmode="numeric" min="120" max="220" value="${Math.round(bodyH)}">`;
+  segInit('lensSeg2',()=>lens,v=>{lens=v;LS.set('lens',v);segInit('lensSeg',()=>lens,()=>{});analyzeAll();drawAt($('vid').currentTime);});
+  $('hIn2').onchange=e=>{const v=+e.target.value;if(v>=120&&v<=220){bodyH=v;LS.set('h',v);analyzeAll();}};
+  drawRef();
+}
+function drawRef(){
+  const cv=$('refCv');if(!cv||!REF)return;const w=cv.clientWidth||300,s=w/REF.cv.width,hh=REF.cv.height*s;const dpr=devicePixelRatio||1;
+  cv.width=w*dpr;cv.height=hh*dpr;cv.style.height=hh+'px';const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.drawImage(REF.cv,0,0,w,hh);
+  const P=REF.P;const used=(A.cam.used||[]);
+  const line=(L,col)=>{const y0=L.x0,y1=L.x1;const xa=L.k*y0+L.b+P.W/2,xb=L.k*y1+L.b+P.W/2;g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();g.moveTo(xa*s,(y0+P.H/2)*s);g.lineTo(xb*s,(y1+P.H/2)*s);g.stroke();};
+  (REF.auto||[]).forEach(L=>line(L,used.includes(L)?'#22c55e':'rgba(200,200,200,.7)'));REF.manual.forEach(L=>line(L,used.includes(L)?'#3b82f6':'rgba(200,200,200,.7)'));
+  if(P&&P.mask){g.setLineDash([5,4]);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1;const m=P.mask;g.strokeRect(m.x0*s,m.y0*s,(m.x1-m.x0)*s,(m.y1-m.y0)*s);g.setLineDash([]);}
+  const c=A.cam;if(c.heelB&&c.heelD){const q=p=>[p.x*REF.s*s,p.y*REF.s*s];g.strokeStyle='#f97316';g.lineWidth=3;g.beginPath();g.moveTo(...q(c.heelB));g.lineTo(...q(c.heelD));g.stroke();
+    g.fillStyle='#f97316';[c.heelB,c.heelD].forEach(p=>{g.beginPath();g.arc(...q(p),4,0,7);g.fill();});}
+  cv.onclick=e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)/s,y=(e.clientY-r.top)/s;
+    const saved=P.mask;P.mask=null;const L=phSnap(P,x,y);P.mask=saved;
+    if(!L){toast('そこにまっすぐな縦の縁が見つかりませんでした');return;}REF.manual.push(L);analyzeAll();drawAt($('vid').currentTime);};
+}
+function clearManual(){if(!REF)return;REF.manual=[];analyzeAll();drawAt($('vid').currentTime);}
+function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:99';document.body.appendChild(d);setTimeout(()=>d.remove(),2200);}
+/* ---------- 撮り方のチェック ---------- */
+function shootCheck(){
+  const key=[0,11,12,13,14,15,16,23,24,27,28];
+  const fr=frames.filter(f=>f.lm);if(!fr.length)return null;
+  const inFrame=fr.map(f=>key.every(k=>f.lm[k].x>vidW*0.01&&f.lm[k].x<vidW*0.99&&f.lm[k].y>vidH*0.01&&f.lm[k].y<vidH*0.99));
+  const cut=1-inFrame.filter(Boolean).length/fr.length;
+  const vis=mean(fr.map(f=>mean([11,12,13,14,15,16].map(k=>f.lm[k].v))));
+  const hgt=pct(fr.map(f=>{const ys=key.map(k=>f.lm[k].y);return (Math.max(...ys)-Math.min(...ys))/vidH;}),0.5);
+  const dense=frames.some(f=>f.dense);
+  return {landscape:vidW>vidH,cut,vis,hgt,dense,detect:fr.length/frames.length};
+}
+/* ---------- 再生と重ね描き ---------- */
+let rate=0.5;
+function setupPlayer(){
+  const v=$('vid');v.playbackRate=rate;
+  const s=$('seek');s.oninput=()=>{v.pause();v.currentTime=v.duration*s.value/1000;};
+  v.ontimeupdate=()=>{s.value=Math.round(v.currentTime/v.duration*1000);};
+  v.onplay=()=>{$('playBtn').textContent='❚❚';tick();};v.onpause=()=>{$('playBtn').textContent='▶';drawAt(v.currentTime);};
+  v.onseeked=()=>drawAt(v.currentTime);
+  $('chart').onclick=e=>{const r=$('chart').getBoundingClientRect();jump((e.clientX-r.left)/r.width*v.duration);};
+  window.onresize=()=>{drawAt(v.currentTime);drawChart();};
+}
+function togglePlay(){const v=$('vid');if(v.paused){if(v.ended)v.currentTime=0;v.play();}else v.pause();}
+function cycleRate(){rate=rate===0.5?1:rate===1?0.25:0.5;$('vid').playbackRate=rate;$('rateBtn').textContent=rate+'×';}
+function jump(t){const v=$('vid');v.pause();v.currentTime=Math.max(0,Math.min(v.duration-0.01,t));window.scrollTo({top:0,behavior:'smooth'});}
+function tick(){const v=$('vid');drawAt(v.currentTime);if(!v.paused)requestAnimationFrame(tick);}
+function idxAt(t){let best=0,bd=1e9;frames.forEach((f,i)=>{const d=Math.abs(f.t-t);if(d<bd){bd=d;best=i;}});return best;}
+function drawAt(t){
+  const v=$('vid'),c=$('ov');const rw=v.clientWidth,rh=v.clientHeight;if(!rw||!vidW||!A)return;
+  const dpr=devicePixelRatio||1;c.width=rw*dpr;c.height=rh*dpr;c.style.width=rw+'px';c.style.height=rh+'px';
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,rw,rh);
+  const s=Math.min(rw/vidW,rh/vidH),ox=(rw-vidW*s)/2,oy=(rh-vidH*s)/2;
+  const i=idxAt(t),f=frames[i];
+  $('nowT').textContent=fx(t);
+  if(!f||!f.lm){$('nowM').innerHTML='<div class="sub">この時点では骨格を読み取れていません</div>';drawChart(t);return;}
+  const P2=p=>[ox+p.x*s,oy+p.y*s];
+  const bowSet=[11,13,15],drawSet=[12,14,16];
+  g.lineCap='round';
+  BONES.forEach(([a,b])=>{if(f.lm[a].v<0.3||f.lm[b].v<0.3)return;
+    const col=bowSet.includes(a)&&bowSet.includes(b)?'#facc15':drawSet.includes(a)&&drawSet.includes(b)?'#60a5fa':'rgba(255,255,255,.85)';
+    g.strokeStyle=col;g.lineWidth=col==='rgba(255,255,255,.85)'?3:4;g.beginPath();g.moveTo(...P2(f.lm[a]));g.lineTo(...P2(f.lm[b]));g.stroke();});
+  [11,12,13,14,15,16,23,24,25,26,27,28,0].forEach(k=>{if(f.lm[k].v<0.3)return;g.fillStyle='#22d3ee';g.beginPath();g.arc(...P2(f.lm[k]),3.5,0,7);g.fill();});
+  // 見かけの力（加速）の矢印
+  const arrow=(k)=>{const a=A.acc2[k]&&A.acc2[k][i];if(!a||f.lm[k].v<0.3)return;const m=Math.hypot(a.x,a.y);if(m<1e-6)return;
+    const L=Math.min(60,m*s*0.02);if(L<4)return;const [x0,y0]=P2(f.lm[k]);const ux=a.x/m,uy=a.y/m;const x1=x0+ux*L,y1=y0+uy*L;
+    g.strokeStyle='#ef4444';g.fillStyle='#ef4444';g.lineWidth=2.5;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+    g.beginPath();g.moveTo(x1,y1);g.lineTo(x1-ux*7-uy*4,y1-uy*7+ux*4);g.lineTo(x1-ux*7+uy*4,y1-uy*7-ux*4);g.closePath();g.fill();};
+  [15,16,13,14].forEach(arrow);
+  const S=A.series;
+  const phase=A.top!=null&&A.hanare!=null?(i<A.top?'打起しまで':i<A.hanare?'引分け〜会':'離れ・残心'):'';
+  $('nowM').innerHTML=`${phase?`<div class="sub" style="margin-bottom:2px">${phase}</div>`:''}
+    <div class="mrow"><span>馬手の手首の速さ</span><b>${fx(S.vdWr[i],2)} m/秒</b></div>
+    <div class="mrow"><span>弓手の手首の速さ</span><b>${fx(S.vbWr[i],2)} m/秒</b></div>
+    <div class="mrow"><span>馬手の肘の速さ</span><b>${fx(S.vdEl[i],2)} m/秒</b></div>
+    ${S.shDiff[i]!=null?`<div class="mrow"><span>肩の高さの差</span><b>${fx(Math.abs(S.shDiff[i]))} cm（${S.shDiff[i]>=0?'弓手':'馬手'}が高い）</b></div>`:''}
+    ${S.torso[i]!=null?`<div class="mrow"><span>胴の傾き</span><b>${fx(Math.abs(S.torso[i]))}°</b></div>`:'<div class="sub" style="margin-top:4px">角度は、カメラの補正ができた時だけ出します。</div>'}`;
+  drawChart(t);drawTop(i);
+}
+function drawTop(i){ // カメラの傾き・向きを直した、面の上の骨格
+  const c=$('topv');if(!c)return;const f=frames[i];const dpr=devicePixelRatio||1,S=150;c.width=S*dpr;c.height=S*dpr;
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
+  if(!A.angOK||!f||!f.lm){g.fillStyle='#9ca3af';g.font='11px sans-serif';g.textAlign='center';g.fillText('補正できていません',S/2,S/2);return;}
+  const P={};[0,11,12,13,14,15,16,23,24,25,26,27,28,29,30].forEach(k=>{if(f.lm[k].v>0.3)P[k]=A.R(f.lm[k]);});
+  if(!P[23]||!P[24])return;const hc=mid(P[23],P[24]);const sc=S/225; // 225cm 四方（足もと〜打起しの手まで入るように）
+  const X=p=>S/2+(p.x-hc.x)*sc,Y=p=>S-102*sc-(p.y-hc.y)*sc;
+  g.setLineDash([3,3]);g.strokeStyle='#9ca3af';g.lineWidth=1;g.beginPath();g.moveTo(X(hc),4);g.lineTo(X(hc),S-4);g.stroke();g.setLineDash([]);
+  if(P[29]&&P[30]){const yb=Y({y:(P[29].y+P[30].y)/2});g.strokeStyle='#e5e7eb';g.beginPath();g.moveTo(6,yb);g.lineTo(S-6,yb);g.stroke();}
+  const seg=(a,b,col,w)=>{if(!P[a]||!P[b])return;g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(X(P[a]),Y(P[a]));g.lineTo(X(P[b]),Y(P[b]));g.stroke();};
+  [[11,23],[12,24],[23,25],[25,27],[24,26],[26,28],[0,11],[0,12]].forEach(([a,b])=>seg(a,b,'#9ca3af',2));
+  seg(11,12,'#2563eb',3);seg(23,24,'#16a34a',3);seg(11,13,'#ca8a04',3);seg(13,15,'#ca8a04',3);seg(12,14,'#60a5fa',3);seg(14,16,'#60a5fa',3);
+}
+function drawChart(tNow){
+  const c=$('chart');if(!c||!frames.length||!A)return;const w=c.clientWidth,h=c.clientHeight;if(!w)return;const dpr=devicePixelRatio||1;
+  c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const dur=$('vid').duration||frames[frames.length-1].t||1;const X=t=>t/dur*w;
+  if(A.top!=null&&A.hanare!=null){g.fillStyle='rgba(250,204,21,.22)';g.fillRect(X(frames[A.top].t),0,X(frames[A.hanare].t)-X(frames[A.top].t),h);}
+  const S=A.series;const vmax=Math.max(0.5,...[...S.vbWr,...S.vdWr,...S.vdEl].filter(x=>x!=null));
+  g.strokeStyle='#e5e7eb';g.lineWidth=1;for(let k=1;k<4;k++){g.beginPath();g.moveTo(0,h*k/4);g.lineTo(w,h*k/4);g.stroke();}
+  const line=(arr,col)=>{g.strokeStyle=col;g.lineWidth=2;g.beginPath();let on=false;arr.forEach((v,i)=>{if(v==null){on=false;return;}const x=X(frames[i].t),y=h-4-(v/vmax)*(h-12);if(!on){g.moveTo(x,y);on=true;}else g.lineTo(x,y);});g.stroke();};
+  line(S.vbWr,'#ca8a04');line(S.vdWr,'#2563eb');line(S.vdEl,'#16a34a');
+  g.fillStyle='#6b7280';g.font='10px sans-serif';g.fillText(fx(vmax,1)+' m/秒',4,11);
+  if(tNow!=null){g.strokeStyle='#111827';g.lineWidth=1.5;g.beginPath();g.moveTo(X(tNow),0);g.lineTo(X(tNow),h);g.stroke();}
+}
+// テスト用
+window.__pose={analyzeAll,setFrames:(fr,w,h)=>{frames=fr;vidW=w;vidH=h;},getA:()=>A,setRef:cv=>{REF={cv,s:cv.width/vidW,manual:[]};},setView:v=>{viewMode=v;},setLens:v=>{lens=v;},setH:v=>{bodyH=v;},drawTop:i=>drawTop(i)};
+</script>
+</body>
+</html>
