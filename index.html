@@ -89,7 +89,7 @@ const CONFIG = {
 const SKEY = 'kyudo_session';
 const APFX = 'app:'; // アプリ本体から頼まれて保存する物の印
 const frame = document.getElementById('app');
-const SHELL_VER = '3.5.4'; // 外枠の版（アプリの「共有」などが、外枠の新しさを確かめるのに使う）
+const SHELL_VER = '3.5.5'; // 外枠の版（アプリの「共有」などが、外枠の新しさを確かめるのに使う）
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 // 開けない時の原因調査用（「時間がかかっています」の下に表示する）
 const diag = { load: 0, got: [], ng: [], err: [] };
@@ -250,7 +250,7 @@ function fromOurApp(ev){
 function send(m){ if(appWin) appWin.postMessage(Object.assign({ kyudo: 1 }, m), appOrigin); }
 
 /* ---- 拡張機能（安土チェック・骨格解析）：カメラや傾きセンサーを使うので、外枠の上に重ねて開く ---- */
-const EXT_PAGES = { az: 'az.html', pose: 'pose.html' }; // 拡張機能のページ
+const EXT_PAGES = { az: 'az.html', pose: 'pose.html', cmp: 'pose.html#compare' }; // 拡張機能のページ
 function openAz(page){
   if(document.getElementById('azframe')) return;
   const src = EXT_PAGES[page || 'az']; if(!src) return;

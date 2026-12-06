@@ -41,6 +41,14 @@
   #chart{width:100%;height:160px;display:block}
   .lg{display:inline-flex;align-items:center;gap:4px;margin-right:10px}
   .lg i{display:inline-block;width:12px;height:3px;border-radius:2px}
+.cmpSlot{flex:1;min-width:0;border:1.5px dashed #cbd5e1;border-radius:12px;padding:10px 8px;text-align:center;font-size:12px}
+.cmpSlot.done{border-style:solid;border-color:#86efac;background:#f0fdf4}
+.cmpLab{font-size:12px;font-weight:800;text-align:center;margin-bottom:3px}
+.cbox{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:9/16;max-height:62vh}
+.cbox video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cbox canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dtab{width:100%;border-collapse:collapse;font-size:12px}.dtab td,.dtab th{padding:5px 4px;border-bottom:1px solid #eef0f3;text-align:right}.dtab th{font-size:10.5px;color:#6b7280;font-weight:600}.dtab td:first-child,.dtab th:first-child{text-align:left}
+.dtab tr.big td{background:#fff7ed}.dtab tr.big td:last-child{color:#c2410c;font-weight:800}
 </style>
 </head>
 <body>
@@ -71,7 +79,14 @@
           ⑦ できれば<b>60fps（スロー撮影も可）</b>で、足踏みから残心まで1本
         </div>
       </div>
-      <div style="display:flex;gap:8px;margin-top:14px">
+      <div id="cmpPick" hidden style="margin-top:14px">
+        <div class="lab" style="margin-top:0">比べる2本の動画</div>
+        <div style="display:flex;gap:8px">
+          <div class="cmpSlot" id="cmpS0"></div><div class="cmpSlot" id="cmpS1"></div>
+        </div>
+        <button class="btn" id="cmpGo" style="width:100%;margin-top:10px" onclick="cmpShow()" disabled>並べて比べる</button>
+      </div>
+      <div id="singleBtns" style="display:flex;gap:8px;margin-top:14px">
         <button class="btn" style="flex:1" onclick="pick(false)">動画を選ぶ</button>
         <button class="btn2" style="flex:1" onclick="shootNow()">今撮る</button>
       </div>
@@ -84,6 +99,31 @@
     <div style="font-size:15px;font-weight:700" id="busyT">準備しています…</div>
     <div class="sub" id="busyS" style="margin-top:4px">初めての時は、解析の部品（約10MB）を読み込みます。</div>
     <div class="bar"><div id="busyP"></div></div>
+  </div>
+
+  <!-- 比べる -->
+  <div id="cmp" hidden>
+    <div class="card" style="padding:8px">
+      <div style="display:flex;gap:6px">
+        <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#15803d">理想</div><div class="cbox"><video id="cvA" playsinline muted preload="auto"></video><canvas id="coA"></canvas></div></div>
+        <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#c2410c">比較</div><div class="cbox"><video id="cvB" playsinline muted preload="auto"></video><canvas id="coB"></canvas></div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <button class="btn" id="cmpPlay" style="width:52px;padding:8px 0" onclick="cmpToggle()">▶</button>
+        <input type="range" id="cmpSeek" min="0" max="1000" value="0" style="flex:1" oninput="cmpSeek(this.value/1000)">
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <div class="seg" id="cmpRate" style="margin:0"><button data-v="0.25">¼</button><button data-v="0.5">½</button><button data-v="1">1×</button></div>
+        <label class="sub" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="cmpGhost" onchange="cmpDraw()">比較の骨格を理想に重ねる</label>
+      </div>
+      <div class="sub" id="cmpPhase" style="margin-top:6px;text-align:center"></div>
+      <div class="sub" style="margin-top:4px;line-height:1.6">打起し・会・離れの時刻を合わせて再生しています（2本の速さが違っても、同じ所が同時に映ります）。</div>
+    </div>
+    <div id="cmpDiff"></div>
+    <div style="display:flex;gap:8px;margin:12px 0 30px">
+      <button class="btn2" style="flex:1" onclick="cmpRedo(1)">比べる射を替える</button>
+      <button class="btn2" style="flex:1" onclick="cmpRedo(0)">理想の射を替える</button>
+    </div>
   </div>
 
   <!-- 結果 -->
@@ -156,7 +196,8 @@ async function ensurePose(){
     throw new Error('load');}
   return pose;
 }
-function pick(cam){
+function pick(cam,slot){
+  if(slot!=null)CMP.next=slot;
   const inp=document.createElement('input');inp.type='file';inp.accept='video/*';if(cam)inp.setAttribute('capture','environment');
   inp.onchange=()=>{const f=inp.files&&inp.files[0];if(f)analyze(f);};inp.click();
 }
@@ -224,7 +265,7 @@ async function analyze(file,opt){
   $('busyT').textContent='準備しています…';$('busyP').style.width='0%';
   const v=$('vid');
   try{
-    if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
+    if(url&&!CMP.on)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
     v.src=url;v.muted=true;v.playsInline=true;
     await Promise.race([once(v,'loadeddata'),new Promise((_,j)=>setTimeout(()=>j(new Error('video')),15000))]);
     vidW=v.videoWidth;vidH=v.videoHeight;
@@ -261,6 +302,7 @@ async function analyze(file,opt){
     }
     $('busyP').style.width='100%';
     if(frames.filter(f=>f.lm).length<Math.max(3,N*0.3))throw new Error('noperson');
+    if(CMP.on){analyzeAll();cmpStore();return;} // 比べるモード：結果を取っておいて、はじめの画面へ
     $('busy').hidden=true;$('view').hidden=false;
     v.currentTime=0;setupPlayer();analyzeAll();drawAt(0);
   }catch(e){
@@ -270,6 +312,151 @@ async function analyze(file,opt){
           e.message==='video'?'この動画を開けませんでした。':'解析できませんでした（'+e.message+'）');
   }
 }
+
+
+/* ---------- 射の比較：左に理想、右に比べる射。打起し・会・離れの時刻を合わせて同時に再生し、違いを数字で出す ---------- */
+const CMP={on:false,slots:[null,null],next:0,playing:false,raf:0,rate:0.5};
+function cmpMode(on){
+  CMP.on=!!on;document.querySelector('.top h1').textContent=on?'射の比較':'骨格解析';
+  $('cmpPick').hidden=!on;$('singleBtns').hidden=!!on;cmpSlotsUI();
+}
+function cmpSlotsUI(){
+  [0,1].forEach(i=>{const el=$('cmpS'+i);if(!el)return;const s=CMP.slots[i];el.classList.toggle('done',!!s);
+    const ttl=i?'<b style="color:#c2410c">右：比べる射</b>':'<b style="color:#15803d">左：理想の射</b>';
+    el.innerHTML=`${ttl}<div class="sub" style="margin:4px 0 8px">${s?'✓ 読み取り済み（'+s.dur.toFixed(1)+'秒）':i?'自分の射など':'先輩・師範・自分のいい時の射など'}</div>
+      <button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px" onclick="pick(false,${i})">${s?'選び直す':'動画を選ぶ'}</button>
+      ${i&&recOK()?`<button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px;margin-top:5px" onclick="CMP.next=1;shootNow()">今撮る</button>`:''}`;});
+  const go=$('cmpGo');if(go)go.disabled=!(CMP.slots[0]&&CMP.slots[1]);
+}
+function kaiStartIdx(a){ // 会に入った所：離れから戻って、両手首がまだ動いていた最後の所の次
+  if(a.hanare==null)return null;const v=a.series;let i=a.hanare-1;
+  const th=0.12;while(i>(a.top||0)&&((v.vbWr[i]||0)+(v.vdWr[i]||0))<th)i--;
+  // 離れの直前の速い所（離れそのもの）を飛ばしてから探す
+  let j=a.hanare-1;while(j>(a.top||0)&&((v.vbWr[j]||0)+(v.vdWr[j]||0))>=th)j--;
+  while(j>(a.top||0)&&((v.vbWr[j]||0)+(v.vdWr[j]||0))<th)j--;
+  return Math.min(a.hanare-1,j+1);
+}
+function cmpStore(){
+  const a=A,fr=frames.filter(f=>f.lm),t0=fr.length?fr[0].t:0,t1=fr.length?fr[fr.length-1].t:0;
+  const ks=kaiStartIdx(a);
+  const ev={start:t0,top:a.top!=null?frames[a.top].t:null,kai:ks!=null?frames[ks].t:null,hanare:a.hanare!=null?frames[a.hanare].t:null,end:t1};
+  CMP.slots[CMP.next]={url,frames:frames.slice(),A:a,vidW,vidH,ev,dur:$('vid').duration||t1,view:viewMode};
+  url=null; // この動画は比較で使うので、次の読み込みで捨てない
+  $('busy').hidden=true;$('start').hidden=false;cmpSlotsUI();
+  if(CMP.next===0&&!CMP.slots[1])CMP.next=1;
+  if(CMP.slots[0]&&CMP.slots[1])cmpShow();
+}
+// 左の時刻 → 右の時刻（打起しの頂点・会・離れ・終わりをそろえて、間はまっすぐつなぐ）
+function cmpKnots(){
+  const a=CMP.slots[0].ev,b=CMP.slots[1].ev,K=[];
+  ['top','kai','hanare'].forEach(k=>{if(a[k]!=null&&b[k]!=null)K.push([a[k],b[k]]);});
+  K.sort((x,y)=>x[0]-y[0]);const ok=[];K.forEach(k=>{if(!ok.length||(k[0]>ok[ok.length-1][0]+0.05&&k[1]>ok[ok.length-1][1]+0.05))ok.push(k);});
+  if(!ok.length)ok.push([a.start,b.start]);
+  return ok;
+}
+function cmpWarp(t){const K=CMP.K;if(t<=K[0][0])return K[0][1]+(t-K[0][0]);
+  for(let i=1;i<K.length;i++){if(t<=K[i][0]){const r=(t-K[i-1][0])/(K[i][0]-K[i-1][0]);return K[i-1][1]+r*(K[i][1]-K[i-1][1]);}}
+  const L=K[K.length-1];return L[1]+(t-L[0]);}
+function cmpSlope(t){const K=CMP.K;for(let i=1;i<K.length;i++){if(t>=K[i-1][0]&&t<K[i][0])return (K[i][1]-K[i-1][1])/(K[i][0]-K[i-1][0]);}return 1;}
+function cmpShow(){
+  const A0=CMP.slots[0],B0=CMP.slots[1];if(!A0||!B0)return;
+  CMP.K=cmpKnots();
+  $('start').hidden=true;$('view').hidden=true;$('cmp').hidden=false;window.scrollTo(0,0);
+  const va=$('cvA'),vb=$('cvB');va.src=A0.url;vb.src=B0.url;
+  [va,vb].forEach(v=>{v.muted=true;v.playsInline=true;v.load();});
+  // 縦長・横長に合わせて箱の形を決める
+  const ar=Math.max(A0.vidH/A0.vidW,B0.vidH/B0.vidW);document.querySelectorAll('.cbox').forEach(b=>b.style.aspectRatio=`${1}/${Math.min(2,Math.max(0.6,ar))}`);
+  segInit('cmpRate',()=>String(CMP.rate),v=>{CMP.rate=+v;});
+  va.onseeked=vb.onseeked=()=>{if(!CMP.playing)cmpDraw();};
+  va.onloadeddata=()=>{cmpSeek(0);};
+  va.onended=()=>{cmpPause();};
+  window.onresize=()=>cmpDraw();
+  $('cmpDiff').innerHTML=cmpDiffHTML();
+}
+function cmpSeek(x){cmpPause();const va=$('cvA'),vb=$('cvB');const A0=CMP.slots[0],t0=A0.ev.start,t1=A0.ev.end;
+  const t=t0+(t1-t0)*x;va.currentTime=Math.max(0,t);vb.currentTime=Math.max(0,Math.min((vb.duration||1e9)-0.02,cmpWarp(t)));}
+function cmpToggle(){CMP.playing?cmpPause():cmpPlay();}
+function cmpPlay(){const va=$('cvA'),vb=$('cvB');if(va.ended||va.currentTime>=CMP.slots[0].ev.end-0.02)cmpSeek(0);
+  CMP.playing=true;$('cmpPlay').textContent='❚❚';va.playbackRate=CMP.rate;vb.playbackRate=CMP.rate*cmpSlope(va.currentTime);
+  va.play().catch(()=>{});vb.play().catch(()=>{});cancelAnimationFrame(CMP.raf);CMP.raf=requestAnimationFrame(cmpTick);}
+function cmpPause(){CMP.playing=false;$('cmpPlay').textContent='▶';try{$('cvA').pause();$('cvB').pause();}catch(e){}cancelAnimationFrame(CMP.raf);cmpDraw();}
+function cmpTick(){if(!CMP.playing)return;const va=$('cvA'),vb=$('cvB');const t=va.currentTime,want=cmpWarp(t);
+  // 右は、区間ごとの速さの比で再生し、ずれたら合わせ直す
+  const sl=Math.max(0.1,Math.min(6,cmpSlope(t)));const r=Math.max(0.0625,Math.min(8,CMP.rate*sl));if(Math.abs(vb.playbackRate-r)>0.01)vb.playbackRate=r;
+  if(want<0||want>(vb.duration||1e9)){if(!vb.paused)vb.pause();}else{if(vb.paused&&!va.paused)vb.play().catch(()=>{});if(Math.abs(vb.currentTime-want)>0.1)vb.currentTime=want;}
+  if(t>=CMP.slots[0].ev.end){cmpPause();return;}
+  $('cmpSeek').value=Math.round((t-CMP.slots[0].ev.start)/Math.max(0.01,CMP.slots[0].ev.end-CMP.slots[0].ev.start)*1000);
+  cmpDraw();CMP.raf=requestAnimationFrame(cmpTick);}
+function cmpFrameAt(sl,t){let best=null,bd=1e9;for(const f of sl.frames){const d=Math.abs(f.t-t);if(d<bd){bd=d;best=f;}}return bd<0.25?best:null;}
+function cmpCanvas(v,c,sl){const rw=c.clientWidth,rh=c.clientHeight,dpr=devicePixelRatio||1;c.width=rw*dpr;c.height=rh*dpr;
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,rw,rh);const s=Math.min(rw/sl.vidW,rh/sl.vidH);
+  return {g,s,ox:(rw-sl.vidW*s)/2,oy:(rh-sl.vidH*s)/2};}
+function cmpSkel(g,lm,P,col,w){g.lineCap='round';g.strokeStyle=col;g.lineWidth=w;
+  BONES.forEach(([a,b])=>{if(lm[a].v<0.3||lm[b].v<0.3)return;const p=P(lm[a]),q=P(lm[b]);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();});}
+function cmpBodyRef(lm){ // 腰の真ん中と、肩〜腰の長さ（重ねる時の位置と大きさ合わせ）
+  const ok=k=>lm[k].v>0.3;if(!ok(11)||!ok(12)||!ok(23)||!ok(24))return null;
+  const h={x:(lm[23].x+lm[24].x)/2,y:(lm[23].y+lm[24].y)/2},sh={x:(lm[11].x+lm[12].x)/2,y:(lm[11].y+lm[12].y)/2};
+  return {h,L:Math.hypot(sh.x-h.x,sh.y-h.y)};}
+function cmpPhase(sl,t){const e=sl.ev;if(e.top!=null&&t<e.top)return '打起し';if(e.kai!=null&&t<e.kai)return '引分け';if(e.hanare!=null&&t<e.hanare)return '会';if(e.hanare!=null)return '離れ・残心';return '';}
+function cmpDraw(){
+  const A0=CMP.slots[0],B0=CMP.slots[1];if(!A0||!B0)return;
+  const va=$('cvA'),vb=$('cvB'),ta=va.currentTime,tb=vb.currentTime;
+  const fa=cmpFrameAt(A0,ta),fb=cmpFrameAt(B0,tb);
+  const X=cmpCanvas(va,$('coA'),A0),Y=cmpCanvas(vb,$('coB'),B0);
+  if(fa&&fa.lm)cmpSkel(X.g,fa.lm,p=>[X.ox+p.x*X.s,X.oy+p.y*X.s],'rgba(74,222,128,.95)',3);
+  if(fb&&fb.lm)cmpSkel(Y.g,fb.lm,p=>[Y.ox+p.x*Y.s,Y.oy+p.y*Y.s],'rgba(251,146,60,.95)',3);
+  // 比較の骨格を、理想の体の位置・大きさに合わせて重ねる
+  if($('cmpGhost').checked&&fa&&fa.lm&&fb&&fb.lm){const ra=cmpBodyRef(fa.lm),rb=cmpBodyRef(fb.lm);
+    if(ra&&rb){const k=ra.L/rb.L;cmpSkel(X.g,fb.lm,p=>[X.ox+(ra.h.x+(p.x-rb.h.x)*k)*X.s,X.oy+(ra.h.y+(p.y-rb.h.y)*k)*X.s],'rgba(251,146,60,.85)',2.5);}}
+  const ph=cmpPhase(A0,ta);$('cmpPhase').textContent=ph?`いま：${ph}`:'';
+}
+function cmpRedo(i){cmpPause();CMP.slots[i]=null;CMP.next=i;$('cmp').hidden=true;$('start').hidden=false;cmpSlotsUI();window.scrollTo(0,0);}
+/* 違いの表：時間・会の角度・ブレ・離れなど。誤差（±）より大きく、意味のある大きさの違いだけを「違い」とする */
+function cmpMetrics(sl){
+  const a=sl.A,e=sl.ev,m={};
+  m.hiki=e.top!=null&&e.kai!=null?e.kai-e.top:null;m.kai=e.kai!=null&&e.hanare!=null?e.hanare-e.kai:null;
+  m.uchi=e.top!=null?e.top-e.start:null;
+  if(a.rel){m.relSpeed=a.rel.speed;m.relDown=a.rel.down;if(a.rel.bow)m.relBow=a.rel.bow.speed;}
+  m.swayHip=a.sway.hip;m.swaySh=a.sway.shoulder;m.swayHead=a.sway.head;m.restarts=a.restarts;
+  if(a.share)m.share=a.share.bow*100;
+  if(a.tipD)m.tipD=a.tipD.ratio;if(a.tipB)m.tipB=a.tipB.ratio;
+  m.kai_v=a.kai&&a.kai.v?a.kai.v:null;m.kai_sd=a.kai&&a.kai.sd?a.kai.sd:null;
+  return m;
+}
+function cmpDiffHTML(){
+  const ma=cmpMetrics(CMP.slots[0]),mb=cmpMetrics(CMP.slots[1]),rows=[],bigs=[];
+  const add=(lb,a,b,unit,th,dig,sdA,sdB,say)=>{if(a==null||b==null||!isFinite(a)||!isFinite(b))return;
+    const d=b-a,err=Math.hypot(sdA||0,sdB||0),big=Math.abs(d)>=th&&Math.abs(d)>1.5*err;
+    rows.push(`<tr class="${big?'big':''}"><td>${lb}</td><td>${a.toFixed(dig)}${unit}</td><td>${b.toFixed(dig)}${unit}</td><td>${(+d.toFixed(dig))===0?'0':(d>0?'+':'')+d.toFixed(dig)}${err?` <span class="pm">±${err.toFixed(dig)}</span>`:''}</td></tr>`);
+    if(big&&say)bigs.push({sc:Math.abs(d)/th,txt:say(d,Math.abs(d).toFixed(dig))});};
+  const T=(lb,k,say)=>add(lb,ma[k],mb[k],'秒',k==='kai'?0.5:0.4,1,0.05,0.05,say);
+  T('打起しまで','uchi',(d,x)=>`打起しまでが理想より${x}秒${d>0?'長い':'短い'}`);
+  T('引分けの時間','hiki',(d,x)=>`引分けが理想より${x}秒${d>0?'ゆっくり':'速い'}`);
+  T('会の長さ','kai',(d,x)=>`会が理想より${x}秒${d>0?'長い':'短い'}`);
+  add('離れの速さ（馬手）',ma.relSpeed,mb.relSpeed,'m/秒',Math.max(0.6,(ma.relSpeed||0)*0.2),1,0,0,(d,x)=>`離れの馬手の速さが理想より${x}m/秒${d>0?'速い':'遅い（緩んでいる可能性）'}`);
+  add('離れの向き（下向き）',ma.relDown,mb.relDown,'°',10,0,0,0,(d,x)=>`離れで馬手が理想より${x}°${d>0?'下へ':'上へ'}抜けている`);
+  add('離れの弓手の動き',ma.relBow,mb.relBow,'m/秒',0.4,1,0,0,(d,x)=>`離れの弓手の動きが理想より${x}m/秒${d>0?'大きい（弓手がぶれている可能性）':'小さい'}`);
+  add('腰の左右のブレ',ma.swayHip,mb.swayHip,'cm',2,1,0,0,(d,x)=>`腰の左右のブレが理想より${x}cm${d>0?'大きい':'小さい'}`);
+  add('肩の左右のブレ',ma.swaySh,mb.swaySh,'cm',2,1,0,0,(d,x)=>`肩の左右のブレが理想より${x}cm${d>0?'大きい':'小さい'}`);
+  add('頭の左右のブレ',ma.swayHead,mb.swayHead,'cm',2,1,0,0,(d,x)=>`頭の左右のブレが理想より${x}cm${d>0?'大きい':'小さい'}`);
+  add('引分けの止まり直し',ma.restarts,mb.restarts,'回',1,0,0,0,(d,x)=>`引分けで止まって動き直す回数が理想より${x}回${d>0?'多い':'少ない'}`);
+  add('引分けの弓手側の割合',ma.share,mb.share,'%',10,0,0,0,(d,x)=>`引分けで弓手側の開きの割合が理想より${x}ポイント${d>0?'大きい（弓手で押し開き過ぎ）':'小さい（馬手で引き過ぎ）'}`);
+  add('馬手の手先の使い方',ma.tipD,mb.tipD,'',0.2,2,0,0,(d,x)=>`馬手の手先が理想より${d>0?'よく動いている（手先で引いている可能性）':'動いていない'}`);
+  add('弓手の手先の使い方',ma.tipB,mb.tipB,'',0.2,2,0,0,(d,x)=>`弓手の手先が理想より${d>0?'よく動いている':'動いていない'}`);
+  // 会の角度（2本とも、カメラの傾きを直せた時だけ）
+  const AL={torso:'胴の傾き',shTilt:'肩の線の傾き',hipTilt:'腰の線の傾き',cross:'胴と肩の十文字',wrTilt:'両手首の線の傾き',wrSh:'手首の線と肩の線の差',bowElbow:'弓手の肘の角度',bowArm:'弓手の腕の傾き',neck:'首の傾き'};
+  let angNote='';
+  if(ma.kai_v&&mb.kai_v){Object.keys(AL).forEach(k=>{const a=ma.kai_v[k],b=mb.kai_v[k];if(a==null||b==null)return;
+      add('会：'+AL[k],a,b,'°',k==='bowElbow'?6:3,1,(ma.kai_sd||{})[k],(mb.kai_sd||{})[k],(d,x)=>`会で${AL[k]}が理想と${x}°違う（${d>0?'大きい':'小さい'}）`);});}
+  else angNote='<div class="sub" style="margin-top:6px">会の角度は、2本ともカメラの傾きを直せた時だけ比べます。</div>';
+  bigs.sort((x,y)=>y.sc-x.sc);
+  const top=bigs.slice(0,5);
+  return `<div class="card"><h2>いちばん大きな違い</h2>${top.length?`<ol style="margin:4px 0 0 18px;padding:0;font-size:13.5px;line-height:1.8">${top.map(b=>`<li>${b.txt}</li>`).join('')}</ol>`:'<div class="sub">誤差の範囲を超える大きな違いは見つかりませんでした。</div>'}
+    <div class="sub" style="margin-top:6px">「比較 − 理想」で出しています。誤差（±）より大きく、意味のある大きさの違いだけを挙げています。</div></div>
+    <div class="card"><h2>すべての項目</h2><table class="dtab"><tr><th>項目</th><th style="color:#15803d">理想</th><th style="color:#c2410c">比較</th><th>差</th></tr>${rows.join('')}</table>${angNote}
+    ${CMP.slots[0].view!==CMP.slots[1].view?'<div class="sub" style="color:#b45309;margin-top:6px">2本の撮った向きが違うので、角度やブレは比べにくくなっています。</div>':''}</div>`;
+}
+if(window.__POSE_MODE==='compare'||location.hash==='#compare')setTimeout(()=>cmpMode(true),0);
 
 // ざっと離れの時刻を探す（画面上で、馬手の手首がいちばん速い所。打起しの頂点より後）
 function roughHanare(){
