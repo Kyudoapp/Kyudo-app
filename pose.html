@@ -245,7 +245,7 @@ function recToggle(){
   }else{try{RC.rec.stop();}catch(e){}}
 }
 async function analyze(file,opt){
-  opt=opt||{};if(!opt.sensor)SENS=null;
+  opt=opt||{};lastFile=file;if(!opt.sensor)SENS=null;
   $('start').hidden=true;$('view').hidden=true;$('busy').hidden=false;
   $('busyT').textContent='準備しています…';$('busyP').style.width='0%';
   const v=$('vid');
@@ -298,14 +298,36 @@ async function analyze(file,opt){
 }
 
 const CMP={on:false,slots:[null,null],next:0,playing:false,raf:0,rate:0.5};
+let lastFile=null;
+function idealDb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('kyudo-pose',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
+async function idealPut(o){
+  try{const db=await idealDb();await new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(o,'ideal');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});return true;}
+  catch(e){return false;}
+}
+async function idealGet(){
+  try{const db=await idealDb();return await new Promise(res=>{const r=db.transaction('kv').objectStore('kv').get('ideal');r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null);});}
+  catch(e){return null;}
+}
+function idealPack(sl,file){
+  const a=sl.A||{};
+  return {v:1,at:Date.now(),blob:file,frames:sl.frames.map(f=>({t:f.t,lm:f.lm,dense:f.dense})),
+    A:JSON.parse(JSON.stringify({rel:a.rel,sway:a.sway,restarts:a.restarts,share:a.share,tipD:a.tipD,tipB:a.tipB,kai:a.kai})),
+    vidW:sl.vidW,vidH:sl.vidH,ev:sl.ev,dur:sl.dur,view:sl.view};
+}
+async function idealLoad(){
+  const o=await idealGet();if(!o||!o.blob||CMP.slots[0]||!$('busy').hidden)return;
+  CMP.slots[0]={url:URL.createObjectURL(o.blob),frames:o.frames,A:o.A,vidW:o.vidW,vidH:o.vidH,ev:o.ev,dur:o.dur,view:o.view,saved:o.at};
+  if(CMP.next===0)CMP.next=1;cmpSlotsUI();
+}
 function cmpMode(on){
   CMP.on=!!on;document.querySelector('.top h1').textContent=on?'射の比較':'骨格解析';
   $('cmpPick').hidden=!on;$('singleBtns').hidden=!!on;cmpSlotsUI();
+  if(on)idealLoad();
 }
 function cmpSlotsUI(){
   [0,1].forEach(i=>{const el=$('cmpS'+i);if(!el)return;const s=CMP.slots[i];el.classList.toggle('done',!!s);
     const ttl=i?'<b style="color:#c2410c">右：比べる射</b>':'<b style="color:#15803d">左：理想の射</b>';
-    el.innerHTML=`${ttl}<div class="sub" style="margin:4px 0 8px">${s?'✓ 読み取り済み（'+s.dur.toFixed(1)+'秒）':i?'自分の射など':'先輩・師範・自分のいい時の射など'}</div>
+    el.innerHTML=`${ttl}<div class="sub" style="margin:4px 0 8px">${s?'✓ 読み取り済み（'+s.dur.toFixed(1)+'秒）'+(!i&&s.saved?'<br>この端末に保存してあるので、次からも使えます':''):i?'自分の射など':'先輩・師範・自分のいい時の射など'}</div>
       <button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px" onclick="pick(false,${i})">${s?'選び直す':'動画を選ぶ'}</button>
       ${i&&recOK()?`<button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px;margin-top:5px" onclick="CMP.next=1;shootNow()">今撮る</button>`:''}`;});
   const go=$('cmpGo');if(go)go.disabled=!(CMP.slots[0]&&CMP.slots[1]);
@@ -321,8 +343,9 @@ function cmpStore(){
   const a=A,fr=frames.filter(f=>f.lm),t0=fr.length?fr[0].t:0,t1=fr.length?fr[fr.length-1].t:0;
   const ks=kaiStartIdx(a);
   const ev={start:t0,top:a.top!=null?frames[a.top].t:null,kai:ks!=null?frames[ks].t:null,hanare:a.hanare!=null?frames[a.hanare].t:null,end:t1};
-  CMP.slots[CMP.next]={url,frames:frames.slice(),A:a,vidW,vidH,ev,dur:$('vid').duration||t1,view:viewMode};
+  const si=CMP.next,sl=CMP.slots[si]={url,frames:frames.slice(),A:a,vidW,vidH,ev,dur:$('vid').duration||t1,view:viewMode};
   url=null;
+  if(si===0&&lastFile)idealPut(idealPack(sl,lastFile)).then(ok=>{if(ok&&CMP.slots[0]===sl){sl.saved=Date.now();cmpSlotsUI();}});
   $('busy').hidden=true;$('start').hidden=false;cmpSlotsUI();
   if(CMP.next===0&&!CMP.slots[1])CMP.next=1;
   if(CMP.slots[0]&&CMP.slots[1])cmpShow();
@@ -387,7 +410,7 @@ function cmpDraw(){
     if(ra&&rb){const k=ra.L/rb.L;cmpSkel(X.g,fb.lm,p=>[X.ox+(ra.h.x+(p.x-rb.h.x)*k)*X.s,X.oy+(ra.h.y+(p.y-rb.h.y)*k)*X.s],'rgba(251,146,60,.85)',2.5);}}
   const ph=cmpPhase(A0,ta);$('cmpPhase').textContent=ph?`いま：${ph}`:'';
 }
-function cmpRedo(i){cmpPause();CMP.slots[i]=null;CMP.next=i;$('cmp').hidden=true;$('start').hidden=false;cmpSlotsUI();window.scrollTo(0,0);}
+function cmpRedo(i){cmpPause();if(i)CMP.slots[i]=null;CMP.next=i;$('cmp').hidden=true;$('start').hidden=false;cmpSlotsUI();window.scrollTo(0,0);}
 function cmpMetrics(sl){
   const a=sl.A,e=sl.ev,m={};
   m.hiki=e.top!=null&&e.kai!=null?e.kai-e.top:null;m.kai=e.kai!=null&&e.hanare!=null?e.hanare-e.kai:null;
