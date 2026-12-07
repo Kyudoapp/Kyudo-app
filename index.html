@@ -20,7 +20,7 @@
   @media (prefers-color-scheme: dark){ #app{background:#0e1014} }
   .layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#161618;padding:24px;text-align:center;z-index:10}
   .layer[hidden]{display:none}
-  [hidden]{display:none !important} /* style に display を書いた要素も、hidden で確実に隠す */
+  [hidden]{display:none !important} 
   .layer img{width:88px;height:88px;border-radius:20px}
   .ttl{font-size:18px;font-weight:700}
   .sub{font-size:13px;color:rgba(255,255,255,.75);line-height:1.7}
@@ -30,8 +30,6 @@
 </style>
 </head>
 <body>
-<!-- credentialless: スマホに入っているGoogleアカウントの情報をアプリ本体に送らない
-     （大学アカウントの組織設定や複数ログインで「ファイルを開くことができません」になるのを防ぐ） -->
 <iframe id="app" title="農工大弓道部" allow="microphone; camera; accelerometer; gyroscope; magnetometer; clipboard-write; autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen credentialless></iframe>
 <div id="dbg" hidden style="position:fixed;left:0;right:0;bottom:0;max-height:40%;overflow:auto;background:rgba(0,0,0,.85);color:#a7f3d0;font:11px/1.5 monospace;padding:6px 8px;z-index:50;white-space:pre-wrap"></div>
 
@@ -74,26 +72,18 @@
 </div>
 
 <script>
-/* ================================================================
-   農工大弓道部アプリ 外枠（ホーム画面アプリ / PWA）
-   ・Googleログインはこのページで行い、アプリ本体（GAS）には合言葉を渡す
-   ・アプリ本体は下の APP_URL を iframe で表示する
-   設定するのは CONFIG の APP_URL だけ（README参照）
-================================================================ */
 const CONFIG = {
   APP_URL: 'https://script.google.com/macros/s/AKfycbzbtPWtNLNIEYM-0sU4qwO6D-orWw_G1FQkbKb84Giii2zU7i4pnpkmH9ng-p_qzFgB/exec',
   CLIENT_ID: '273532915557-obdrl7l2kpaq2dsnuo35k44rph34d5ar.apps.googleusercontent.com',
-  // アプリ本体（GASの画面）が動く住所。GASは googleusercontent.com の中で動く
   APP_ORIGIN: /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/
 };
 const SKEY = 'kyudo_session';
-const APFX = 'app:'; // アプリ本体から頼まれて保存する物の印
+const APFX = 'app:';
 const frame = document.getElementById('app');
-const SHELL_VER = '3.5.6'; // 外枠の版（アプリの「共有」などが、外枠の新しさを確かめるのに使う）
+const SHELL_VER = '3.5.6';
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
-// 開けない時の原因調査用（「時間がかかっています」の下に表示する）
 const diag = { load: 0, got: [], ng: [], err: [] };
-const DEBUG = /[?&]debug=1/.test(location.search); // URLの末尾に ?debug=1 を付けると画面下に記録を出す
+const DEBUG = /[?&]debug=1/.test(location.search);
 frame.addEventListener('load', () => { diag.load++; logDbg('iframe load'); });
 function logDbg(t){
   if(!DEBUG) return;
@@ -106,10 +96,7 @@ function showDiag(){
     ' / ' + ('credentialless' in HTMLIFrameElement.prototype ? 'CL対応' : 'CL非対応') +
     (diag.err.length ? ' / エラー ' + diag.err.slice(-2).join(' | ') : '');
 }
-/* アプリ本体の保存内容（外枠の端末に置いておく）
-   以前は localStorage（iPhoneで約5MBまで）に置いていたが、データが増えると入りきらなくなるので、
-   ずっと大きく使える IndexedDB に置く。使えない端末では、これまで通り localStorage に置く */
-let STORE = {};                  // 画面を開いている間の写し（読む時はここから）
+let STORE = {};
 let IDB = null;
 const storeReady = new Promise(res => {
   const done = () => res();
@@ -122,7 +109,6 @@ const storeReady = new Promise(res => {
       const kr = os.getAllKeys(), vr = os.getAll();
       tx.oncomplete = () => {
         (kr.result || []).forEach((k, i) => { STORE[k] = vr.result[i]; });
-        // 以前 localStorage に置いていた分を引っ越す（一度だけ）
         try{
           const moved = [];
           for(let i = 0; i < localStorage.length; i++){
@@ -140,7 +126,7 @@ const storeReady = new Promise(res => {
       tx.onerror = () => { IDB = null; loadFromLS(); done(); };
     };
     rq.onerror = () => { IDB = null; loadFromLS(); done(); };
-    setTimeout(() => { if(!IDB){ loadFromLS(); done(); } }, 3000); // 開けない端末で待ち続けない
+    setTimeout(() => { if(!IDB){ loadFromLS(); done(); } }, 3000);
   }catch(e){ loadFromLS(); done(); }
 });
 function loadFromLS(){
@@ -152,7 +138,6 @@ function loadFromLS(){
   }catch(e){}
 }
 function appStore(){ return Object.assign({}, STORE); }
-/* 控えは、IndexedDB と localStorage のうち新しい方を使う */
 function pendingFix(){
   try{
     const a = STORE.kudo_pending, b = localStorage.getItem(APFX + 'kudo_pending');
@@ -161,7 +146,6 @@ function pendingFix(){
   }catch(e){}
 }
 storeReady.then(pendingFix);
-/* ---- 外枠から直接送る（アプリを開けないほど電波が弱い時・アプリを閉じた後） ---- */
 let shellSyncT = null, shellSyncing = false;
 function idbPut(k, v){ if(!IDB) return; try{ const os = IDB.transaction('kv', 'readwrite').objectStore('kv'); v == null ? os.delete(k) : os.put(v, k); }catch(e){} }
 async function shellSync(){
@@ -179,7 +163,7 @@ async function shellSync(){
   }catch(e){}
   shellSyncing = false;
 }
-function bgSyncRegister(){ // Android：アプリを閉じていても、電波が戻ったら裏で送る
+function bgSyncRegister(){
   try{ navigator.serviceWorker && navigator.serviceWorker.ready.then(reg => { if(reg.sync) reg.sync.register('kyudo-sync').catch(() => {}); }); }catch(e){}
 }
 storeReady.then(() => { idbPut('_appurl', CONFIG.APP_URL); idbPut('_session', getSession() || null); setTimeout(shellSync, 15000); });
@@ -188,7 +172,7 @@ window.addEventListener('online', () => setTimeout(shellSync, 20000));
 function appStoreSet(k, v){
   if(typeof k !== 'string' || !k || k.length > 100) return;
   if(v == null) delete STORE[k]; else STORE[k] = String(v);
-  if(k === 'kudo_pending'){ // 一番大事な控え：その場で2か所に書き、電波が戻ったら外枠からも送る
+  if(k === 'kudo_pending'){
     try{ v == null ? localStorage.removeItem(APFX + k) : localStorage.setItem(APFX + k, String(v)); }catch(e){}
     if(v != null){ bgSyncRegister(); clearTimeout(shellSyncT); shellSyncT = setTimeout(shellSync, 45000); }
   }
@@ -204,7 +188,7 @@ function appStoreSet(k, v){
 }
 function lsSet(k, v){
   try{ v == null ? localStorage.removeItem(APFX + k) : localStorage.setItem(APFX + k, String(v)); }
-  catch(e){ // 容量オーバー：大きいキャッシュだけ諦める（データ本体はサーバーにある）
+  catch(e){
     if(k === 'kudo_cache'){ try{ localStorage.removeItem(APFX + k); }catch(_){} }
     logDbg('store失敗 ' + k);
   }
@@ -222,22 +206,20 @@ function $(id){ return document.getElementById(id); }
 function getSession(){ try{ return localStorage.getItem(SKEY) || ''; }catch(e){ return ''; } }
 function setSession(v){ try{ v ? localStorage.setItem(SKEY, v) : localStorage.removeItem(SKEY); }catch(e){} try{ idbPut('_session', v || null); }catch(e){} }
 
-/* アプリ本体を読み込む */
 let loadRetryT = null;
 function reloadApp(){
   $('offline').hidden = true; $('splash').hidden = false;
   clearTimeout(loadRetryT);
-  loadRetryT = setTimeout(() => { if(!appWin) reloadApp(); }, navigator.onLine ? 25000 : 8000); // 読み込めない時は、何も言わずに試し直す
+  loadRetryT = setTimeout(() => { if(!appWin) reloadApp(); }, navigator.onLine ? 25000 : 8000);
   $('splash-sub').textContent = '読み込み中…'; $('splash-retry').hidden = true;
   clearTimeout(splashTimer);
-  splashTimer = setTimeout(() => { // 長くかかっている時は再読み込みを出す
+  splashTimer = setTimeout(() => {
     $('splash-sub').textContent = '時間がかかっています…'; $('splash-retry').hidden = false; showDiag();
   }, 20000);
   frame.src = CONFIG.APP_URL + (CONFIG.APP_URL.indexOf('?') >= 0 ? '&' : '?') + 'shell=1';
 }
 function hideSplash(){ clearTimeout(splashTimer); $('splash').hidden = true; }
 
-/* 送り主が、このページの iframe の中のアプリ本体かを確かめる */
 function fromOurApp(ev){
   if(!CONFIG.APP_ORIGIN.test(ev.origin)) return false;
   let w = ev.source;
@@ -249,8 +231,7 @@ function fromOurApp(ev){
 }
 function send(m){ if(appWin) appWin.postMessage(Object.assign({ kyudo: 1 }, m), appOrigin); }
 
-/* ---- 拡張機能（安土チェック・骨格解析）：カメラや傾きセンサーを使うので、外枠の上に重ねて開く ---- */
-const EXT_PAGES = { az: 'az.html', pose: 'pose.html', cmp: 'pose.html#compare' }; // 拡張機能のページ
+const EXT_PAGES = { az: 'az.html', pose: 'pose.html', cmp: 'pose.html#compare' };
 function openAz(page){
   if(document.getElementById('azframe')) return;
   const src = EXT_PAGES[page || 'az']; if(!src) return;
@@ -287,25 +268,17 @@ window.addEventListener('message', ev => {
     case 'push-off':      pushOff(); break;
     case 'open-az':       openAz('az'); send({ type: 'ext-opened', page: 'az' }); break;
     case 'open-ext':      openAz(m.page); send({ type: 'ext-opened', page: m.page }); break;
-    case 'share':         send({ type: 'share-ack', id: m.id, shellVer: SHELL_VER }); shareFromApp(m); break; // 受け取ったことをすぐ知らせる（共有画面が開いている間に、アプリが代わりの画面を出さないように）
+    case 'share':         send({ type: 'share-ack', id: m.id, shellVer: SHELL_VER }); shareFromApp(m); break;
     case 'share-prep':    sharePrep(m); break;
-    case 'save':          send({ type: 'save-ack', id: m.id }); saveFromApp(m); break; // 端末に保存
+    case 'save':          send({ type: 'save-ack', id: m.id }); saveFromApp(m); break;
     case 'logout':
-      setSession(''); appStoreClear(); setBadge(0); // 次に別の人が使っても前の人のデータが残らないように
+      setSession(''); appStoreClear(); setBadge(0);
       try{ google.accounts.id.disableAutoSelect(); }catch(e){}
       reloadApp(); break;
   }
 });
 
-/* ---- 結果の共有 ----
-   アプリの枠（Google）の中からは、スマホの共有画面を開けない。外枠（このページ）が代わりに開く。
-   画像は先に受け取って File にしておき、押されたらすぐ開く。すぐ開けない端末（iPhone など）は、
-   外枠の画面に「共有する」ボタンを出し、それを押してもらって開く（押した操作が外枠の上なので必ず開ける）。
-   文は渡さない（文があると Instagram など画像だけを受け取るアプリが一覧に出なくなるため） */
 let shareFile = null, shareUrl = '';
-/* ---- 端末に保存（部室の写真・動画） ----
-   iPhone・iPad：共有画面を出す（「画像を保存」「ビデオを保存」で写真に入る）。押した操作が届かずに開けない時は、
-   外枠の画面に「保存する」ボタンを出して押してもらう。ほかの端末：そのままダウンロード */
 async function saveFromApp(m){
   let file;try{ file = new File([m.buf], m.name || 'kyudo_file', { type: m.mime || 'application/octet-stream' }); }catch(e){ return; }
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -345,7 +318,7 @@ async function shareFromApp(m){
   try{ await navigator.share(data); send({ type: 'share-result', id: m.id, ok: true }); }
   catch(e){
     if(e && e.name === 'AbortError'){ send({ type: 'share-result', id: m.id, ok: false, err: 'AbortError' }); return; }
-    shareSheet(m, true); // 押した操作が届かずに開けなかった → 外枠の「共有する」ボタンで
+    shareSheet(m, true);
   }
 }
 function shareSheet(m, canShare){
@@ -362,10 +335,9 @@ function shareSheet(m, canShare){
   o.addEventListener('click', ev => { if(ev.target === o) done({ ok: false, err: 'AbortError' }); });
   const go = o.querySelector('#share-go');
   if(go) go.onclick = () => { navigator.share({ files: [shareFile] }).then(() => done({ ok: true })).catch(e => { if(e && e.name === 'AbortError') return; done({ ok: false, err: (e && e.name) || 'Error' }); }); };
-  send({ type: 'share-result', id: m.id, ok: false, sheet: true }); // 外枠の画面に出したことを知らせる（アプリ側は何もしない）
+  send({ type: 'share-result', id: m.id, ok: false, sheet: true });
 }
 
-/* ---- Googleログイン ---- */
 function initGsi(){
   if(gsiReady) return true;
   if(!(window.google && google.accounts && google.accounts.id)) return false;
@@ -377,7 +349,7 @@ function initGsi(){
       $('login-msg').textContent = '確認しています…';
       send({ type: 'idtoken', idToken: r.credential });
     },
-    auto_select: true,          // 2回目からは自動でログイン
+    auto_select: true,
     itp_support: true,
     use_fedcm_for_prompt: true,
     cancel_on_tap_outside: false
@@ -400,9 +372,6 @@ function showLogin(msg){
 }
 function hideLogin(){ $('login').hidden = true; }
 
-/* ---- アプリの通知（プッシュ） ----
-   通知の許可と端末の登録はこのページ（ホーム画面アプリ本体）で行う。
-   登録した宛先はアプリ本体に渡し、サーバーに保存してもらう。 */
 const PUSH_ASKED = 'push_asked_at', PUSH_SYNCED = 'push_synced_at';
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -447,15 +416,14 @@ async function pushStatus(){
 function pushSetup(m){
   pushKey = m.publicKey || '';
   if(!pushKey || !pushSupported()) return;
-  if(m.silent && Notification.permission === 'granted'){ pushSubscribe(true); return; } // 許可済みなら黙って登録
-  if(m.offer && typingInApp()){ setTimeout(() => pushSetup(m), 15000); return; } // 入力中に画面を覆わない
+  if(m.silent && Notification.permission === 'granted'){ pushSubscribe(true); return; }
+  if(m.offer && typingInApp()){ setTimeout(() => pushSetup(m), 15000); return; }
   $('pushask-title').textContent = m.offer ? '通知を受け取りますか？' : 'この端末で通知を受け取る';
   hideSplash(); $('pushask').hidden = false;
 }
 async function pushSubscribe(silent){
   $('pushask').hidden = true;
   try{
-    // 許可の確認は、ボタンを押した直後に行う必要がある（iPhone）
     const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     if(perm !== 'granted'){
       pushLsSet(PUSH_ASKED, Date.now());
@@ -465,7 +433,7 @@ async function pushSubscribe(silent){
     const reg = await within(navigator.serviceWorker.ready, 8000);
     const key = b64uToU8(pushKey);
     let sub = await reg.pushManager.getSubscription();
-    if(sub && !sameKey(sub, key)){ await sub.unsubscribe(); sub = null; } // 送信元の鍵が変わっていたら登録し直す
+    if(sub && !sameKey(sub, key)){ await sub.unsubscribe(); sub = null; }
     if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     pushLsSet(PUSH_SYNCED, Date.now());
     send({ type: 'push-sub', sub: sub.toJSON(), device: deviceName(), quiet: !!silent });
@@ -486,14 +454,13 @@ async function pushOff(){
   send({ type: 'push-unsub', endpoint: '' });
 }
 
-/* ---- アプリとしてインストール（ショートカットではなく、通知が届くアプリにする） ---- */
 let bip = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; setTimeout(maybeShowInstall, 1500); });
 window.addEventListener('appinstalled', () => { $('installbar').hidden = true; bip = null; });
 function maybeShowInstall(){
   if(isStandalone() || !appWin) return;
-  if(typingInApp()){ setTimeout(maybeShowInstall, 15000); return; } // 入力中は後にする                       // もうアプリとして開いている／まだ読み込み中
-  if(Date.now() - lsNum('install_closed') < 7 * 864e5) return; // 閉じてから1週間は出さない
+  if(typingInApp()){ setTimeout(maybeShowInstall, 15000); return; }
+  if(Date.now() - lsNum('install_closed') < 7 * 864e5) return;
   const ua = navigator.userAgent;
   let text = '', btn = false;
   if(bip){ text = 'アプリとしてインストールすると、通知が届くようになります'; btn = true; }
@@ -512,42 +479,34 @@ async function doInstall(){
 }
 function closeInstall(){ $('installbar').hidden = true; pushLsSet('install_closed', Date.now()); }
 
-/* ---- アイコンの右上の数（未読のお知らせ）。iPhone・iPad（ホーム画面のアプリ）、パソコンで表示される ---- */
 function setBadge(n){
   try{
     n = Math.max(0, Math.min(99, +n || 0));
-    badgeStore(n); // 通知が届いた時に続きから数えられるように覚えておく
-    // 画面からの設定（パソコンなど）
+    badgeStore(n);
     if('setAppBadge' in navigator){
       if(n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {});
     }
-    // iPhoneは画面からの消去が効かないことがあるので、通知の受け取り役(sw.js)にも同じ数を頼む
     if('serviceWorker' in navigator){
       navigator.serviceWorker.ready.then(reg => { if(reg.active) reg.active.postMessage({ kyudo: 1, type: 'badge', count: n }); }).catch(() => {});
     }
   }catch(e){}
 }
-/* アイコンの数字を、外枠と通知の受け取り役(sw.js)の両方から読める場所に保存する */
 function badgeStore(n){ try{ caches.open('kyudo-badge').then(c => c.put('./__badge', new Response(String(n)))).catch(() => {}); }catch(e){} }
 
-/* ---- キーボードが出た時：表示できる高さに合わせてアプリの枠を縮める（iPhoneなど） ---- */
 function fitFrame(){
   const vv = window.visualViewport;
   if(!vv) return;
-  const kb = window.innerHeight - vv.height; // キーボードなどで隠れている高さ
+  const kb = window.innerHeight - vv.height;
   frame.style.height = kb > 60 ? (vv.height - frame.getBoundingClientRect().top + vv.offsetTop) + 'px' : '';
 }
 if(window.visualViewport){
   visualViewport.addEventListener('resize', fitFrame);
   visualViewport.addEventListener('scroll', fitFrame);
 }
-/* アプリで文字を入力している間は、案内（インストール・通知）を出さない */
 function typingInApp(){ return document.activeElement === frame; }
 
-/* ---- オフライン ---- */
-window.addEventListener('online', () => { if(!appWin) reloadApp(); }); // 電波が戻ったら、すぐ読み込み直す
+window.addEventListener('online', () => { if(!appWin) reloadApp(); });
 
-/* ---- PWA（オフラインでも外枠だけは開けるようにする） ---- */
 if('serviceWorker' in navigator){
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
