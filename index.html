@@ -89,7 +89,7 @@ const CONFIG = {
 const SKEY = 'kyudo_session';
 const APFX = 'app:'; // アプリ本体から頼まれて保存する物の印
 const frame = document.getElementById('app');
-const SHELL_VER = '3.5.5'; // 外枠の版（アプリの「共有」などが、外枠の新しさを確かめるのに使う）
+const SHELL_VER = '3.5.6'; // 外枠の版（アプリの「共有」などが、外枠の新しさを確かめるのに使う）
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 // 開けない時の原因調査用（「時間がかかっています」の下に表示する）
 const diag = { load: 0, got: [], ng: [], err: [] };
@@ -289,6 +289,7 @@ window.addEventListener('message', ev => {
     case 'open-ext':      openAz(m.page); send({ type: 'ext-opened', page: m.page }); break;
     case 'share':         send({ type: 'share-ack', id: m.id, shellVer: SHELL_VER }); shareFromApp(m); break; // 受け取ったことをすぐ知らせる（共有画面が開いている間に、アプリが代わりの画面を出さないように）
     case 'share-prep':    sharePrep(m); break;
+    case 'save':          send({ type: 'save-ack', id: m.id }); saveFromApp(m); break; // 端末に保存
     case 'logout':
       setSession(''); appStoreClear(); setBadge(0); // 次に別の人が使っても前の人のデータが残らないように
       try{ google.accounts.id.disableAutoSelect(); }catch(e){}
@@ -302,6 +303,37 @@ window.addEventListener('message', ev => {
    外枠の画面に「共有する」ボタンを出し、それを押してもらって開く（押した操作が外枠の上なので必ず開ける）。
    文は渡さない（文があると Instagram など画像だけを受け取るアプリが一覧に出なくなるため） */
 let shareFile = null, shareUrl = '';
+/* ---- 端末に保存（部室の写真・動画） ----
+   iPhone・iPad：共有画面を出す（「画像を保存」「ビデオを保存」で写真に入る）。押した操作が届かずに開けない時は、
+   外枠の画面に「保存する」ボタンを出して押してもらう。ほかの端末：そのままダウンロード */
+async function saveFromApp(m){
+  let file;try{ file = new File([m.buf], m.name || 'kyudo_file', { type: m.mime || 'application/octet-stream' }); }catch(e){ return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const data = { files: [file] };
+  const can = navigator.share && (!navigator.canShare || navigator.canShare(data));
+  if(ios && can){
+    try{ await navigator.share(data); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+    saveSheet(file); return;
+  }
+  const url = URL.createObjectURL(file), a = document.createElement('a');
+  a.href = url; a.download = file.name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 60000);
+}
+function saveSheet(file){
+  const old = document.getElementById('save-sheet'); if(old) old.remove();
+  const url = URL.createObjectURL(file), isV = /^video/.test(file.type);
+  const o = document.createElement('div'); o.id = 'save-sheet';
+  o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px';
+  o.innerHTML = (isV ? '<video src="' + url + '" playsinline muted autoplay loop style="max-width:100%;max-height:60vh;border-radius:12px"></video>'
+                     : '<img src="' + url + '" style="max-width:100%;max-height:60vh;border-radius:12px" alt="">')
+    + '<button id="save-go" style="width:min(320px,90vw);padding:14px 0;font-size:16px;font-weight:700;border:0;border-radius:12px;background:#fff;color:#111">保存する</button>'
+    + '<button id="save-x" style="padding:8px 18px;font-size:13px;border:1px solid rgba(255,255,255,.5);border-radius:10px;background:transparent;color:#fff">閉じる</button>';
+  document.body.appendChild(o);
+  const close = () => { o.remove(); URL.revokeObjectURL(url); };
+  o.querySelector('#save-x').onclick = close;
+  o.querySelector('#save-go').onclick = () => { navigator.share({ files: [file] }).then(close).catch(e => { if(e && e.name === 'AbortError') return; close(); }); };
+}
 async function sharePrep(m){
   try{ const blob = await (await fetch(m.dataUrl)).blob(); shareFile = new File([blob], m.name || 'kyudo_result.png', { type: 'image/png' }); shareUrl = m.dataUrl; }catch(e){}
 }
