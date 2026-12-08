@@ -24,6 +24,7 @@
   .layer img{width:88px;height:88px;border-radius:20px}
   .ttl{font-size:18px;font-weight:700}
   .sub{font-size:13px;color:rgba(255,255,255,.75);line-height:1.7}
+  .ver{font-size:11px;color:rgba(255,255,255,.45);margin-top:-12px;letter-spacing:.02em}
   .msg{font-size:13px;color:#fecaca;line-height:1.6;min-height:1.6em;max-width:320px}
   .btn{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:14px;cursor:pointer}
   #gbtn{min-height:44px}
@@ -36,14 +37,17 @@
 <div class="layer" id="splash">
   <img src="k2-192.png" alt="">
   <div class="ttl">農工大弓道部</div>
+  <div class="ver" id="splash-ver"></div>
   <div class="sub" id="splash-sub">読み込み中…</div>
   <button class="btn" id="splash-retry" hidden onclick="reloadApp()">再読み込み</button>
   <div class="sub" id="splash-diag" style="font-size:11px;color:rgba(255,255,255,.5)"></div>
+  <div id="splash-help" hidden style="max-width:330px;text-align:left;font-size:12.5px;line-height:1.75;color:rgba(255,255,255,.85);background:rgba(255,255,255,.07);border-radius:12px;padding:12px 14px"></div>
 </div>
 
 <div class="layer" id="login" hidden>
   <img src="k2-192.png" alt="">
   <div class="ttl">農工大弓道部</div>
+  <div class="ver" id="login-ver"></div>
   <div class="sub">大学のGoogleアカウント<br>（@st.go.tuat.ac.jp）でログインしてください</div>
   <div id="gbtn"></div>
   <div class="msg" id="login-msg"></div>
@@ -80,7 +84,7 @@ const CONFIG = {
 const SKEY = 'kyudo_session';
 const APFX = 'app:';
 const frame = document.getElementById('app');
-const SHELL_VER = '3.5.7';
+const SHELL_VER = '3.5.9';
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 const diag = { load: 0, got: [], ng: [], err: [] };
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -90,11 +94,51 @@ function logDbg(t){
   const d = $('dbg'); d.hidden = false;
   d.textContent += new Date().toLocaleTimeString() + ' ' + t + '\n'; d.scrollTop = d.scrollHeight;
 }
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function probe(url, opt){
+  const t0 = Date.now();
+  return new Promise(res => {
+    const to = setTimeout(() => res(null), 8000);
+    fetch(url, Object.assign({ cache: 'no-store' }, opt || {})).then(() => { clearTimeout(to); res(Date.now() - t0); }).catch(() => { clearTimeout(to); res(null); });
+  });
+}
+let probing = false;
+function netCheck(){
+  if(probing) return; probing = true;
+  const ts = Date.now();
+  Promise.all([
+    probe('./k2-badge-72.png?probe=' + ts),
+    probe('https://www.google.com/generate_204?' + ts, { mode: 'no-cors', credentials: 'omit' }),
+    probe(CONFIG.APP_URL + (CONFIG.APP_URL.indexOf('?') >= 0 ? '&' : '?') + 'probe=' + ts, { mode: 'no-cors', credentials: 'omit' })
+  ]).then(([gh, gg, app]) => {
+    probing = false;
+    diag.net = 'GitHub ' + (gh == null ? '×' : '○') + ' / Google ' + (gg == null ? '×' : '○') + ' / アプリ本体 ' + (app == null ? '×' : '○');
+    showDiag();
+    if(appWin || $('splash').hidden) return;
+    const h = $('splash-help');
+    if(gh == null && gg == null && app == null){
+      h.innerHTML = 'インターネットにつながっていないようです。Wi-Fi の接続（学内 Wi-Fi のログインなど）を確かめてから「再読み込み」を押してください。';
+    }else if(IS_IOS){
+      h.innerHTML = 'iPhone・iPad で学内 Wi-Fi などから開けないときは、次を順に試してから「再読み込み」を押してください。' +
+        '<br>1. 設定 → Wi-Fi → 接続中の Wi-Fi の「i」→「IP アドレスのトラッキングを制限」をオフ' +
+        '<br>2. 設定 → 一番上の自分の名前 → iCloud →「プライベートリレー」をオフ' +
+        '<br>3. それでも開けなければ、Wi-Fi を切ってモバイル通信で開く';
+    }else{
+      h.innerHTML = 'この Wi-Fi ではアプリの読み込みが止められている可能性があります。Wi-Fi を切ってモバイル通信で開いてみてください。';
+    }
+    h.hidden = false;
+  });
+}
+function showVer(){
+  let a = ''; try{ a = localStorage.getItem('kyudo-appver') || ''; }catch(e){}
+  const t = a ? 'ver. ' + a + '　外枠 ' + SHELL_VER : '外枠 ver. ' + SHELL_VER;
+  ['splash-ver', 'login-ver'].forEach(id => { const el = $(id); if(el) el.textContent = t; });
+}
 function showDiag(){
   $('splash-diag').textContent = '診断: 読込' + diag.load + '回 / 受信 ' + (diag.got.slice(-6).join(',') || 'なし') +
     ' / 拒否 ' + (diag.ng.join(',') || 'なし') + ' / ' + (navigator.onLine ? 'オンライン' : 'オフライン') +
     ' / ' + ('credentialless' in HTMLIFrameElement.prototype ? 'CL対応' : 'CL非対応') +
-    (diag.err.length ? ' / エラー ' + diag.err.slice(-2).join(' | ') : '');
+    (diag.err.length ? ' / エラー ' + diag.err.slice(-2).join(' | ') : '') + (diag.net ? ' / 接続 ' + diag.net : '');
 }
 let STORE = {};
 let IDB = null;
@@ -214,8 +258,8 @@ function reloadApp(){
   $('splash-sub').textContent = '読み込み中…'; $('splash-retry').hidden = true;
   clearTimeout(splashTimer);
   splashTimer = setTimeout(() => {
-    $('splash-sub').textContent = '時間がかかっています…'; $('splash-retry').hidden = false; showDiag();
-  }, 20000);
+    $('splash-sub').textContent = '時間がかかっています…'; $('splash-retry').hidden = false; showDiag(); netCheck();
+  }, 15000);
   frame.src = CONFIG.APP_URL + (CONFIG.APP_URL.indexOf('?') >= 0 ? '&' : '?') + 'shell=1';
 }
 function hideSplash(){ clearTimeout(splashTimer); $('splash').hidden = true; }
@@ -255,6 +299,7 @@ window.addEventListener('message', ev => {
   if(m.type !== 'store') logDbg('受信 ' + m.type + (m.message ? ' ' + m.message : ''));
   appWin = ev.source; appOrigin = ev.origin;
   switch(m.type){
+    case 'app-ver':       if(m.v && /^[0-9.]{1,20}$/.test(String(m.v))){ try{ localStorage.setItem('kyudo-appver', String(m.v)); }catch(e){} showVer(); } break;
     case 'hello':         storeReady.then(() => { hideSplash(); send({ type: 'auth', session: getSession(), store: appStore(), shellVer: SHELL_VER }); }); setTimeout(maybeShowInstall, 4000); break;
     case 'store':         appStoreSet(m.key, m.value); break;
     case 'error':         diag.err.push(String(m.message || '').slice(0, 120)); break;
@@ -511,6 +556,7 @@ if('serviceWorker' in navigator){
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
 
+showVer();
 reloadApp();
 </script>
 <script src="https://accounts.google.com/gsi/client" async></script>

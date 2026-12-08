@@ -1,4 +1,4 @@
-const CACHE = 'kyudo-shell-v34';
+const CACHE = 'kyudo-shell-v36';
 const FILES = ['./', './index.html', './az.html', './pose.html', './manifest.webmanifest',
   './k2-192.png', './k2-512.png', './k2-maskable-512.png', './k2-apple-180.png', './k2-badge-72.png'];
 
@@ -15,6 +15,7 @@ self.addEventListener('fetch', e => {
   if(req.method !== 'GET') return;
   const url = new URL(req.url);
   if(url.origin !== self.location.origin) return;
+  if(url.searchParams.has('probe')) return;
   const fresh = req.mode === 'navigate' || /\.(webmanifest|html)$/.test(url.pathname) || url.pathname.endsWith('/');
   if(fresh){
     e.respondWith(fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then(r => {
