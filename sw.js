@@ -1,4 +1,4 @@
-const CACHE = 'kyudo-shell-v42';
+const CACHE = 'kyudo-shell-v43';
 const FILES = ['./', './index.html', './az.html', './pose.html', './manifest.webmanifest',
   './k2-192.png', './k2-512.png', './k2-maskable-512.png', './k2-apple-180.png', './k2-badge-72.png'];
 

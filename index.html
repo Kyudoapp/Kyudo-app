@@ -84,7 +84,7 @@ const CONFIG = {
 const SKEY = 'kyudo_session';
 const APFX = 'app:';
 const frame = document.getElementById('app');
-const SHELL_VER = '4.0.0';
+const SHELL_VER = '4.0.1';
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 const diag = { load: 0, got: [], ng: [], err: [] };
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -128,6 +128,15 @@ function netCheck(){
     }
     h.hidden = false;
   });
+}
+// 起動したらすぐ、サーバーから今のアプリのバージョンを聞いて表示する
+function fetchVer(){
+  try{
+    fetch(CONFIG.APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'ver' }), redirect: 'follow', cache: 'no-store' })
+      .then(r => r.json()).then(j => {
+        if(j && j.v && /^[0-9.]{1,20}$/.test(String(j.v))){ try{ localStorage.setItem('kyudo-appver', String(j.v)); }catch(e){} showVer(); }
+      }).catch(() => {});
+  }catch(e){}
 }
 function showVer(){
   let a = ''; try{ a = localStorage.getItem('kyudo-appver') || ''; }catch(e){}
@@ -557,6 +566,7 @@ if('serviceWorker' in navigator){
 }
 
 showVer();
+fetchVer();
 reloadApp();
 </script>
 <script src="https://accounts.google.com/gsi/client" async></script>
