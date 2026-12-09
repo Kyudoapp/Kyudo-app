@@ -84,7 +84,7 @@ const CONFIG = {
 const SKEY = 'kyudo_session';
 const APFX = 'app:';
 const frame = document.getElementById('app');
-const SHELL_VER = '3.5.13';
+const SHELL_VER = '4.0.0';
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 const diag = { load: 0, got: [], ng: [], err: [] };
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -131,7 +131,7 @@ function netCheck(){
 }
 function showVer(){
   let a = ''; try{ a = localStorage.getItem('kyudo-appver') || ''; }catch(e){}
-  const t = a ? 'ver. ' + a + '　外枠 ' + SHELL_VER : '外枠 ver. ' + SHELL_VER;
+  const t = a ? 'ver. ' + a : '';
   ['splash-ver', 'login-ver'].forEach(id => { const el = $(id); if(el) el.textContent = t; });
 }
 function showDiag(){
