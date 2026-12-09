@@ -351,7 +351,7 @@ function distFrame(){
   const chips=[];
   if(mt){
     dist.lastC={x:mt.cx,y:mt.cy,r:mt.a};
-    g.strokeStyle='#22d3ee';g.lineWidth=3;g.beginPath();g.ellipse(...toS(mt.cx,mt.cy),mt.a*m.s,mt.b*m.s,0,0,7);g.stroke();
+    g.strokeStyle='#22d3ee';g.lineWidth=3;g.beginPath();g.ellipse(...toS(mt.cx,mt.cy),mt.a*m.s,mt.b*m.s,mt.th||0,0,7);g.stroke();
     const big=mt.a*2>=Math.min(W0,H0)*0.06;
     chips.push([`的 ${(mt.a*2).toFixed(1)}px`,big?'ok':'ng']);
     if(!big)chips.push(['ズームして的を大きく','ng']);
@@ -410,18 +410,78 @@ function refineEllipse(G,w,h,cx,cy,R,x0,y0){
     if(pts.length<30)return null;
     let use=pts;
     for(let k=0;k<4;k++){fit=ellipseFit(use);if(!fit)return null;
-      const res=use.map(p=>Math.sqrt((p[0]-fit.cx)**2/fit.a**2+(p[1]-fit.cy)**2/fit.b**2)-1);const s=Math.sqrt(res.reduce((t,v)=>t+v*v,0)/res.length)||1e-6;
+      const res=use.map(p=>ellRes(p,fit));const s=Math.sqrt(res.reduce((t,v)=>t+v*v,0)/res.length)||1e-6;
       const keep=use.filter((p,i)=>Math.abs(res[i])<2.5*s+0.004);fit.sr=s;if(keep.length===use.length||keep.length<30)break;use=keep;}
     cx+=fit.cx;cy+=fit.cy;R=fit.a;
   }
   if(fit.b/fit.a<0.6||fit.b/fit.a>1.25||fit.sr>0.06)return null;
-  return {cx:cx+x0,cy:cy+y0,a:fit.a,b:fit.b};
+  return {cx:cx+x0,cy:cy+y0,a:fit.a,b:fit.b,th:fit.th||0};
 }
-function ellipseFit(pts){
+function ellipseFitAA(pts){
   const M=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]],V=[0,0,0,0];
   pts.forEach(([x,y])=>{const r=[x*x,y*y,x,y];for(let i=0;i<4;i++){V[i]+=r[i];for(let j=0;j<4;j++)M[i][j]+=r[i]*r[j];}});
   const s=solve(M,V);if(!s)return null;const [A,B,C,D]=s;if(A<=0||B<=0)return null;
-  const cx=-C/(2*A),cy=-D/(2*B),Gv=1+A*cx*cx+B*cy*cy;return {cx,cy,a:Math.sqrt(Gv/A),b:Math.sqrt(Gv/B)};
+  const cx=-C/(2*A),cy=-D/(2*B),Gv=1+A*cx*cx+B*cy*cy;return {cx,cy,a:Math.sqrt(Gv/A),b:Math.sqrt(Gv/B),th:0};
+}
+function eig3(M){
+  const a=M[0][0],b=M[0][1],c=M[0][2],d=M[1][0],e=M[1][1],f=M[1][2],g=M[2][0],h=M[2][1],i=M[2][2];
+  const p2=-(a+e+i),p1=a*e+a*i+e*i-b*d-c*g-f*h,p0=-(a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g));
+  const roots=[];const q=(3*p1-p2*p2)/9,r=(9*p2*p1-27*p0-2*p2*p2*p2)/54,D=q*q*q+r*r;
+  if(D>1e-30*Math.max(1,Math.abs(q*q*q))){const sq=Math.sqrt(D);const s1=Math.cbrt(r+sq),s2=Math.cbrt(r-sq);roots.push(s1+s2-p2/3);}
+  else{const th=Math.acos(Math.max(-1,Math.min(1,r/Math.sqrt(-q*q*q||1e-300))));const m=2*Math.sqrt(-q);for(let k=0;k<3;k++)roots.push(m*Math.cos((th+2*Math.PI*k)/3)-p2/3);}
+  return roots.map(l=>{const r0=[a-l,b,c],r1=[d,e-l,f],r2=[g,h,i-l];
+    const cr=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const cs=[cr(r0,r1),cr(r0,r2),cr(r1,r2)];let best=cs[0],bn=0;cs.forEach(v=>{const n=Math.hypot(...v);if(n>bn){bn=n;best=v;}});
+    return bn?best.map(x=>x/bn):null;}).filter(Boolean);
+}
+function conicToEll(A,B,C,D,E,F){
+  const den=B*B-4*A*C;if(den>=0)return null;
+  const cx=(2*C*D-B*E)/den,cy=(2*A*E-B*D)/den;
+  const F0=A*cx*cx+B*cx*cy+C*cy*cy+D*cx+E*cy+F;
+  const th=0.5*Math.atan2(B,A-C),ct=Math.cos(th),st=Math.sin(th);
+  const Ap=A*ct*ct+B*ct*st+C*st*st,Cp=A*st*st-B*ct*st+C*ct*ct;
+  if(-F0/Ap<=0||-F0/Cp<=0)return null;
+  let a=Math.sqrt(-F0/Ap),b=Math.sqrt(-F0/Cp),t=th;
+  if(b>a){const x=a;a=b;b=x;t+=Math.PI/2;}
+  t=((t+Math.PI/2)%Math.PI+Math.PI)%Math.PI-Math.PI/2;
+  return {cx,cy,a,b,th:t};
+}
+function ellipseFitG(pts){
+  const n=pts.length;if(n<6)return null;
+  let mx=0,my=0;pts.forEach(p=>{mx+=p[0];my+=p[1];});mx/=n;my/=n;
+  let sc=0;pts.forEach(p=>{sc+=Math.hypot(p[0]-mx,p[1]-my);});sc=(sc/n)||1;
+  const S1=[[0,0,0],[0,0,0],[0,0,0]],S2=[[0,0,0],[0,0,0],[0,0,0]],S3=[[0,0,0],[0,0,0],[0,0,0]];
+  pts.forEach(p=>{const x=(p[0]-mx)/sc,y=(p[1]-my)/sc;const d1=[x*x,x*y,y*y],d2=[x,y,1];
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){S1[i][j]+=d1[i]*d1[j];S2[i][j]+=d1[i]*d2[j];S3[i][j]+=d2[i]*d2[j];}});
+  const inv3=m=>{const[a,b,c]=m[0],[d,e,f]=m[1],[g,h,i]=m[2];const A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;if(Math.abs(det)<1e-14)return null;
+    return [[A/det,-(b*i-c*h)/det,(b*f-c*e)/det],[B/det,(a*i-c*g)/det,-(a*f-c*d)/det],[C/det,-(a*h-b*g)/det,(a*e-b*d)/det]];};
+  const mul=(X,Y)=>X.map((r,i)=>Y[0].map((_,j)=>r[0]*Y[0][j]+r[1]*Y[1][j]+r[2]*Y[2][j]));
+  const tr=X=>[[X[0][0],X[1][0],X[2][0]],[X[0][1],X[1][1],X[2][1]],[X[0][2],X[1][2],X[2][2]]];
+  const S3i=inv3(S3);if(!S3i)return null;
+  const T=mul(S3i,tr(S2)).map(r=>r.map(v=>-v));
+  const M=S1.map((r,i)=>r.map((v,j)=>v+mul(S2,T)[i][j]));
+  const Mp=[M[2].map(v=>v/2),M[1].map(v=>-v),M[0].map(v=>v/2)];
+  const vs=eig3(Mp);let a1=null;
+  vs.forEach(v=>{if(4*v[0]*v[2]-v[1]*v[1]>0)a1=v;});if(!a1)return null;
+  const a2=[0,1,2].map(i=>T[i][0]*a1[0]+T[i][1]*a1[1]+T[i][2]*a1[2]);
+  let [A,B,C]=a1,[D,E,F]=a2;
+  // 正規化した座標から元の座標へ
+  const s2=sc*sc;const A0=A/s2,B0=B/s2,C0=C/s2,D0=D/sc,E0=E/sc;
+  const Dn=D0-2*A0*mx-B0*my,En=E0-2*C0*my-B0*mx,Fn=F+A0*mx*mx+B0*mx*my+C0*my*my-D0*mx-E0*my;
+  return conicToEll(A0,B0,C0,Dn,En,Fn);
+}
+function ellRes(p,f){const dx=p[0]-f.cx,dy=p[1]-f.cy,c=Math.cos(f.th||0),s=Math.sin(f.th||0);const u=dx*c+dy*s,v=-dx*s+dy*c;return Math.sqrt(u*u/(f.a*f.a)+v*v/(f.b*f.b))-1;}
+function ellipseFit(pts){
+  if(pts.length<12)return ellipseFitAA(pts);
+  let best=null,bn=0;const n=pts.length;let seed=12345;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  for(let it=0;it<60;it++){
+    const pick=[];const step=n/6;for(let k=0;k<6;k++)pick.push(pts[Math.min(n-1,Math.floor((k+rnd())*step))]);
+    const f=ellipseFitG(pick);if(!f||!(f.a>0)||f.b/f.a<0.4)continue;
+    let cnt=0;for(const p of pts)if(Math.abs(ellRes(p,f))<0.03)cnt++;
+    if(cnt>bn){bn=cnt;best=f;}
+  }
+  let use=pts;if(best&&bn>=Math.max(12,n*0.4))use=pts.filter(p=>Math.abs(ellRes(p,best))<0.05);
+  return ellipseFitG(use)||ellipseFitAA(use);
 }
 function solve(M,V){const n=V.length,A=M.map((r,i)=>[...r,V[i]]);
   for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;if(Math.abs(A[p][c])<1e-12)return null;[A[c],A[p]]=[A[p],A[c]];
@@ -633,7 +693,7 @@ function liveDraw(){
     g.font='600 12px sans-serif';const lb='射場の縁をここに（帯は指で動かせます）';const tw=g.measureText(lb).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(8,y-hh+2,tw+14,20);g.fillStyle='#fff';g.fillText(lb,15,y-hh+16);
     const L=LV.res.s;if(L){const p=toS(L.xa-LV.w/2,L.k*(L.xa-LV.w/2)+L.b),q=toS(L.xb-LV.w/2,L.k*(L.xb-LV.w/2)+L.b);g.strokeStyle='#60a5fa';g.lineWidth=4;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke();}
   }else if(LV.step==='mato'&&LV.P){const k=1/LV.s1;
-    (LV.found||[]).forEach(m=>{g.strokeStyle='#22d3ee';g.lineWidth=2.5;g.beginPath();g.ellipse(m.cx*k*M.s+M.ox,m.cy*k*M.s+M.oy,m.a*k*M.s,m.b*k*M.s,0,0,7);g.stroke();});
+    (LV.found||[]).forEach(m=>{g.strokeStyle='#22d3ee';g.lineWidth=2.5;g.beginPath();g.ellipse(m.cx*k*M.s+M.ox,m.cy*k*M.s+M.oy,m.a*k*M.s,m.b*k*M.s,m.th||0,0,7);g.stroke();});
     const o=LV.out;if(o&&o.pts){o.ms.forEach((q,i)=>{const x=q.cx*k*M.s+M.ox,y=(q.cy-q.a*1.6)*k*M.s+M.oy;const t=o.pts[i].r.toFixed(2)+'m';g.font='700 13px sans-serif';const tw=g.measureText(t).width;
       g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-tw/2-5,y-16,tw+10,19);g.fillStyle='#fff';g.textAlign='center';g.fillText(t,x,y-2);g.textAlign='left';});}
   }
@@ -868,12 +928,12 @@ function phRefineMato(P,cx,cy,R0){
       const dm=s[bi]-s[bi-2],d0=s[bi+1]-s[bi-1],dp=s[bi+2]-s[bi],den=dm-2*d0+dp,off=den?0.5*(dm-dp)/den:0;const r=r0+(bi+Math.max(-1,Math.min(1,off)))*st;pts.push([ca*r,sa*r]);}
     if(pts.length<30)return null;
     let use=pts;
-    for(let k=0;k<4;k++){fit=ellipseFit(use);if(!fit)return null;const res=use.map(p=>Math.sqrt((p[0]-fit.cx)**2/fit.a**2+(p[1]-fit.cy)**2/fit.b**2)-1);
+    for(let k=0;k<4;k++){fit=ellipseFit(use);if(!fit)return null;const res=use.map(p=>ellRes(p,fit));
       const s=Math.sqrt(res.reduce((t,v)=>t+v*v,0)/res.length)||1e-6;const keep=use.filter((p,i)=>Math.abs(res[i])<2.5*s+0.004);fit.sr=s;fit.n=keep.length;if(keep.length===use.length||keep.length<30)break;use=keep;}
     cx+=fit.cx;cy+=fit.cy;R=fit.a;
   }
   if(fit.b/fit.a<0.6||fit.b/fit.a>1.25)return null;
-  return {cx,cy,a:fit.a,b:fit.b,sa:Math.max(0.03,fit.sr*fit.a*Math.sqrt(2/fit.n))};
+  return {cx,cy,a:fit.a,b:fit.b,th:fit.th||0,sa:Math.max(0.03,fit.sr*fit.a*Math.sqrt(2/fit.n))};
 }
 function phAutoMato(P){for(const c of phFindMato(P)){const m=phRefineMato(P,c.cx,c.cy,c.R);if(m)return m;}return null;}
 function phMatoPos(P,m,e,up){
@@ -934,7 +994,7 @@ function phRender(){
   if(onRef){(PH.verts||[]).forEach(L=>line(L,(PH.vUsed||[]).includes(L)?'rgba(34,197,94,.9)':'rgba(200,200,200,.6)',2));
     line(PH.lines.s,'#2563eb',4);PH.lines.a.forEach(L=>line(L,'#eab308',4));}
   const showM=PH.mode==='two'?(PH.step==='matoL'?[PH.matos[0]]:PH.step==='matoR'?[PH.matos[1]]:[]):PH.matos;
-  showM.forEach(m=>{if(!m)return;g.strokeStyle='#06b6d4';g.lineWidth=3/s;g.beginPath();g.ellipse(m.cx,m.cy,m.a,m.b,0,0,7);g.stroke();});
+  showM.forEach(m=>{if(!m)return;g.strokeStyle='#06b6d4';g.lineWidth=3/s;g.beginPath();g.ellipse(m.cx,m.cy,m.a,m.b,m.th||0,0,7);g.stroke();});
   const n=(PH.vUsed||[]).length;
   const vMsg=PH.g?`<span style="color:#15803d">✓ 0°の基準（縦の線 ${n}本）</span>`:'<span style="color:#b45309">まっすぐ立っている線が見つかりません。下の「縦の線をタップ」で、柱などを2本以上タップしてください</span>';
   const msgs={
