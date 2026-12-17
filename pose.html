@@ -57,18 +57,18 @@
 
   <div id="start">
     <div class="card">
-      <div class="sub" style="margin-bottom:10px">射の動画から体の骨格（肩・肘・手首・腰など）を読み取り、<b>体のブレ・左右差・動くスピード・手先に力が入っていないか</b>と、<b>会の角度</b>を数字で出します。角度は、背景の柱などの縦の線と両かかとの線から<b>カメラの傾き・体に対する向きを補正できた時だけ</b>出します。動画は端末の中だけで解析し、どこにも送りません。</div>
+      
       <div class="lab">撮った向き</div>
       <div class="seg" id="viewSeg"><button data-v="front">正面か後ろから</button><button data-v="side">横（的の方向）から</button></div>
       <div class="lab">解析の細かさ</div>
       <div class="seg" id="qSeg"><button data-v="a">自動（おすすめ）</button><button data-v="1">速さ優先</button><button data-v="2">精度優先</button></div>
-      <div class="lab">撮ったレンズ（画角。角度の補正に使います）</div>
+      <div class="lab">レンズ</div>
       <div class="seg" id="lensSeg"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="3">3×</button></div>
-      <div class="lab">身長（cm。長さ・速さの目安に使います）</div>
+      <div class="lab">身長（cm）</div>
       <input id="hIn" class="num" type="number" inputmode="numeric" min="120" max="220">
-      <div class="card" style="background:#f8fafc;margin:12px 0 0;padding:12px">
-        <div style="font-size:13px;font-weight:700;margin-bottom:4px">正確に測れる撮り方</div>
-        <div class="sub" style="color:#374151">
+      <details class="card" style="background:#f8fafc;margin:12px 0 0;padding:10px 12px">
+        <summary style="font-size:13px;font-weight:700;cursor:pointer">撮り方のコツ</summary>
+        <div class="sub" style="color:#374151;margin-top:6px">
           ① <b>正面</b>（胸の前から、矢の線と直角）がいちばん正確。後ろからは左右を取り違えることがあり、横からは腕が体と重なるので苦手です<br>
           ② スマホは<b>横向き</b>、<b>4〜6m</b>離れて、頭から足と弓まで全部入れる<br>
           ③ <b>三脚で胸〜肩の高さ</b>（1.2〜1.4m）に置く（傾きは⑤で直すので、多少傾いても大丈夫）<br>
@@ -77,7 +77,7 @@
           ⑥ <b>両足のかかと</b>が見えるように（体の向きを求めるのに使います）<br>
           ⑦ できれば<b>60fps（スロー撮影も可）</b>で、足踏みから残心まで1本
         </div>
-      </div>
+      </details>
       <div id="cmpPick" hidden style="margin-top:14px">
         <div class="lab" style="margin-top:0">比べる2本の動画</div>
         <div style="display:flex;gap:8px">
@@ -89,13 +89,13 @@
         <button class="btn" style="flex:1" onclick="pick(false)">動画を選ぶ</button>
         <button class="btn2" style="flex:1" onclick="shootNow()">今撮る</button>
       </div>
-      <div class="sub" id="recHint" style="margin-top:8px" hidden>「今撮る」はこのページのカメラで撮ります。撮っている間のスマホの傾きを記録するので、<b>カメラの傾きをいちばん正確に</b>直せます（背景の柱などが無くても大丈夫）。</div>
+      <div class="sub" id="recHint" style="margin-top:8px" hidden></div>
     </div>
   </div>
 
   <div id="busy" class="card" hidden>
     <div style="font-size:15px;font-weight:700" id="busyT">準備しています…</div>
-    <div class="sub" id="busyS" style="margin-top:4px">初めての時は、解析の部品（約10MB）を読み込みます。</div>
+    <div class="sub" id="busyS" style="margin-top:4px"></div>
     <div class="bar"><div id="busyP"></div></div>
   </div>
 
@@ -114,7 +114,7 @@
         <label class="sub" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="cmpGhost" onchange="cmpDraw()">比較の骨格を理想に重ねる</label>
       </div>
       <div class="sub" id="cmpPhase" style="margin-top:6px;text-align:center"></div>
-      <div class="sub" style="margin-top:4px;line-height:1.6">打起し・会・離れの時刻を合わせて再生しています（2本の速さが違っても、同じ所が同時に映ります）。</div>
+      
     </div>
     <div id="cmpDiff"></div>
     <div style="display:flex;gap:8px;margin:12px 0 30px">
@@ -130,7 +130,7 @@
       <input type="range" id="seek" min="0" max="1000" value="0">
       <button class="btn2" id="rateBtn" onclick="cycleRate()">0.5×</button>
     </div>
-    <div class="sub" style="margin:4px 2px 10px">骨格の線：<span style="color:#ca8a04;font-weight:700">黄＝弓手</span>・<span style="color:#2563eb;font-weight:700">青＝馬手</span>。赤い矢印は、その瞬間に手首・肘にかかっている見かけの力（加速）です。</div>
+    <div class="sub" style="margin:4px 2px 10px">骨格の線：<span style="color:#ca8a04;font-weight:700">黄＝弓手</span>・<span style="color:#2563eb;font-weight:700">青＝馬手</span>。赤い矢印＝見かけの力。</div>
     <div id="sum"></div>
     <div class="card"><h2>カメラの補正</h2><div id="camBox"></div></div>
     <div class="card"><h2>この瞬間（<span id="nowT">0.0</span>秒）</h2>
@@ -139,7 +139,7 @@
       <div class="sub" style="text-align:center;margin-top:2px" id="topvL">カメラの傾き・向きを直した図<br>（縦の点線＝本当の鉛直）</div></div></div></div>
     <div class="card"><h2>スピードの流れ</h2>
       <div class="sub" style="margin-bottom:6px"><span class="lg"><i style="background:#ca8a04"></i>弓手の手首</span><span class="lg"><i style="background:#2563eb"></i>馬手の手首</span><span class="lg"><i style="background:#16a34a"></i>馬手の肘</span><span class="lg"><i style="background:rgba(250,204,21,.35);height:10px"></i>引分け</span></div>
-      <canvas id="chart"></canvas><div class="sub" style="margin-top:4px">グラフをタップすると、その時間に移動します。</div></div>
+      <canvas id="chart"></canvas></div>
     <button class="btn2" style="width:100%" onclick="reset()">別の動画を解析する</button>
   </div>
 </div>
@@ -608,11 +608,11 @@ function cmpDiffHTML(){
   let angNote='';
   if(ma.kai_v&&mb.kai_v){Object.keys(AL).forEach(k=>{const a=ma.kai_v[k],b=mb.kai_v[k];if(a==null||b==null)return;
       add('会：'+AL[k],a,b,'°',k==='bowElbow'?6:3,1,(ma.kai_sd||{})[k],(mb.kai_sd||{})[k],(d,x)=>`会で${AL[k]}が理想と${x}°違う（${d>0?'大きい':'小さい'}）`);});}
-  else angNote='<div class="sub" style="margin-top:6px">会の角度は、2本ともカメラの傾きを直せた時だけ比べます。</div>';
+  else angNote='';
   bigs.sort((x,y)=>y.sc-x.sc);
   const top=bigs.slice(0,5);
   return `<div class="card"><h2>いちばん大きな違い</h2>${top.length?`<ol style="margin:4px 0 0 18px;padding:0;font-size:13.5px;line-height:1.8">${top.map(b=>`<li>${b.txt}</li>`).join('')}</ol>`:'<div class="sub">誤差の範囲を超える大きな違いは見つかりませんでした。</div>'}
-    <div class="sub" style="margin-top:6px">「比較 − 理想」で出しています。誤差（±）より大きく、意味のある大きさの違いだけを挙げています。</div></div>
+    </div>
     <div class="card"><h2>すべての項目</h2><table class="dtab"><tr><th>項目</th><th style="color:#15803d">理想</th><th style="color:#c2410c">比較</th><th>差</th></tr>${rows.join('')}</table>${angNote}
     ${CMP.slots[0].view!==CMP.slots[1].view?'<div class="sub" style="color:#b45309;margin-top:6px">2本の撮った向きが違うので、角度やブレは比べにくくなっています。</div>':''}</div>`;
 }
@@ -958,14 +958,14 @@ function renderSummary(){
       r.push(angRow('首の傾き（肩の真ん中→鼻）',v.neck,s.neck,20,'頭がまっすぐ乗っている',v.neck>0?'頭が前に出ている':'頭が後ろに引けている'));
     }
     h.push(`<div class="card"><h2>会の角度<span class="tag">カメラの傾き・向きを補正済み</span></h2>${r.join('')}
-      <div class="sub" style="margin-top:6px">会（離れの1秒前〜0.15秒前）の平均です。背景の縦の線で本当の鉛直を、両かかとの線で体の向きを求め、骨格を${front?'足踏みの線を含む面（正面から見た面）':'足踏みの線に垂直な面（横から見た面）'}の上に直してから測っています。±は、レンズの画角・縦の線・かかとと骨格の読み取りのばらつきから出した誤差の目安です。誤差の範囲内でどちらとも言えない時は「はっきりしない」と出します。</div></div>`);
+      </div>`);
   }
   const lr=front?'左右':'前後';const b=[];
   b.push(row(`腰の${lr}のブレ`,a.sway.hip<3?'安定している':'腰が動いている',a.sway.hip<3,'約'+fx(a.sway.hip,0)+'cm'));
   b.push(row(`上体（肩）の${lr}のブレ`,a.sway.shoulder<3?'安定している':'上体がゆれている',a.sway.shoulder<3,'約'+fx(a.sway.shoulder,0)+'cm'));
   b.push(row(`頭の${lr}のブレ`,a.sway.head<6?'安定している':'頭が動いている',a.sway.head<6,'約'+fx(a.sway.head,0)+'cm'));
   if(a.torsoRange!=null)b.push(row('胴の傾きの変化（足踏み〜残心）',a.torsoRange<3?'ほとんど変わらない':'途中で傾きが変わっている',a.torsoRange<3,fx(a.torsoRange)+'°'));
-  h.push(`<div class="card"><h2>体のブレ</h2>${b.join('')}<div class="sub" style="margin-top:6px">足踏みから残心までに動いた幅（大きい方から5%を除く）。cmは身長 ${Math.round(bodyH)}cm から出しています${a.angOK?'':'（カメラの補正ができていないので、画面の向きでの目安）'}。</div></div>`);
+  h.push(`<div class="card"><h2>体のブレ</h2>${b.join('')}</div>`);
   const l=[];
   if(a.share){const p=Math.round(a.share.bow*100);const okS=p>=35&&p<=65;
     l.push(`<div class="mrow" style="display:block"><div style="display:flex;justify-content:space-between"><span>引分けの左右の開き（肘）<br><span class="sub ${okS?'good':'warn'}">${okS?'左右均等に近い':(p<35?'馬手の肘ばかり開いている（弓手の押し開きが少ない）':'弓手ばかり開いている（馬手の肘の開きが少ない）')}</span></span><b>${p} : ${100-p}</b></div>
@@ -976,20 +976,20 @@ function renderSummary(){
   if(a.speed.hikiB!=null)sp.push(row('引分けの速さ（弓手の手首）','引分けの間の平均',true,fx(a.speed.hikiB,2)+' m/秒'));
   if(a.restarts!=null)sp.push(row('引分けのなめらかさ',a.restarts===0?'止まらずに引けている':'途中で '+a.restarts+' 回止まって、また動いている',a.restarts===0,a.restarts+' 回'));
   sp.push(row('いちばん速い時（馬手の手首）',a.hanare!=null?'多くは離れの瞬間（'+fx(frames[a.hanare].t)+'秒）':'',true,fx(a.speed.dWr,2)+' m/秒'));
-  h.push(`<div class="card"><h2>動くスピード</h2>${sp.join('')}<div class="sub" style="margin-top:6px">${front?'正面から見た面':'横から見た面'}の中での速さです（カメラに近づく・遠ざかる向きの動きは入りません）。</div></div>`);
+  h.push(`<div class="card"><h2>動くスピード</h2>${sp.join('')}</div>`);
   const tp=[];
   const tipRow=(name,t,acc,who)=>{if(!t)return;const r=t.ratio;const okT=r<1.2;
     tp.push(row(name,okT?(who==='d'?'肘から引けている（手先に速さが入っていない）':'腕全体で押せている'):(who==='d'?'手先で引いている傾向（手首が肘より速く動く）':'手首・手先で押している傾向'),okT,fx(r,2)+' 倍'));
     if(acc.el>0)tp.push(row(name.replace('の速さ','')+'の見かけの力',acc.wr/acc.el<1.5?'手首と肘の加速が同じくらい':'手首に加速（力）が集まっている',acc.wr/acc.el<1.5,'手首は肘の '+fx(acc.wr/acc.el,1)+' 倍'));};
   tipRow('馬手の手先の速さ',a.tipD,a.accD,'d');if(front)tipRow('弓手の手先の速さ',a.tipB,a.accB,'b');
-  if(tp.length)h.push(`<div class="card"><h2>手先に力が入っていないか</h2>${tp.join('')}<div class="sub" style="margin-top:6px">引分けの間、腕を1本の棒として肩から動かした時に比べて、手首がどれだけ余分に速く動いたかです。1倍以下なら肘・体から動けていて、大きいほど手先から動いています。見かけの力は、手首と肘の加速のいちばん大きい所の比です。</div></div>`);
+  if(tp.length)h.push(`<div class="card"><h2>手先に力が入っていないか</h2>${tp.join('')}</div>`);
   if(a.rel){const r=[];const v=a.rel;
     if(front&&a.angOK){const okR=v.back&&Math.abs(v.down)<12;
       r.push(row('離れの向き（正面から見て）',!v.back?'後ろへ飛んでいない（緩みの可能性）':(Math.abs(v.down)<12?'矢の線の延長へほぼ水平':(v.down>0?'下へ落ちている':'上へはね上がっている')),okR,(v.down>=0?'下 ':'上 ')+fx(Math.abs(v.down),0)+'°'));}
     r.push(row('離れの速さ（馬手の手首）',front?'正面から見た面の中':'横から見た面の中',true,fx(v.speed,1)+' m/秒'));
     if(v.bow)r.push(row('離れの瞬間の弓手',v.bow.speed<0.4?'ほとんど動いていない（よく止まっている）':(front?((v.bow.x>0?'的の方向へ':'手前へ')+(v.bow.y<0?'・下へ':'・上へ')+'動いた'):((v.bow.x>0?'前へ':'後ろへ')+(v.bow.y<0?'・下へ':'・上へ')+'動いた')),v.bow.speed<0.4,fx(v.bow.speed,2)+' m/秒'));
     h.push(`<div class="card"><h2>離れ</h2>${r.join('')}</div>`);}
-  h.push(`<div class="sub" style="margin:0 4px 12px">※ 数字は目安です。骨格の読み取り（MediaPipe）には1〜2cmほどの読み違いがあります。</div>`);
+  h.push(``);
   $('sum').innerHTML=h.join('');
 }
 function renderCam(){
@@ -998,12 +998,12 @@ function renderCam(){
   const nAuto=(REF&&REF.auto||[]).length,nMan=REF?REF.manual.length:0;
   const SRC={sensor:['傾きセンサー（撮影中に記録）','いちばん正確'],lines:[`背景の縦の線 ${(c.used||[]).length}本（自動 ${nAuto}・タップ ${nMan}）`,'正確'],body:['立ち姿勢（足踏み〜胴造りの体の線）','背景に縦の線が無い時の方法']};
   r.push(row('本当の鉛直（0°の基準）',c.g?SRC[c.src][0]:'求められない',c.g?(c.src==='body'?null:true):false,c.g?SRC[c.src][1]:'—'));
-  if(c.src==='body')r.push(`<div class="sub" style="margin:2px 0 6px">背景に柱・壁の角などのまっすぐ立っている物が写っていると、もっと正確になります（下の写真でタップして足せます）。このページの「アプリで撮る」で撮ると、傾きセンサーでいちばん正確に直せます。</div>`);
+  if(c.src==='body')r.push(``);
   if(c.g){r.push(row('カメラの左右の傾き',Math.abs(c.roll)<1?'ほぼ水平':'傾いている（補正済み）',null,fx(Math.abs(c.roll))+'°'));
     r.push(row('カメラの上下の向き',Math.abs(c.pitch)<3?'ほぼ水平':(c.pitch>0?'見下ろしている（補正済み）':'見上げている（補正済み）'),null,fx(Math.abs(c.pitch))+'°'));}
   if(c.pm){r.push(row('体の面に対するカメラの角度',c.pm.ob<15?'ほぼ正対':c.pm.ob<35?'少し斜め（補正済み）':'斜めすぎる',c.pm.ob<15?true:c.pm.ob<35?null:false,fx(c.pm.ob,0)+'°'));
     if(c.viewMismatch)r.push(row('撮った向き',`足踏みの線から見ると「${viewMode==='front'?'横から':'正面から'}」の動画のようです`,false,'要確認'));}
-  box.innerHTML=`<div class="sub" style="margin-bottom:8px">背景の<b>縦の線（緑）</b>で本当の鉛直を、<b>両かかとの線（オレンジ）</b>で体の向きを求めています。足りない時・違う時は、写真の中の<b>柱・壁の角など、まっすぐ立っている物の縁をタップ</b>すると線を足せます（青）。</div>
+  box.innerHTML=`
     <canvas id="refCv" style="width:100%;display:block;border-radius:10px;touch-action:manipulation;background:#111"></canvas>
     <div style="display:flex;gap:8px;margin:8px 0 4px"><button class="btn2" style="flex:1" onclick="clearManual()" ${nMan?'':'disabled'}>足した線を消す</button></div>
     ${r.join('')}
@@ -1080,7 +1080,7 @@ function drawAt(t){
     <div class="mrow"><span>弓手の手首の速さ</span><b>${fx(S.vbWr[i],2)} m/秒</b></div>
     <div class="mrow"><span>馬手の肘の速さ</span><b>${fx(S.vdEl[i],2)} m/秒</b></div>
     ${S.shDiff[i]!=null?`<div class="mrow"><span>肩の高さの差</span><b>${fx(Math.abs(S.shDiff[i]))} cm（${S.shDiff[i]>=0?'弓手':'馬手'}が高い）</b></div>`:''}
-    ${S.torso[i]!=null?`<div class="mrow"><span>胴の傾き</span><b>${fx(Math.abs(S.torso[i]))}°</b></div>`:'<div class="sub" style="margin-top:4px">角度は、カメラの補正ができた時だけ出します。</div>'}`;
+    ${S.torso[i]!=null?`<div class="mrow"><span>胴の傾き</span><b>${fx(Math.abs(S.torso[i]))}°</b></div>`:''}`;
   drawChart(t);drawTop(i);
 }
 function drawTop(i){

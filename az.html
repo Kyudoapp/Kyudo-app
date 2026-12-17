@@ -50,14 +50,14 @@
   <div class="top"><button class="x" onclick="closeAz()">✕</button><h1>安土チェック</h1></div>
   <div class="sub" style="font-weight:700;margin:2px 2px 6px">安土の曲がり</div>
   <div id="liveBox"></div>
-  <button class="big" onclick="phStart('two')"><b>同じ的を左右に置いて測る<span style="font-size:11px;color:#15803d;margin-left:6px">いちばん正確（±0.5°前後）</span></b><span>三脚で射場に固定して、基準の写真1枚と、同じ的を安土の左端・右端に置いた写真2枚。射場からの距離の差（cm）と角度を出します。センサー不要。</span></button>
-  <button class="big" onclick="phStart('one')"><b>写真1枚で見る<span style="font-size:11px;color:#6b7280;margin-left:6px">目安（±1〜3°）</span></b><span>射場の縁と安土が写った写真で、縁をタップするだけ。柱などの縦の線を0°の基準にします。センサー不要。</span></button>
+  <button class="big" onclick="phStart('two')"><b>同じ的を左右に置いて測る<span style="font-size:11px;color:#15803d;margin-left:6px">いちばん正確（±0.5°前後）</span></b></button>
+  <button class="big" onclick="phStart('one')"><b>写真1枚で見る<span style="font-size:11px;color:#6b7280;margin-left:6px">目安（±1〜3°）</span></b></button>
   <div class="sub" style="font-weight:700;margin:12px 2px 6px">的までの距離</div>
-  <button class="big" onclick="phStart('dist')"><b>写真で測る<span style="font-size:11px;color:#6b7280;margin-left:6px">センサー不要</span></b><span>的を撮るだけ。写真に残るカメラの情報から距離を出します。一度合わせると、さらに正確になります。</span></button>
+  <button class="big" onclick="phStart('dist')"><b>写真で測る<span style="font-size:11px;color:#6b7280;margin-left:6px">センサー不要</span></b></button>
   <div class="card">
     <div class="sub" style="margin-bottom:8px">的の大きさ</div>
     <div class="seg" id="sizeSeg"><button data-v="0.36">尺二（36cm）</button><button data-v="0.24">八寸（24cm）</button></div>
-    <div class="sub" style="margin-top:10px">的は<b>星的</b>で測ってください。計算はこの端末の中だけで行い、映像はどこにも送りません。</div>
+    <div class="sub" style="margin-top:10px">的は<b>星的</b>で測ってください。</div>
   </div>
   <div id="lastRes"></div>
 </div></div>
@@ -730,7 +730,7 @@ function liveRecord(){
     bendResultHtml(o.phi,o.err,`ライブで測定：射場の縁の向き（${LV.gSrc==='sensor'?'傾きセンサー':'縦の線'}を0°の基準）と、的 ${o.n}個の大きさ（それぞれ数十フレームの平均）から計算。<br>±は、的の大きさの読み取り・画角・センサー・縁の向きのずれを揺らして出した目安です。`,
       `<div style="font-size:12.5px;color:#4b5563;margin-top:6px">${Math.abs(ds)<0.005?'左右の端の的の奥行きは同じ':`${ds<0?'右':'左'}の端の的が、${Math.abs(ds*100).toFixed(1)}cm 手前`}（左右の端の的の間 ${o.span.toFixed(2)}m）</div>`)+
     `<div class="card"><div class="sub" style="margin-bottom:4px">カメラ（三脚）から各的の中心まで</div>${rows}
-      <div class="sub" style="margin-top:6px">${fr?'画角は巻き尺で合わせた値を使っています。':'距離は画角の目安（±12%）から出しているので、巻き尺で一度合わせると正確になります。'}</div>
+      
       <div style="display:flex;gap:6px;margin-top:8px;align-items:center"><input id="calD" type="number" step="0.01" placeholder="巻き尺の距離（m）" style="flex:1;min-width:0;padding:8px;border:1px solid #d1d5db;border-radius:8px"><select id="calI" style="padding:8px;border:1px solid #d1d5db;border-radius:8px">${o.ms.map((_,i)=>`<option value="${i}">${i===0?'左端':i===o.ms.length-1?'右端':(i+1)+'つ目'}</option>`).join('')}</select><button class="btn2" onclick="lvCalib()">合わせる</button></div></div>
     <button class="btn" style="width:100%;margin-top:10px" onclick="startLive()">もう一度測る</button>
     <button class="btn2" style="width:100%;margin-top:8px" onclick="show('home');renderLast()">ホームへ</button>`;
@@ -752,7 +752,7 @@ function renderLast(){
 }
 renderLast();
 (function(){const b=$('liveBox');if(!b)return;
-  b.innerHTML=liveOK()?`<button class="big" onclick="startLive()" style="border:2px solid #1a2744"><b>カメラで自動で測る<span style="font-size:11px;color:#15803d;margin-left:6px">三脚・いちばん正確（±0.3〜0.8°）</span></b><span>三脚に固定して、①射場の縁を帯に入れる → ②そのまま安土に並んだ的を写すだけ。曲がりと、各的までの距離が出ます。</span></button>`
+  b.innerHTML=liveOK()?`<button class="big" onclick="startLive()" style="border:2px solid #1a2744"><b>カメラで自動で測る<span style="font-size:11px;color:#15803d;margin-left:6px">三脚・いちばん正確（±0.3〜0.8°）</span></b></button>`
     :`<div class="card sub" style="font-size:12px">「カメラで自動で測る」は、ホーム画面のアプリを最新にすると使えます（今は写真で測れます）。</div>`;})();
 const PH={img:null,W:0,H:0,f:0,fSrc:'',ex:{},lens:'',sm:null,sw:0,sh:0,sc:1,verts:[],g:null,gSd:null,lines:{s:null,a:[]},matos:[],mode:'',step:'',mPh:[null,null],ref:null};
 let phView={s:1};
@@ -1045,7 +1045,7 @@ function phCompute(){
     PH.lastDist=r;
     html=`<div class="card"><div class="sub">スマホから的まで（直線）</div><div class="num">${r.toFixed(2)}<span style="font-size:22px">m</span><span class="pm">±${err.toFixed(2)}m</span></div>
       <div class="sub" style="margin-top:4px">カメラ：${fTxt}　的の幅 ${(m.a*2).toFixed(1)}px</div></div>
-      <div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:4px">この端末に合わせる（一度だけ）</div><div class="sub">巻き尺などで距離が分かっている場所から撮った時に、その距離を入れると、次からもっと正確になります。</div>
+      <div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:4px">この端末に合わせる（一度だけ）</div>
       <div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input id="phCal" type="number" inputmode="decimal" step="0.01" placeholder="本当の距離"> m <button class="btn2" onclick="phCalibrate()">合わせる</button></div></div>`;
     $('phRes').innerHTML=html;return;
   }
