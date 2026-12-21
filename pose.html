@@ -198,7 +198,7 @@ async function tvEnsure(kind){
     if(typeof Vision==='undefined'){for(const b of TV_BASES){try{await loadJs(b+'vision_bundle.js');if(typeof Vision!=='undefined'){TV.base=b;break;}}catch(e){}}}
     if(typeof Vision==='undefined')throw new Error('tv');
     const fs=await Vision.FilesetResolver.forVisionTasks(TV.base+'wasm');
-    const mk=d=>Vision.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:TV_MODEL[kind],delegate:d},runningMode:'VIDEO',numPoses:1,
+    const mk=d=>Vision.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:TV_MODEL[kind],delegate:d},runningMode:'VIDEO',numPoses:5,
       minPoseDetectionConfidence:0.4,minPosePresenceConfidence:0.4,minTrackingConfidence:0.5,outputSegmentationMasks:false});
     if(TV.pl){try{TV.pl.close();}catch(e){}TV.pl=null;}
     let pl=null;
@@ -296,6 +296,12 @@ async function analyze(file,opt){
     $('busyT').textContent='骨格を読み取っています…';
     let slowN=0,slowMs=0;RELA=null;
     let MBI=null;try{MBI=await mbOpen(file);}catch(e){MBI=null;}
+    TRIM=null;
+    $('busyT').textContent='写っている人を探しています…';
+    const goOn=await choosePerson(dur,MBI);
+    if(!goOn){$('busy').hidden=true;reset();return;}
+    PREP.reset();pose.reset&&pose.reset();
+    $('busyT').textContent='骨格を読み取っています…';
     const onFrame=async(t,src,refEl)=>{
       const s0=performance.now();
       const fr=await poseOn(src,t);frames.push(fr);
@@ -337,6 +343,7 @@ async function analyze(file,opt){
       }
     }finally{if(xv){try{xv.pause();xv.removeAttribute('src');xv.load();xv.remove();}catch(e){}}}
     cleanFrames();
+    trimToShot();
     $('busyP').style.width='100%';
     if(frames.filter(f=>f.lm).length<Math.max(3,frames.length*0.3))throw new Error('noperson');
     if(CMP.on){analyzeAll();cmpStore();return;}
@@ -428,11 +435,87 @@ function updateRoi(lm){
   try{pose.reset&&pose.reset();}catch(e){}
 }
 let _lastRes=null;
+
+// ===== 解析する人を決めて、ずっとその人を追う =====
+let TRK=null;
+function trkOf(P){const pts=P.filter((p,i)=>i<=32&&p.v>0.3);if(pts.length<6)return null;
+  const ys=pts.map(p=>p.y),xs=pts.map(p=>p.x);const h=Math.max(...ys)-Math.min(...ys);
+  const c=[11,12,23,24].map(i=>P[i]).filter(p=>p&&p.v>0.3);const cx=c.length?c.reduce((s,p)=>s+p.x,0)/c.length:(Math.min(...xs)+Math.max(...xs))/2;
+  const cy=c.length?c.reduce((s,p)=>s+p.y,0)/c.length:(Math.min(...ys)+Math.max(...ys))/2;
+  return {x:cx,y:cy,h:Math.max(10,h),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};}
+function trkPick(Ps){
+  let best=-1,bs=1e9;
+  Ps.forEach((P,i)=>{const o=trkOf(P);if(!o)return;const d=Math.hypot(o.x-TRK.x,o.y-TRK.y)/TRK.h,sz=Math.abs(Math.log(o.h/TRK.h));const sc=d+0.6*sz;if(sc<bs){bs=sc;best=i;}});
+  if(best<0||bs>0.7)return -1;
+  const o=trkOf(Ps[best]);TRK={x:TRK.x*0.4+o.x*0.6,y:TRK.y*0.4+o.y*0.6,h:TRK.h*0.7+o.h*0.3};
+  return best;}
+async function frameAt(t,MBI){
+  if(MBI){for await(const w of MBI.sink.canvasesAtTimestamps([t])){if(w)return {src:prepFrame(w.canvas),cv:w.canvas};}return null;}
+  const v=$('vid');v.currentTime=t;await Promise.race([once(v,'seeked'),new Promise(r=>setTimeout(r,1500))]);
+  const cv=document.createElement('canvas');cv.width=vidW;cv.height=vidH;cv.getContext('2d').drawImage(v,0,0,vidW,vidH);return {src:prepFrame(cv),cv};}
+// 写っている人が2人以上なら、どの人を解析するかタップしてもらう
+async function choosePerson(dur,MBI){
+  TRK=null;if(ENGINE!=='tv')return true;
+  for(const t of [Math.min(1,dur*0.1),dur*0.3,dur*0.55]){
+    let fr=null;try{fr=await frameAt(t,MBI);}catch(e){fr=null;}if(!fr)continue;
+    TV.ts+=34;let r=null;try{r=TV.pl.detectForVideo(fr.src.img,TV.ts);}catch(e){r=null;}
+    const Ps=((r&&r.landmarks)||[]).map(lm=>lm.map(p=>{const q=fr.src.map(p.x,p.y);return {x:q.x,y:q.y,v:p.visibility==null?0.9:p.visibility};})).filter(P=>trkOf(P));
+    if(!Ps.length)continue;
+    if(Ps.length===1){TRK=trkOf(Ps[0]);return true;}
+    const k=await tapPick(fr.cv,Ps.map(trkOf));if(k<0)return false;
+    TRK=trkOf(Ps[k]);return true;
+  }
+  return true;
+}
+function tapPick(cv,boxes){
+  return new Promise(res=>{
+    const o=document.createElement('div');o.id='tapPick';o.style.cssText='position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column';
+    o.innerHTML=`<div style="color:#fff;text-align:center;font-size:14px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px">解析する人をタップしてください</div>
+      <div style="flex:1;min-height:0;position:relative"><canvas id="tpCv" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+      <div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center"><button id="tpNo" style="color:#fff;background:rgba(255,255,255,.18);border:none;border-radius:18px;height:36px;padding:0 18px;font-size:14px">やめる</button></div>`;
+    document.body.appendChild(o);
+    const c=o.querySelector('#tpCv');const W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;
+    const s=Math.min(W/cv.width,H/cv.height),ox=(W-cv.width*s)/2,oy=(H-cv.height*s)/2;
+    const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.drawImage(cv,ox,oy,cv.width*s,cv.height*s);
+    const k=cv.width/vidW;
+    const R=boxes.map(b=>{const pad=0.08*b.h;return {x0:ox+(b.x0-pad)*k*s,y0:oy+(b.y0-pad)*k*s,x1:ox+(b.x1+pad)*k*s,y1:oy+(b.y1+pad)*k*s};});
+    g.lineWidth=3;R.forEach((b,i)=>{g.strokeStyle='#22c55e';g.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);g.fillStyle='#22c55e';g.fillRect(b.x0,b.y0-22,26,22);g.fillStyle='#fff';g.font='bold 15px sans-serif';g.fillText(String(i+1),b.x0+8,b.y0-6);});
+    const done=v=>{o.remove();res(v);};
+    o.querySelector('#tpNo').onclick=()=>done(-1);
+    c.addEventListener('click',e=>{const rc=c.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top;
+      let bi=-1,bd=1e9;R.forEach((b,i)=>{const inside=x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1;const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;const d=(inside?0:1e5)+Math.hypot(x-cx,y-cy);if(d<bd){bd=d;bi=i;}});
+      if(bi>=0)done(bi);});
+  });
+}
+// 打起しの少し前から残心の終わりまでだけを解析する（その外は骨格を使わない）
+function trimToShot(){
+  const ok=frames.filter(f=>f.lm);if(ok.length<8)return;
+  const vis=f=>f.lm&&f.lm[15].v>0.3&&f.lm[16].v>0.3&&f.lm[23].v>0.2&&f.lm[24].v>0.2;
+  const torso=pct(ok.map(f=>((f.lm[23].y+f.lm[24].y)-(f.lm[11].y+f.lm[12].y))/2),0.5);if(!(torso>0))return;
+  const rel=f=>vis(f)?(((f.lm[23].y+f.lm[24].y)-(f.lm[15].y+f.lm[16].y))/2)/torso:null;
+  const R=frames.map(rel);
+  let top=-1,best=-1e9;R.forEach((v,i)=>{if(v!=null&&v>best){best=v;top=i;}});if(top<0)return;
+  const pre=R.slice(0,top).filter(v=>v!=null),post=R.slice(top).filter(v=>v!=null);
+  const rest=pct(pre.length>=3?pre:R.filter(v=>v!=null),0.15);if(rest==null||best-rest<0.6)return;
+  const th=rest+0.3*(best-rest);
+  let s=top;while(s>0&&(R[s-1]==null||R[s-1]>=th))s--;
+  let tH=null,vmax=0;for(let i=top+1;i<frames.length;i++){const a=frames[i-1],b=frames[i];if(!a.lm||!b.lm)continue;
+    const v=Math.hypot(b.lm[16].x-a.lm[16].x,b.lm[16].y-a.lm[16].y)/Math.max(1e-3,b.t-a.t);if(v>vmax){vmax=v;tH=i;}}
+  let e=frames.length-1;
+  if(tH!=null){let i=tH+1;while(i<frames.length&&(R[i]==null||R[i]>=th))i++;if(i<frames.length)e=i;}
+  const tS=frames[s].t-0.4,tE=frames[e].t+0.3;
+  if(tE-tS<1.5)return;
+  frames.forEach(f=>{if(f.t<tS||f.t>tE){f.lm=null;f.wl=null;f.out=true;}});
+  TRIM={tS,tE};
+}
+let TRIM=null;
 async function poseOn(src,t){
   let lm=null,wl=null;
   if(ENGINE==='tv'){TV.ts+=34;let r=null;try{r=TV.pl.detectForVideo(src.img,TV.ts);}catch(e){r=null;}
-    lm=r&&r.landmarks&&r.landmarks[0]?r.landmarks[0].map(p=>({x:p.x,y:p.y,visibility:p.visibility==null?0.9:p.visibility})):null;
-    wl=r&&r.worldLandmarks&&r.worldLandmarks[0]?r.worldLandmarks[0]:null;}
+    const L=(r&&r.landmarks)||[];let k=L.length?0:-1;
+    if(TRK&&L.length){k=trkPick(L.map(lm=>lm.map(p=>{const q=src.map(p.x,p.y);return {x:q.x,y:q.y,v:p.visibility==null?0.9:p.visibility};})));}
+    lm=k>=0&&L[k]?L[k].map(p=>({x:p.x,y:p.y,visibility:p.visibility==null?0.9:p.visibility})):null;
+    wl=k>=0&&r.worldLandmarks&&r.worldLandmarks[k]?r.worldLandmarks[k]:null;}
   else{_lastRes=null;pose.onResults(r=>{_lastRes=r;});
     await pose.send({image:src.img});
     const r=_lastRes;lm=r&&r.poseLandmarks;wl=r&&r.poseWorldLandmarks;}
