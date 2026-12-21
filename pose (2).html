@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>骨格解析</title>
+<meta name="theme-color" content="#f4f5f7">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#f4f5f7;color:#111827;font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif}
+  body{overflow:auto;-webkit-overflow-scrolling:touch}
+  [hidden]{display:none!important}
+  .wrap{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(28px + env(safe-area-inset-bottom,0px))}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .x{background:#fff;border:1px solid #e5e7eb;color:#111827;width:38px;height:38px;border-radius:50%;font-size:18px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  h1{font-size:18px;font-weight:700}
+  h2{font-size:15px;font-weight:700;margin-bottom:6px}
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:12px}
+  .sub{font-size:12px;color:#6b7280;line-height:1.6}
+  .seg{display:flex;background:#eef0f3;border-radius:10px;padding:3px;gap:3px}
+  .seg button{flex:1;border:0;background:transparent;color:#6b7280;padding:8px 4px;border-radius:8px;font-size:13px}
+  .seg button.on{background:#fff;color:#111827;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;background:#1a2744;color:#fff}
+  .btn2{border:1px solid #d1d5db;border-radius:10px;padding:8px 12px;font-size:13px;background:#fff;color:#111827}
+  .lab{font-size:12px;color:#6b7280;margin:10px 0 6px}
+  #stage{position:relative;background:#111;border-radius:12px;overflow:hidden}
+  #vid{display:block;width:100%;max-height:60vh;object-fit:contain;background:#111}
+  #ov{position:absolute;left:0;top:0;pointer-events:none}
+  .ctl{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .ctl input[type=range]{flex:1}
+  .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #f0f1f3;font-size:13.5px}
+  .mrow:first-of-type{border-top:0}
+  .mrow b{font-size:15px;white-space:nowrap}
+  .good{color:#15803d}.warn{color:#b45309}.unk{color:#6b7280}
+  .pm{font-size:12px;color:#6b7280;font-weight:500}
+  .tag{font-size:11px;font-weight:600;color:#15803d;background:#dcfce7;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+  .num{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 12px;font-size:15px;background:#fff}
+  .bar{height:8px;border-radius:4px;background:#e5e7eb;overflow:hidden;margin-top:10px}
+  .bar>div{height:100%;width:0;background:#22c55e}
+  .split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 2px}
+  #chart{width:100%;height:160px;display:block}
+  .lg{display:inline-flex;align-items:center;gap:4px;margin-right:10px}
+  .lg i{display:inline-block;width:12px;height:3px;border-radius:2px}
+.cmpSlot{flex:1;min-width:0;border:1.5px dashed #cbd5e1;border-radius:12px;padding:10px 8px;text-align:center;font-size:12px}
+.cmpSlot.done{border-style:solid;border-color:#86efac;background:#f0fdf4}
+.cmpLab{font-size:12px;font-weight:800;text-align:center;margin-bottom:3px}
+.cbox{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:9/16;max-height:62vh}
+.cbox video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cbox canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dtab{width:100%;border-collapse:collapse;font-size:12px}.dtab td,.dtab th{padding:5px 4px;border-bottom:1px solid #eef0f3;text-align:right}.dtab th{font-size:10.5px;color:#6b7280;font-weight:600}.dtab td:first-child,.dtab th:first-child{text-align:left}
+.dtab tr.big td{background:#fff7ed}.dtab tr.big td:last-child{color:#c2410c;font-weight:800}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><button class="x" onclick="closePose()">✕</button><h1>骨格解析</h1></div>
+
+  <div id="start">
+    <div class="card">
+      
+      <div class="lab">撮った向き</div>
+      <div class="seg" id="viewSeg"><button data-v="front">正面か後ろから</button><button data-v="side">横（的の方向）から</button></div>
+      <div class="lab">解析の細かさ</div>
+      <div class="seg" id="qSeg"><button data-v="a">自動（おすすめ）</button><button data-v="1">速さ優先</button><button data-v="2">精度優先</button></div>
+      <div class="lab">レンズ</div>
+      <div class="seg" id="lensSeg"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="3">3×</button></div>
+      <div class="lab">身長（cm）</div>
+      <input id="hIn" class="num" type="number" inputmode="numeric" min="120" max="220">
+      <details class="card" style="background:#f8fafc;margin:12px 0 0;padding:10px 12px">
+        <summary style="font-size:13px;font-weight:700;cursor:pointer">撮り方のコツ</summary>
+        <div class="sub" style="color:#374151;margin-top:6px">
+          ① <b>正面</b>（胸の前から、矢の線と直角）がいちばん正確。後ろからは左右を取り違えることがあり、横からは腕が体と重なるので苦手です<br>
+          ② スマホは<b>横向き</b>、<b>4〜6m</b>離れて、頭から足と弓まで全部入れる<br>
+          ③ <b>三脚で胸〜肩の高さ</b>（1.2〜1.4m）に置く（傾きは⑤で直すので、多少傾いても大丈夫）<br>
+          ④ <b>逆光にしない</b>（明るい矢道や空を背にしない）。後ろに他の人が写らないように<br>
+          ⑤ <b>背景に柱・壁の角・戸の枠など、まっすぐ立っている物</b>が写るように（カメラの傾きを直すのに使います）<br>
+          ⑥ <b>両足のかかと</b>が見えるように（体の向きを求めるのに使います）<br>
+          ⑦ できれば<b>60fps（スロー撮影も可）</b>で、足踏みから残心まで1本
+        </div>
+      </details>
+      <div id="cmpPick" hidden style="margin-top:14px">
+        <div class="lab" style="margin-top:0">比べる2本の動画</div>
+        <div style="display:flex;gap:8px">
+          <div class="cmpSlot" id="cmpS0"></div><div class="cmpSlot" id="cmpS1"></div>
+        </div>
+        <button class="btn" id="cmpGo" style="width:100%;margin-top:10px" onclick="cmpShow()" disabled>並べて比べる</button>
+      </div>
+      <div id="singleBtns" style="display:flex;gap:8px;margin-top:14px">
+        <button class="btn" style="flex:1" onclick="pick(false)">動画を選ぶ</button>
+        <button class="btn2" style="flex:1" onclick="shootNow()">今撮る</button>
+      </div>
+      <div class="sub" id="recHint" style="margin-top:8px" hidden></div>
+    </div>
+  </div>
+
+  <div id="busy" class="card" hidden>
+    <div style="font-size:15px;font-weight:700" id="busyT">準備しています…</div>
+    <div class="sub" id="busyS" style="margin-top:4px"></div>
+    <div class="bar"><div id="busyP"></div></div>
+  </div>
+
+  <div id="cmp" hidden>
+    <div class="card" style="padding:8px">
+      <div style="display:flex;gap:6px">
+        <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#15803d">理想</div><div class="cbox"><video id="cvA" playsinline muted preload="auto"></video><canvas id="coA"></canvas></div></div>
+        <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#c2410c">比較</div><div class="cbox"><video id="cvB" playsinline muted preload="auto"></video><canvas id="coB"></canvas></div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <button class="btn" id="cmpPlay" style="width:52px;padding:8px 0" onclick="cmpToggle()">▶</button>
+        <input type="range" id="cmpSeek" min="0" max="1000" value="0" style="flex:1" oninput="cmpSeek(this.value/1000)">
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <div class="seg" id="cmpRate" style="margin:0"><button data-v="0.25">¼</button><button data-v="0.5">½</button><button data-v="1">1×</button></div>
+        <label class="sub" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="cmpGhost" onchange="cmpDraw()">比較の骨格を理想に重ねる</label>
+      </div>
+      <div class="sub" id="cmpPhase" style="margin-top:6px;text-align:center"></div>
+      
+    </div>
+    <div id="cmpDiff"></div>
+    <div style="display:flex;gap:8px;margin:12px 0 30px">
+      <button class="btn2" style="flex:1" onclick="cmpRedo(1)">比べる射を替える</button>
+      <button class="btn2" style="flex:1" onclick="cmpRedo(0)">理想の射を替える</button>
+    </div>
+  </div>
+
+  <div id="view" hidden>
+    <div id="stage"><video id="vid" playsinline muted preload="auto"></video><canvas id="ov"></canvas></div>
+    <div class="ctl">
+      <button class="btn2" id="playBtn" onclick="togglePlay()">▶</button>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <button class="btn2" id="rateBtn" onclick="cycleRate()">0.5×</button>
+    </div>
+    <div class="sub" style="margin:4px 2px 10px">骨格の線：<span style="color:#ca8a04;font-weight:700">黄＝弓手</span>・<span style="color:#2563eb;font-weight:700">青＝馬手</span>。赤い矢印＝見かけの力。</div>
+    <div id="sum"></div>
+    <div class="card"><h2>カメラの補正</h2><div id="camBox"></div></div>
+    <div class="card"><h2>この瞬間（<span id="nowT">0.0</span>秒）</h2>
+      <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:200px" id="nowM"></div>
+      <div style="width:150px;flex-shrink:0;margin:0 auto"><canvas id="topv" style="width:150px;height:150px;display:block;background:#f8fafc;border-radius:10px"></canvas>
+      <div class="sub" style="text-align:center;margin-top:2px" id="topvL">カメラの傾き・向きを直した図<br>（縦の点線＝本当の鉛直）</div></div></div></div>
+    <div class="card"><h2>スピードの流れ</h2>
+      <div class="sub" style="margin-bottom:6px"><span class="lg"><i style="background:#ca8a04"></i>弓手の手首</span><span class="lg"><i style="background:#2563eb"></i>馬手の手首</span><span class="lg"><i style="background:#16a34a"></i>馬手の肘</span><span class="lg"><i style="background:rgba(250,204,21,.35);height:10px"></i>引分け</span></div>
+      <canvas id="chart"></canvas></div>
+    <button class="btn2" style="width:100%" onclick="reset()">別の動画を解析する</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const R2D=180/Math.PI;
+const POSE_BASE='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+const LS={get(k,d){try{const v=localStorage.getItem('pose_'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('pose_'+k,JSON.stringify(v));}catch(e){}}};
+let viewMode=LS.get('view','front');
+function segInit(id,get,set){[...$(id).children].forEach(b=>{b.classList.toggle('on',b.dataset.v===get());b.onclick=()=>{set(b.dataset.v);segInit(id,get,set);};});}
+segInit('viewSeg',()=>viewMode,v=>{viewMode=v;LS.set('view',v);if(frames.length)analyzeAll();});
+let quality=LS.get('q2','a');
+segInit('qSeg',()=>quality,v=>{quality=v;LS.set('q2',v);});
+setTimeout(()=>{segInit('lensSeg',()=>lens,v=>{lens=v;LS.set('lens',v);});const hi=$('hIn');hi.value=Math.round(bodyH);hi.onchange=()=>{const v=+hi.value;if(v>=120&&v<=220){bodyH=v;LS.set('h',v);}};},0);
+function closePose(){try{$('vid').pause();}catch(e){}try{if(window.parent!==window)window.parent.postMessage({kyudo:1,type:'az-close'},'*');}catch(e){}
+  if(window.parent===window){if(history.length>1)history.back();else window.close();}}
+
+const J={nose:0,bSh:11,dSh:12,bEl:13,dEl:14,bWr:15,dWr:16,bHip:23,dHip:24,bKn:25,dKn:26,bAn:27,dAn:28};
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[0,11],[0,12]];
+
+let pose=null,frames=[],vidW=0,vidH=0,url=null,A=null;
+let poseQ=null,autoCx=0;
+let POSE_SRC=POSE_BASE;
+const loadJs=u=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=u;sc.crossOrigin='anonymous';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+async function ensurePoseLegacy(){
+  if(typeof Pose==='undefined'){const alt='https://unpkg.com/@mediapipe/pose@0.5.1675469404/';
+    try{await loadJs(alt+'pose.js');POSE_SRC=alt;}catch(e){}
+    if(typeof Pose==='undefined'){try{await loadJs(POSE_BASE+'pose.js');}catch(e){}}}
+  if(typeof Pose==='undefined')throw new Error('load');
+  if(!pose){pose=new Pose({locateFile:f=>POSE_SRC+f});}
+  const want=quality==='a'?(autoCx||2):+quality;
+  if(poseQ!==want){
+    pose.setOptions({modelComplexity:want,smoothLandmarks:false,enableSegmentation:false,minDetectionConfidence:0.4,minTrackingConfidence:0.5,selfieMode:false});
+    poseQ=want;
+  }
+  try{await Promise.race([pose.initialize(),new Promise((_,j)=>setTimeout(()=>j(new Error('init')),25000))]);}
+  catch(e){
+    if(want>1){autoCx=1;if(quality!=='a')quality='1';poseQ=null;try{pose.close&&pose.close();}catch(_){}pose=null;return ensurePoseLegacy();}
+    throw new Error('load');}
+  return pose;
+}
+
+// ===== 骨格の読み取り：MediaPipe Pose Landmarker（新しいモデル・GPU）。使えない端末は前のモデル =====
+const TV_VER='1.4.0',TV_BASES=['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+TV_VER+'/','https://unpkg.com/@mediapipe/tasks-vision@'+TV_VER+'/'];
+const TV_MODEL={heavy:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task',
+  full:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task'};
+const TV={pl:null,kind:null,base:null,ts:0,failed:false,delegate:null,autoKind:null};
+let ENGINE='';
+const tmo=ms=>new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms));
+async function tvEnsure(kind){
+  if(TV.failed)return null;
+  if(TV.pl&&TV.kind===kind)return TV.pl;
+  try{
+    if(typeof Vision==='undefined'){for(const b of TV_BASES){try{await loadJs(b+'vision_bundle.js');if(typeof Vision!=='undefined'){TV.base=b;break;}}catch(e){}}}
+    if(typeof Vision==='undefined')throw new Error('tv');
+    const fs=await Vision.FilesetResolver.forVisionTasks(TV.base+'wasm');
+    const mk=d=>Vision.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:TV_MODEL[kind],delegate:d},runningMode:'VIDEO',numPoses:5,
+      minPoseDetectionConfidence:0.4,minPosePresenceConfidence:0.4,minTrackingConfidence:0.5,outputSegmentationMasks:false});
+    if(TV.pl){try{TV.pl.close();}catch(e){}TV.pl=null;}
+    let pl=null;
+    try{pl=await Promise.race([mk('GPU'),tmo(40000)]);TV.delegate='GPU';}
+    catch(e){pl=await Promise.race([mk('CPU'),tmo(60000)]);TV.delegate='CPU';}
+    TV.pl=pl;TV.kind=kind;return pl;
+  }catch(e){TV.failed=true;return null;}
+}
+async function ensurePose(){
+  const kind=quality==='1'?'full':quality==='2'?'heavy':(TV.autoKind||'heavy');
+  const pl=await tvEnsure(kind);
+  if(pl){ENGINE='tv';pose={reset(){TV.ts+=5000;},close(){}};return pose;}
+  ENGINE='legacy';pose=null;return ensurePoseLegacy();
+}
+function pick(cam,slot){
+  if(slot!=null)CMP.next=slot;
+  const inp=document.createElement('input');inp.type='file';inp.accept='video/*';if(cam)inp.setAttribute('capture','environment');
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];if(f)analyze(f);};pickFile(inp);
+}
+// 選んだファイルが届かない端末（iPhoneのSafariなど）対策：選ぶ間は入力欄をページに置いておく
+function pickFile(inp){inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
+  (window.__pk=window.__pk||[]).push(inp);const done=()=>setTimeout(()=>{try{inp.remove();}catch(e){}window.__pk=(window.__pk||[]).filter(x=>x!==inp);},120000);
+  inp.addEventListener('change',done);inp.addEventListener('cancel',done);inp.click();}
+
+function reset(){try{$('vid').pause();}catch(e){}$('view').hidden=true;$('start').hidden=false;window.scrollTo(0,0);}
+const once=(el,ev)=>new Promise(r=>{const h=()=>{el.removeEventListener(ev,h);r();};el.addEventListener(ev,h);});
+
+function recOK(){try{const fp=document.featurePolicy||document.permissionsPolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('camera'))return false;return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);}catch(e){return false;}}
+setTimeout(()=>{if(recOK()&&$('recHint'))$('recHint').hidden=false;},0);
+let RC=null;
+function scrAng(){return (screen.orientation&&screen.orientation.angle)||window.orientation||0;}
+function recGrav(){
+  if(!RC||!RC.acc)return null;const a=RC.acc.map(x=>x*RC.sign);const d=[-a[0],-a[1],-a[2]];
+  const th=scrAng()*Math.PI/180,c=Math.cos(th),s=Math.sin(th);return nrm([d[0]*c-d[1]*s,-(d[0]*s+d[1]*c),-d[2]]);}
+function recMotion(e){const a=e.accelerationIncludingGravity;if(!RC||!a||a.x==null)return;const v=[a.x,a.y,a.z];
+  if(!RC.acc)RC.acc=v.slice();else for(let i=0;i<3;i++)RC.acc[i]+=0.2*(v[i]-RC.acc[i]);RC.n++;
+  if(RC.n===10&&RC.acc[1]<-3&&Math.abs(RC.acc[1])>Math.abs(RC.acc[2]))RC.sign=-1;
+  if(RC.rec){const g=recGrav();if(g)RC.gs.push(g);}}
+async function shootNow(){
+  if(!recOK()){pick(true);return;}
+  RC={acc:null,n:0,sign:1,gs:[],rec:null,parts:[],t0:0};
+  try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function')await DeviceMotionEvent.requestPermission().catch(()=>'denied');}catch(e){}
+  window.addEventListener('devicemotion',recMotion,true);
+  let st=null;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60}}});}
+  catch(e){window.removeEventListener('devicemotion',recMotion,true);RC=null;pick(true);return;}
+  RC.st=st;
+  const o=document.createElement('div');o.id='recUI';o.style.cssText='position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column';
+  o.innerHTML=`<video id="recV" playsinline muted autoplay style="flex:1;min-height:0;width:100%;object-fit:contain;background:#000"></video>
+    <div id="recLv" style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);color:#fff;font-size:13px;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:14px;white-space:nowrap">傾きを読んでいます…</div>
+    <div style="position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;background:linear-gradient(transparent,rgba(0,0,0,.6))">
+      <button onclick="recCancel()" style="color:#fff;background:rgba(255,255,255,.18);border:none;border-radius:18px;height:36px;padding:0 14px;font-size:14px">やめる</button>
+      <button id="recBtn" onclick="recToggle()" style="width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:#ef4444"></button>
+      <span id="recT" style="color:#fff;font-size:14px;min-width:60px;text-align:right;font-variant-numeric:tabular-nums">横向き・全身</span>
+    </div>`;
+  document.body.appendChild(o);
+  const v=$('recV');v.srcObject=st;v.play().catch(()=>{});
+  const lv=()=>{if(!RC||!$('recLv'))return;const g=recGrav();
+    if(g){const roll=Math.atan2(g[0],g[1])*180/Math.PI,pit=Math.asin(Math.max(-1,Math.min(1,g[2])))*180/Math.PI;
+      $('recLv').textContent=`左右 ${roll>=0?'':'−'}${Math.abs(roll).toFixed(1)}°・上下 ${Math.abs(pit).toFixed(1)}°${RC.rec?'':'（傾いていても直せます）'}`;}
+    else $('recLv').textContent=RC.n?'傾きを読んでいます…':'傾きセンサーが使えません（背景の線などで直します）';
+    if(RC.rec)$('recT').textContent=((performance.now()-RC.t0)/1000).toFixed(1)+'秒';
+    RC.raf=requestAnimationFrame(lv);};lv();
+}
+function recStop(){if(!RC)return;cancelAnimationFrame(RC.raf);window.removeEventListener('devicemotion',recMotion,true);try{RC.st.getTracks().forEach(t=>t.stop());}catch(e){}const o=$('recUI');if(o)o.remove();}
+function recCancel(){if(RC&&RC.rec){try{RC.rec.onstop=null;RC.rec.stop();}catch(e){}}recStop();RC=null;}
+function recToggle(){
+  if(!RC)return;
+  if(!RC.rec){
+    const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];const type=types.find(t=>{try{return MediaRecorder.isTypeSupported(t);}catch(e){return false;}})||'';
+    const r=new MediaRecorder(RC.st,type?{mimeType:type,videoBitsPerSecond:8000000}:{});RC.rec=r;RC.type=type||'video/mp4';RC.gs=[];
+    r.ondataavailable=e=>{if(e.data&&e.data.size)RC.parts.push(e.data);};
+    r.onstop=()=>{const dur=(performance.now()-RC.t0)/1000;const blob=new Blob(RC.parts,{type:RC.type.split(';')[0]});
+      let sens=null;const gs=RC.gs;
+      if(gs.length>=10){const m=nrm([0,1,2].map(k=>pct(gs.map(g=>g[k]),0.5)));const dev=gs.map(g=>Math.acos(Math.min(1,dot(g,m)))*180/Math.PI);
+        sens={g:m,sd:Math.max(0.3,pct(dev,0.68)||0)};}
+      recStop();RC=null;SENS=sens;analyze(blob,{dur,sensor:true});};
+    r.start(500);RC.t0=performance.now();$('recBtn').style.borderRadius='14px';$('recBtn').style.transform='scale(.8)';
+  }else{try{RC.rec.stop();}catch(e){}}
+}
+async function analyze(file,opt){
+  opt=opt||{};lastFile=file;if(!opt.sensor)SENS=null;
+  $('start').hidden=true;$('view').hidden=true;$('busy').hidden=false;
+  $('busyT').textContent='準備しています…';$('busyP').style.width='0%';
+  const v=$('vid');
+  try{
+    if(url&&!CMP.on)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
+    v.src=url;v.muted=true;v.playsInline=true;
+    await Promise.race([once(v,'loadeddata'),new Promise((_,j)=>setTimeout(()=>j(new Error('video')),15000))]);
+    vidW=v.videoWidth;vidH=v.videoHeight;
+    let dur=v.duration;if((!isFinite(dur)||dur<=0)&&opt.dur)dur=opt.dur;if(!isFinite(dur)||dur<=0)throw new Error('video');
+    await ensurePose();
+    const fps=dur>20?10:dur>12?12:15;const N=Math.max(3,Math.floor(dur*fps));
+    frames=[];REF=null;CAM=null;PREP.reset();
+    $('busyT').textContent='骨格を読み取っています…';
+    let slowN=0,slowMs=0;RELA=null;
+    let MBI=null;try{MBI=await mbOpen(file);}catch(e){MBI=null;}
+    TRIM=null;
+    $('busyT').textContent='写っている人を探しています…';
+    const goOn=await choosePerson(dur,MBI);
+    if(!goOn){$('busy').hidden=true;reset();return;}
+    PREP.reset();pose.reset&&pose.reset();
+    $('busyT').textContent='骨格を読み取っています…';
+    const onFrame=async(t,src,refEl)=>{
+      const s0=performance.now();
+      const fr=await poseOn(src,t);frames.push(fr);
+      if(!REF&&fr.lm)captureRef(refEl);
+      if(quality==='a'&&slowN<6){slowN++;slowMs+=performance.now()-s0;
+        if(slowN===6&&slowMs/6>230){if(ENGINE==='tv'&&TV.kind==='heavy'){TV.autoKind='full';await ensurePose();}else if(ENGINE==='legacy'&&poseQ===2){autoCx=1;await ensurePose();}}}
+      $('busyP').style.width=Math.round(Math.min(1,t/dur)*80)+'%';
+      $('busyS').textContent=`${frames.length} コマ（${fx(t,1)} / ${fx(dur,1)} 秒）`;
+    };
+    pose.reset&&pose.reset();
+    let xv=null;
+    const dense=async(t0,t1,cb)=>{
+      if(MBI){for await(const w of MBI.sink.canvases(t0,t1)){await cb(w.timestamp,prepFrame(w.canvas));}return;}
+      await extractFrames(xv,t0,t1,1/60,cb);
+    };
+    try{
+      if(MBI){const ts=[];for(let t=0;t<=dur-0.001;t+=1/fps)ts.push(t);
+        for await(const w of MBI.sink.canvasesAtTimestamps(ts)){if(!w)continue;await onFrame(w.timestamp,prepFrame(w.canvas),w.canvas);}}
+      else{
+        xv=document.createElement('video');xv.muted=true;xv.playsInline=true;xv.setAttribute('playsinline','');xv.preload='auto';
+        xv.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
+        xv.src=url;document.body.appendChild(xv);
+        await Promise.race([once(xv,'loadeddata'),new Promise((_,j)=>setTimeout(()=>j(new Error('video')),15000))]);
+        await extractFrames(xv,0,dur-0.001,1/fps,(t,src)=>onFrame(t,src,xv));
+      }
+      let tH=roughHanare();
+      if(tH!=null){
+        $('busyT').textContent='離れの瞬間を探しています…';
+        const au=await audioRelease(file,MBI,tH);
+        if(au&&Math.abs(au.t-tH)<0.6){RELA=au.t;tH=au.t;}
+        $('busyT').textContent='離れの前後を細かく読んでいます…';
+        const t0=Math.max(0,tH-0.45),t1=Math.min(dur-0.001,tH+0.45);
+        pose.reset&&pose.reset();PREP.keepRoi=true;
+        const before=frames;frames=[];
+        await dense(t0,t1,async(t,src)=>{const fr=await poseOn(src,t);fr.dense=true;frames.push(fr);
+          $('busyP').style.width=Math.round(80+Math.min(1,(t-t0)/(t1-t0))*20)+'%';$('busyS').textContent=`離れの前後 ${frames.length} コマ`;});
+        const dn=frames;
+        frames=before.filter(f=>f.t<t0+0.05||f.t>t1-0.05).concat(dn.slice(3)).sort((a,b)=>a.t-b.t);
+      }
+    }finally{if(xv){try{xv.pause();xv.removeAttribute('src');xv.load();xv.remove();}catch(e){}}}
+    cleanFrames();
+    trimToShot();
+    $('busyP').style.width='100%';
+    if(frames.filter(f=>f.lm).length<Math.max(3,frames.length*0.3))throw new Error('noperson');
+    if(CMP.on){analyzeAll();cmpStore();return;}
+    $('busy').hidden=true;$('view').hidden=false;
+    v.currentTime=0;setupPlayer();analyzeAll();drawAt(0);
+  }catch(e){
+    $('busy').hidden=true;$('start').hidden=false;
+    alert(e.message==='load'?'解析の部品を読み込めませんでした。電波の良い所でもう一度お試しください。':
+          e.message==='noperson'?'人の骨格を読み取れませんでした。全身がはっきり写った動画でお試しください。':
+          e.message==='video'?'この動画を開けませんでした。':'解析できませんでした（'+e.message+'）');
+  }
+}
+
+
+// ===== 動画をコマ単位で正確に読む（WebCodecs / Mediabunny）。使えない端末は前の読み方 =====
+let _mbP=null;
+function loadMB2(){if(window.KyudoMB2)return Promise.resolve(window.KyudoMB2);if(_mbP)return _mbP;
+  _mbP=loadJs('mb2.min.js?v=1').catch(()=>loadJs('https://kyudoapp.github.io/Kyudo-app/mb2.min.js?v=1')).then(()=>{if(!window.KyudoMB2)throw new Error('mb2');return window.KyudoMB2;}).catch(e=>{_mbP=null;throw e;});return _mbP;}
+async function mbOpen(file){
+  if(typeof VideoDecoder==='undefined')return null;
+  const MB=await Promise.race([loadMB2(),tmo(15000)]);
+  const input=new MB.Input({source:new MB.BlobSource(file),formats:MB.ALL_FORMATS});
+  const vt=await input.getPrimaryVideoTrack();if(!vt)return null;
+  if(vt.canDecode&&!(await vt.canDecode()))return null;
+  const sink=new MB.CanvasSink(vt,{poolSize:2});
+  const w0=await sink.getCanvas(0.05);if(!w0)return null;
+  return {MB,input,vt,sink};
+}
+// 弦音で離れの瞬間を細かく決める：動きで見つけた離れの前後0.7秒で、高い音が急に大きくなった所
+function onsetIn(sig,sr,t0){
+  const fps=200,hop=sr/fps,N=Math.floor(sig.length/hop);if(N<60)return null;
+  const L=new Float32Array(N);let prev=0;
+  for(let i=0;i<N;i++){let e=0;const a=Math.floor(i*hop),b=Math.floor((i+1)*hop);for(let k=a;k<b;k++){const d=sig[k]-prev;prev=sig[k];e+=d*d;}L[i]=Math.log10(e+1e-10);}
+  let best=null;for(let i=48;i<N-2;i++){let m=0;for(let k=i-40;k<i-8;k++)m+=L[k];m/=32;const on=Math.max(L[i],L[i+1])-m;if(!best||on>best.on)best={i,on};}
+  if(!best||best.on<0.9)return null;return {t:t0+best.i/fps,on:best.on};}
+async function audioRelease(file,MBI,tG){
+  const t0=Math.max(0,tG-0.7),t1=tG+0.7;
+  try{
+    if(MBI){const at=await MBI.input.getPrimaryAudioTrack();if(!at)return null;const sink=new MBI.MB.AudioBufferSink(at);
+      const parts=[];let sr=48000,start=null;
+      for await(const w of sink.buffers(t0,t1)){const b=w.buffer;sr=b.sampleRate;if(start==null)start=w.timestamp;const d0=b.getChannelData(0),d1=b.numberOfChannels>1?b.getChannelData(1):null;
+        const x=new Float32Array(b.length);for(let i=0;i<b.length;i++)x[i]=d1?(d0[i]+d1[i])/2:d0[i];parts.push(x);}
+      if(!parts.length)return null;const n=parts.reduce((a,x)=>a+x.length,0),sig=new Float32Array(n);let o=0;parts.forEach(x=>{sig.set(x,o);o+=x.length;});
+      return onsetIn(sig,sr,start);}
+    if(file.size>250*1024*1024)return null;
+    const Ctx=window.OfflineAudioContext||window.webkitOfflineAudioContext;const ctx=new Ctx(1,48000,48000);
+    const ab=await file.arrayBuffer();const b=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej);});
+    const sr=b.sampleRate,a=Math.floor(t0*sr),z=Math.min(b.length,Math.floor(t1*sr));if(z-a<sr*0.3)return null;
+    return onsetIn(b.getChannelData(0).subarray(a,z),sr,a/sr);
+  }catch(e){return null;}
+}
+let RELA=null;
+const PREP={cv:null,ctx:null,roi:null,keepRoi:false,gain:null,lut:null,
+  reset(){this.roi=null;this.keepRoi=false;this.gain=null;this.lut=null;}};
+function prepFrame(v){
+  const W=vidW,H=vidH;let r=PREP.roi||{x:0,y:0,w:W,h:H};
+  const MAX=r===PREP.roi?640:960,sc=Math.min(MAX/Math.max(r.w,r.h),r===PREP.roi?3:1);
+  const cw=Math.max(32,Math.round(r.w*sc)),ch=Math.max(32,Math.round(r.h*sc));
+  if(!PREP.cv){PREP.cv=document.createElement('canvas');PREP.ctx=PREP.cv.getContext('2d',{willReadFrequently:true});}
+  const cv=PREP.cv,c=PREP.ctx;if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;}
+  c.drawImage(v,r.x,r.y,r.w,r.h,0,0,cw,ch);
+  if(PREP.gain==null){
+    const d=c.getImageData(0,0,cw,ch).data;let sum=0,n=0,lo=255,hi=0;const step=Math.max(4,Math.floor(d.length/4/4000))*4;
+    const hist=new Uint32Array(256);
+    for(let i=0;i<d.length;i+=step){const y=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000|0;hist[y]++;n++;sum+=y;}
+    let acc=0,p2=0,p98=255;for(let i=0;i<256;i++){acc+=hist[i];if(acc<n*0.02)p2=i;if(acc<n*0.98)p98=i;}
+    const mean=sum/Math.max(1,n);
+    if(mean<95||p98-p2<120){
+      const g=mean<95?Math.log(0.45)/Math.log(Math.max(0.05,mean/255)):1;const lo=p2,span=Math.max(40,p98-p2);
+      const lut=new Uint8ClampedArray(256);for(let i=0;i<256;i++){const x=Math.min(1,Math.max(0,(i-lo)/span));lut[i]=Math.round(255*Math.pow(x,Math.min(1,g)));}
+      PREP.lut=lut;
+    }
+    PREP.gain=1;
+  }
+  if(PREP.lut){const im=c.getImageData(0,0,cw,ch),d=im.data,L=PREP.lut;for(let i=0;i<d.length;i+=4){d[i]=L[d[i]];d[i+1]=L[d[i+1]];d[i+2]=L[d[i+2]];}c.putImageData(im,0,0);}
+  return {img:cv,map:(nx,ny)=>({x:r.x+nx*r.w,y:r.y+ny*r.h}),roi:r};
+}
+function updateRoi(lm){
+  if(PREP.keepRoi&&PREP.roi)return;
+  if(!lm){return;}
+  const pts=lm.filter(p=>p.v>0.4);if(pts.length<8)return;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);});
+  const h=y1-y0,w=x1-x0;
+  if(PREP.roi||h>vidH*0.55)return;
+  const side=Math.max(h*1.9,w*2.4,Math.min(vidW,vidH)*0.3);
+  const cx=(x0+x1)/2,cy=(y0+y1)/2-h*0.08;
+  const rw=Math.min(vidW,side*1.15),rh=Math.min(vidH,side);
+  PREP.roi={x:Math.max(0,Math.min(vidW-rw,cx-rw/2)),y:Math.max(0,Math.min(vidH-rh,cy-rh/2)),w:rw,h:rh};
+  try{pose.reset&&pose.reset();}catch(e){}
+}
+let _lastRes=null;
+
+// ===== 解析する人を決めて、ずっとその人を追う =====
+let TRK=null;
+function trkOf(P){const pts=P.filter((p,i)=>i<=32&&p.v>0.3);if(pts.length<6)return null;
+  const ys=pts.map(p=>p.y),xs=pts.map(p=>p.x);const h=Math.max(...ys)-Math.min(...ys);
+  const c=[11,12,23,24].map(i=>P[i]).filter(p=>p&&p.v>0.3);const cx=c.length?c.reduce((s,p)=>s+p.x,0)/c.length:(Math.min(...xs)+Math.max(...xs))/2;
+  const cy=c.length?c.reduce((s,p)=>s+p.y,0)/c.length:(Math.min(...ys)+Math.max(...ys))/2;
+  return {x:cx,y:cy,h:Math.max(10,h),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};}
+function trkPick(Ps){
+  let best=-1,bs=1e9;
+  Ps.forEach((P,i)=>{const o=trkOf(P);if(!o)return;const d=Math.hypot(o.x-TRK.x,o.y-TRK.y)/TRK.h,sz=Math.abs(Math.log(o.h/TRK.h));const sc=d+0.6*sz;if(sc<bs){bs=sc;best=i;}});
+  if(best<0||bs>0.7)return -1;
+  const o=trkOf(Ps[best]);TRK={x:TRK.x*0.4+o.x*0.6,y:TRK.y*0.4+o.y*0.6,h:TRK.h*0.7+o.h*0.3};
+  return best;}
+async function frameAt(t,MBI){
+  if(MBI){for await(const w of MBI.sink.canvasesAtTimestamps([t])){if(w)return {src:prepFrame(w.canvas),cv:w.canvas};}return null;}
+  const v=$('vid');v.currentTime=t;await Promise.race([once(v,'seeked'),new Promise(r=>setTimeout(r,1500))]);
+  const cv=document.createElement('canvas');cv.width=vidW;cv.height=vidH;cv.getContext('2d').drawImage(v,0,0,vidW,vidH);return {src:prepFrame(cv),cv};}
+// 写っている人が2人以上なら、どの人を解析するかタップしてもらう
+async function choosePerson(dur,MBI){
+  TRK=null;if(ENGINE!=='tv')return true;
+  for(const t of [Math.min(1,dur*0.1),dur*0.3,dur*0.55]){
+    let fr=null;try{fr=await frameAt(t,MBI);}catch(e){fr=null;}if(!fr)continue;
+    TV.ts+=34;let r=null;try{r=TV.pl.detectForVideo(fr.src.img,TV.ts);}catch(e){r=null;}
+    const Ps=((r&&r.landmarks)||[]).map(lm=>lm.map(p=>{const q=fr.src.map(p.x,p.y);return {x:q.x,y:q.y,v:p.visibility==null?0.9:p.visibility};})).filter(P=>trkOf(P));
+    if(!Ps.length)continue;
+    if(Ps.length===1){TRK=trkOf(Ps[0]);return true;}
+    const k=await tapPick(fr.cv,Ps.map(trkOf));if(k<0)return false;
+    TRK=trkOf(Ps[k]);return true;
+  }
+  return true;
+}
+function tapPick(cv,boxes){
+  return new Promise(res=>{
+    const o=document.createElement('div');o.id='tapPick';o.style.cssText='position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column';
+    o.innerHTML=`<div style="color:#fff;text-align:center;font-size:14px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px">解析する人をタップしてください</div>
+      <div style="flex:1;min-height:0;position:relative"><canvas id="tpCv" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+      <div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center"><button id="tpNo" style="color:#fff;background:rgba(255,255,255,.18);border:none;border-radius:18px;height:36px;padding:0 18px;font-size:14px">やめる</button></div>`;
+    document.body.appendChild(o);
+    const c=o.querySelector('#tpCv');const W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;
+    const s=Math.min(W/cv.width,H/cv.height),ox=(W-cv.width*s)/2,oy=(H-cv.height*s)/2;
+    const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.drawImage(cv,ox,oy,cv.width*s,cv.height*s);
+    const k=cv.width/vidW;
+    const R=boxes.map(b=>{const pad=0.08*b.h;return {x0:ox+(b.x0-pad)*k*s,y0:oy+(b.y0-pad)*k*s,x1:ox+(b.x1+pad)*k*s,y1:oy+(b.y1+pad)*k*s};});
+    g.lineWidth=3;R.forEach((b,i)=>{g.strokeStyle='#22c55e';g.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);g.fillStyle='#22c55e';g.fillRect(b.x0,b.y0-22,26,22);g.fillStyle='#fff';g.font='bold 15px sans-serif';g.fillText(String(i+1),b.x0+8,b.y0-6);});
+    const done=v=>{o.remove();res(v);};
+    o.querySelector('#tpNo').onclick=()=>done(-1);
+    c.addEventListener('click',e=>{const rc=c.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top;
+      let bi=-1,bd=1e9;R.forEach((b,i)=>{const inside=x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1;const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;const d=(inside?0:1e5)+Math.hypot(x-cx,y-cy);if(d<bd){bd=d;bi=i;}});
+      if(bi>=0)done(bi);});
+  });
+}
+// 打起しの少し前から残心の終わりまでだけを解析する（その外は骨格を使わない）
+function trimToShot(){
+  const ok=frames.filter(f=>f.lm);if(ok.length<8)return;
+  const vis=f=>f.lm&&f.lm[15].v>0.3&&f.lm[16].v>0.3&&f.lm[23].v>0.2&&f.lm[24].v>0.2;
+  const torso=pct(ok.map(f=>((f.lm[23].y+f.lm[24].y)-(f.lm[11].y+f.lm[12].y))/2),0.5);if(!(torso>0))return;
+  const rel=f=>vis(f)?(((f.lm[23].y+f.lm[24].y)-(f.lm[15].y+f.lm[16].y))/2)/torso:null;
+  const R=frames.map(rel);
+  let top=-1,best=-1e9;R.forEach((v,i)=>{if(v!=null&&v>best){best=v;top=i;}});if(top<0)return;
+  const pre=R.slice(0,top).filter(v=>v!=null),post=R.slice(top).filter(v=>v!=null);
+  const rest=pct(pre.length>=3?pre:R.filter(v=>v!=null),0.15);if(rest==null||best-rest<0.6)return;
+  const th=rest+0.3*(best-rest);
+  let s=top;while(s>0&&(R[s-1]==null||R[s-1]>=th))s--;
+  let tH=null,vmax=0;for(let i=top+1;i<frames.length;i++){const a=frames[i-1],b=frames[i];if(!a.lm||!b.lm)continue;
+    const v=Math.hypot(b.lm[16].x-a.lm[16].x,b.lm[16].y-a.lm[16].y)/Math.max(1e-3,b.t-a.t);if(v>vmax){vmax=v;tH=i;}}
+  let e=frames.length-1;
+  if(tH!=null){let i=tH+1;while(i<frames.length&&(R[i]==null||R[i]>=th))i++;if(i<frames.length)e=i;}
+  const tS=frames[s].t-0.4,tE=frames[e].t+0.3;
+  if(tE-tS<1.5)return;
+  frames.forEach(f=>{if(f.t<tS||f.t>tE){f.lm=null;f.wl=null;f.out=true;}});
+  TRIM={tS,tE};
+}
+let TRIM=null;
+async function poseOn(src,t){
+  let lm=null,wl=null;
+  if(ENGINE==='tv'){TV.ts+=34;let r=null;try{r=TV.pl.detectForVideo(src.img,TV.ts);}catch(e){r=null;}
+    const L=(r&&r.landmarks)||[];let k=L.length?0:-1;
+    if(TRK&&L.length){k=trkPick(L.map(lm=>lm.map(p=>{const q=src.map(p.x,p.y);return {x:q.x,y:q.y,v:p.visibility==null?0.9:p.visibility};})));}
+    lm=k>=0&&L[k]?L[k].map(p=>({x:p.x,y:p.y,visibility:p.visibility==null?0.9:p.visibility})):null;
+    wl=k>=0&&r.worldLandmarks&&r.worldLandmarks[k]?r.worldLandmarks[k]:null;}
+  else{_lastRes=null;pose.onResults(r=>{_lastRes=r;});
+    await pose.send({image:src.img});
+    const r=_lastRes;lm=r&&r.poseLandmarks;wl=r&&r.poseWorldLandmarks;}
+  let out=lm?lm.map(p=>{const q=src.map(p.x,p.y);return {x:q.x,y:q.y,v:p.visibility};}):null;
+  if(out&&!PREP.roi)updateRoi(out);
+  if(!out&&PREP.roi&&!PREP.keepRoi){PREP.lost=(PREP.lost||0)+1;if(PREP.lost>4){PREP.roi=null;PREP.lost=0;}}else PREP.lost=0;
+  return {t,lm:out,wl:wl?wl.map(p=>({x:p.x,y:p.y,z:p.z})):null};
+}
+async function extractFrames(v,t0,t1,step,onFrame){
+  const seekMode=async()=>{
+    for(let t=t0;t<=t1+1e-6;t+=step){
+      v.currentTime=Math.min(t1,t);await Promise.race([once(v,'seeked'),new Promise(r=>setTimeout(r,1500))]);
+      if(v.requestVideoFrameCallback)await new Promise(r=>{let d=false;v.requestVideoFrameCallback(()=>{d=true;r();});setTimeout(()=>{if(!d)r();},120);});
+      await onFrame(v.currentTime,prepFrame(v));
+    }
+  };
+  if(!v.requestVideoFrameCallback)return seekMode();
+  v.pause();v.currentTime=t0;await Promise.race([once(v,'seeked'),new Promise(r=>setTimeout(r,1500))]);
+  let lastT=-1e9,done=false,stall=null;
+  v.playbackRate=Math.max(0.25,Math.min(2,step*50));
+  const ok=await new Promise(res=>{
+    const finish=x=>{if(done)return;done=true;clearInterval(stall);try{v.pause();}catch(e){}res(x);};
+    let lastSeen=performance.now(),busy=false;
+    const cb=(now,meta)=>{
+      if(done)return;lastSeen=performance.now();
+      const t=meta&&meta.mediaTime!=null?meta.mediaTime:v.currentTime;
+      if(t>t1+1e-3||v.ended){finish(true);return;}
+      if(!busy&&t>=t0-1e-3&&t-lastT>=step*0.9){
+        busy=true;lastT=t;const src=prepFrame(v);
+        v.pause();
+        Promise.resolve(onFrame(t,src)).then(()=>{
+          busy=false;if(done)return;lastSeen=performance.now();
+          v.requestVideoFrameCallback(cb);v.play().catch(()=>finish(false));
+        }).catch(()=>finish(false));
+        return;
+      }
+      v.requestVideoFrameCallback(cb);
+    };
+    v.requestVideoFrameCallback(cb);
+    v.play().then(()=>{},()=>finish(false));
+    stall=setInterval(()=>{if(!busy&&performance.now()-lastSeen>4000)finish(v.currentTime>=t1-0.05);},500);
+  });
+  if(!ok){const got=lastT;t0=Math.max(t0,got+step);if(t0<=t1)return seekMode();}
+}
+const LR=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
+const LR_GROUPS=[[[13,14],[15,16],[17,18],[19,20],[21,22]],[[25,26],[27,28],[29,30],[31,32]],[[11,12],[23,24]]];
+function cleanFrames(){
+  const F=frames.filter(f=>f.lm);if(F.length<3)return;
+  const bh=pct(F.map(f=>Math.abs(f.lm[27].y+f.lm[28].y-f.lm[11].y-f.lm[12].y)/2),50)||vidH*0.5;
+  F.forEach(f=>{f.raw=f.lm.map(p=>({...p}));});
+  // 1) 左右の取り違え
+  let prev=null;
+  F.forEach(f=>{
+    if(prev){
+      LR_GROUPS.forEach(g=>{
+        let same=0,swap=0,sep=0,n=0;
+        g.forEach(([a,b])=>{const A=f.lm[a],B=f.lm[b],pA=prev.lm[a],pB=prev.lm[b];if(Math.min(A.v,B.v,pA.v,pB.v)<0.2)return;
+          same+=Math.hypot(A.x-pA.x,A.y-pA.y)+Math.hypot(B.x-pB.x,B.y-pB.y);swap+=Math.hypot(A.x-pB.x,A.y-pB.y)+Math.hypot(B.x-pA.x,B.y-pA.y);
+          sep+=Math.hypot(pA.x-pB.x,pA.y-pB.y);n++;});
+        if(n&&swap<same*0.55&&sep/n>bh*0.08){
+          g.forEach(([a,b])=>{const t=f.lm[a];f.lm[a]=f.lm[b];f.lm[b]=t;if(f.wl){const u=f.wl[a];f.wl[a]=f.wl[b];f.wl[b]=u;}});f.swapped=(f.swapped||0)+1;
+        }
+      });
+    }
+    prev=f;
+  });
+  // 2) 飛び値
+  for(let k=0;k<33;k++){
+    const idx=F.map((f,i)=>i);
+    F.forEach((f,i)=>{
+      const nb=[i-2,i-1,i+1,i+2].filter(j=>j>=0&&j<F.length&&F[j].lm[k].v>0.3&&Math.abs(F[j].t-f.t)<0.25).map(j=>F[j].lm[k]);
+      if(nb.length<3)return;const p=f.lm[k];
+      const mx=nb.map(q=>q.x).sort((a,b)=>a-b)[nb.length>>1],my=nb.map(q=>q.y).sort((a,b)=>a-b)[nb.length>>1];
+      const lim=bh*(f.dense||[15,16,17,18,19,20,21,22].includes(k)?0.35:0.18);
+      if(Math.hypot(p.x-mx,p.y-my)>lim)f.lm[k]={x:p.x,y:p.y,v:Math.min(p.v,0.05),out:true};
+    });
+  }
+  // 3) なめらか化（前後から当てはめる、遅れのないカルマン平滑）
+  const fast=new Set([13,14,15,16,17,18,19,20,21,22]);
+  for(let k=0;k<33;k++){
+    ['x','y'].forEach(ax=>{
+      const n=F.length,xs=new Float64Array(n),vs=new Float64Array(n),P=[],Xp=[],Pp=[];
+      let x=null,vel=0,p00=0,p01=0,p11=0;
+      const Xf=new Array(n),Pf=new Array(n),Xpr=new Array(n),Ppr=new Array(n);
+      for(let i=0;i<n;i++){
+        const f=F[i],m=f.lm[k],dt=i?Math.max(1e-3,F[i].t-F[i-1].t):0;
+        const qa=(fast.has(k)?40:12)*bh*(f.dense?3:1);
+        if(x==null){if(m.v>0.15){x=m[ax];vel=0;p00=(bh*0.02)**2;p01=0;p11=(bh*2)**2;}Xpr[i]=null;Xf[i]=x==null?null:[x,vel];Pf[i]=[p00,p01,p11];Ppr[i]=Pf[i];continue;}
+        x=x+vel*dt;const q=qa*qa,dt2=dt*dt;
+        p00=p00+dt*(2*p01+dt*p11)+q*dt2*dt2/4;p01=p01+dt*p11+q*dt2*dt/2;p11=p11+q*dt2;
+        Xpr[i]=[x,vel];Ppr[i]=[p00,p01,p11];
+        if(m.v>0.15&&!m.out){
+          const r=(bh*0.012/Math.max(0.15,m.v))**2,S=p00+r,k0=p00/S,k1=p01/S,y=m[ax]-x;
+          x+=k0*y;vel+=k1*y;const n00=(1-k0)*p00,n01=(1-k0)*p01,n11=p11-k1*p01;p00=n00;p01=n01;p11=n11;
+        }
+        Xf[i]=[x,vel];Pf[i]=[p00,p01,p11];
+      }
+      // 後ろ向き（RTS）
+      let sx=null;
+      for(let i=n-1;i>=0;i--){
+        if(!Xf[i]){continue;}
+        if(sx==null||!Xpr[i+1]){sx=Xf[i].slice();}
+        else{
+          const dt=Math.max(1e-3,F[i+1].t-F[i].t),[a,b,c]=Pf[i],[pa,pb,pc]=Ppr[i+1];
+          // F=[[1,dt],[0,1]]; C = P F^T Ppred^-1
+          const det=pa*pc-pb*pb||1e-12,ia=pc/det,ib=-pb/det,ic=pa/det;
+          const PF00=a+b*dt,PF01=b,PF10=b+c*dt,PF11=c;
+          const C00=PF00*ia+PF01*ib,C01=PF00*ib+PF01*ic,C10=PF10*ia+PF11*ib,C11=PF10*ib+PF11*ic;
+          const d0=sx[0]-Xpr[i+1][0],d1=sx[1]-Xpr[i+1][1];
+          sx=[Xf[i][0]+C00*d0+C01*d1,Xf[i][1]+C10*d0+C11*d1];
+        }
+        F[i].lm[k][ax]=sx[0];
+      }
+    });
+  }
+}
+const CMP={on:false,slots:[null,null],next:0,playing:false,raf:0,rate:0.5};
+let lastFile=null;
+function idealDb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('kyudo-pose',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
+async function idealPut(o){
+  try{const db=await idealDb();await new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(o,'ideal');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});return true;}
+  catch(e){return false;}
+}
+async function idealGet(){
+  try{const db=await idealDb();return await new Promise(res=>{const r=db.transaction('kv').objectStore('kv').get('ideal');r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null);});}
+  catch(e){return null;}
+}
+function idealPack(sl,file){
+  const a=sl.A||{};
+  return {v:1,at:Date.now(),blob:file,frames:sl.frames.map(f=>({t:f.t,lm:f.lm,dense:f.dense})),
+    A:JSON.parse(JSON.stringify({rel:a.rel,sway:a.sway,restarts:a.restarts,share:a.share,tipD:a.tipD,tipB:a.tipB,kai:a.kai,ext:a.ext,relT:a.relT,relSrc:a.relSrc})),
+    vidW:sl.vidW,vidH:sl.vidH,ev:sl.ev,dur:sl.dur,view:sl.view};
+}
+async function idealLoad(){
+  const o=await idealGet();if(!o||!o.blob||CMP.slots[0]||!$('busy').hidden)return;
+  CMP.slots[0]={url:URL.createObjectURL(o.blob),frames:o.frames,A:o.A,vidW:o.vidW,vidH:o.vidH,ev:o.ev,dur:o.dur,view:o.view,saved:o.at};
+  if(CMP.next===0)CMP.next=1;cmpSlotsUI();
+}
+function cmpMode(on){
+  CMP.on=!!on;document.querySelector('.top h1').textContent=on?'射の比較':'骨格解析';
+  $('cmpPick').hidden=!on;$('singleBtns').hidden=!!on;cmpSlotsUI();
+  if(on)idealLoad();
+}
+function cmpSlotsUI(){
+  [0,1].forEach(i=>{const el=$('cmpS'+i);if(!el)return;const s=CMP.slots[i];el.classList.toggle('done',!!s);
+    const ttl=i?'<b style="color:#c2410c">右：比べる射</b>':'<b style="color:#15803d">左：理想の射</b>';
+    el.innerHTML=`${ttl}<div class="sub" style="margin:4px 0 8px">${s?'✓ 読み取り済み（'+s.dur.toFixed(1)+'秒）'+(!i&&s.saved?'<br>この端末に保存してあるので、次からも使えます':''):i?'自分の射など':'先輩・師範・自分のいい時の射など'}</div>
+      <button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px" onclick="pick(false,${i})">${s?'選び直す':'動画を選ぶ'}</button>
+      ${i&&recOK()?`<button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px;margin-top:5px" onclick="CMP.next=1;shootNow()">今撮る</button>`:''}`;});
+  const go=$('cmpGo');if(go)go.disabled=!(CMP.slots[0]&&CMP.slots[1]);
+}
+function kaiStartIdx(a){
+  if(a.hanare==null)return null;const v=a.series;let i=a.hanare-1;
+  const th=0.12;while(i>(a.top||0)&&((v.vbWr[i]||0)+(v.vdWr[i]||0))<th)i--;
+  let j=a.hanare-1;while(j>(a.top||0)&&((v.vbWr[j]||0)+(v.vdWr[j]||0))>=th)j--;
+  while(j>(a.top||0)&&((v.vbWr[j]||0)+(v.vdWr[j]||0))<th)j--;
+  return Math.min(a.hanare-1,j+1);
+}
+function cmpStore(){
+  const a=A,fr=frames.filter(f=>f.lm),t0=fr.length?fr[0].t:0,t1=fr.length?fr[fr.length-1].t:0;
+  const ks=kaiStartIdx(a);
+  const ev={start:t0,top:a.top!=null?frames[a.top].t:null,kai:ks!=null?frames[ks].t:null,hanare:a.relT!=null?a.relT:(a.hanare!=null?frames[a.hanare].t:null),end:t1};
+  const si=CMP.next,sl=CMP.slots[si]={url,frames:frames.slice(),A:a,vidW,vidH,ev,dur:$('vid').duration||t1,view:viewMode};
+  url=null;
+  if(si===0&&lastFile)idealPut(idealPack(sl,lastFile)).then(ok=>{if(ok&&CMP.slots[0]===sl){sl.saved=Date.now();cmpSlotsUI();}});
+  $('busy').hidden=true;$('start').hidden=false;cmpSlotsUI();
+  if(CMP.next===0&&!CMP.slots[1])CMP.next=1;
+  if(CMP.slots[0]&&CMP.slots[1])cmpShow();
+}
+// ===== 2本の射の時間合わせ：打起し・会・離れをそろえたうえで、その間を形の近さ（DTW）で細かく合わせる =====
+function poseFeat(lm){if(!lm)return null;const ok=k=>lm[k]&&lm[k].v>0.3;if(!ok(11)||!ok(12)||!ok(23)||!ok(24))return null;
+  const h={x:(lm[23].x+lm[24].x)/2,y:(lm[23].y+lm[24].y)/2},sc={x:(lm[11].x+lm[12].x)/2,y:(lm[11].y+lm[12].y)/2},L=Math.hypot(sc.x-h.x,sc.y-h.y)||1;
+  const v=[];[0,11,12,13,14,15,16].forEach(k=>{const p=lm[k];v.push((p.x-h.x)/L,(p.y-h.y)/L);});return v;}
+function featSeries(sl,t0,t1,dt){const out=[];let last=null,j=0;const F=sl.frames;
+  for(let t=t0;t<=t1+1e-6;t+=dt){while(j+1<F.length&&Math.abs(F[j+1].t-t)<=Math.abs(F[j].t-t))j++;const f=poseFeat(F[j]&&F[j].lm);if(f)last=f;out.push({t,f:last});}
+  const firstOk=out.find(o=>o.f);out.forEach(o=>{if(!o.f&&firstOk)o.f=firstOk.f;});return out;}
+function fdist(a,b){if(!a||!b)return 1;let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-b[i])**2;return Math.sqrt(s/(a.length/2));}
+function dtw(X,Y){const n=X.length,m=Y.length;if(!n||!m)return null;const W=Math.max(3,Math.round(Math.max(n,m)*0.35));
+  const D=new Float64Array((n+1)*(m+1)).fill(Infinity);D[0]=0;const idx=(i,j)=>i*(m+1)+j;
+  for(let i=1;i<=n;i++){const jc=Math.round(i*m/n);for(let j=Math.max(1,jc-W);j<=Math.min(m,jc+W);j++){const c=fdist(X[i-1].f,Y[j-1].f);D[idx(i,j)]=c+Math.min(D[idx(i-1,j)],D[idx(i,j-1)],D[idx(i-1,j-1)]);}}
+  if(!isFinite(D[idx(n,m)]))return null;const path=[];let i=n,j=m;
+  while(i>0&&j>0){path.push([i-1,j-1]);const a=D[idx(i-1,j-1)],b=D[idx(i-1,j)],c=D[idx(i,j-1)];if(a<=b&&a<=c){i--;j--;}else if(b<c)i--;else j--;}
+  return path.reverse();}
+function cmpAlign(){
+  const SA=CMP.slots[0],SB=CMP.slots[1],a=SA.ev,b=SB.ev,dt=0.05;
+  const ks=['start','top','kai','hanare','end'].filter(k=>a[k]!=null&&b[k]!=null);
+  const ev=[];ks.forEach(k=>{if(!ev.length||(a[k]>ev[ev.length-1][0]+0.05&&b[k]>ev[ev.length-1][1]+0.05))ev.push([a[k],b[k],k]);});
+  if(ev.length<2)return null;
+  const K=[[ev[0][0],ev[0][1]]],seg=[],worst={d:-1};
+  const PH={top:'打起し',kai:'引分け',hanare:'会',end:'離れ・残心'};
+  for(let s2=1;s2<ev.length;s2++){const [a0,b0]=ev[s2-1],[a1,b1,k]=ev[s2];
+    const X=featSeries(SA,a0,a1,dt),Y=featSeries(SB,b0,b1,dt),P=dtw(X,Y);
+    if(P){let sum=0,n=0;const byI={};P.forEach(([i,j])=>{const d=fdist(X[i].f,Y[j].f);sum+=d;n++;(byI[i]=byI[i]||[]).push(j);
+        const ta=X[i].t;if(ta>a.start+0.2&&ta<a.end-0.2&&d>worst.d)Object.assign(worst,{d,ta,tb:Y[j].t,ph:ev.length===2?'全体':(PH[k]||'')});});
+      const step=Math.max(1,Math.round(0.25/dt));
+      for(let i=step;i<X.length-1;i+=step){const js=byI[i];if(!js)continue;const tb=Y[js[js.length>>1]].t,ta=X[i].t,L=K[K.length-1];if(ta>L[0]+0.04&&tb>L[1]+0.02&&tb<b1-0.02)K.push([ta,tb]);}
+      seg.push({ph:ev.length===2?'全体':(PH[k]||''),d:sum/Math.max(1,n),score:Math.round(100*Math.exp(-(sum/Math.max(1,n))/0.3))});}
+    const L=K[K.length-1];if(a1>L[0]+0.02&&b1>L[1]+0.02)K.push([a1,b1]);}
+  return {K,seg,worst:worst.d>=0?worst:null};
+}
+function cmpKnots(){
+  const a=CMP.slots[0].ev,b=CMP.slots[1].ev,K=[];
+  ['top','kai','hanare'].forEach(k=>{if(a[k]!=null&&b[k]!=null)K.push([a[k],b[k]]);});
+  K.sort((x,y)=>x[0]-y[0]);const ok=[];K.forEach(k=>{if(!ok.length||(k[0]>ok[ok.length-1][0]+0.05&&k[1]>ok[ok.length-1][1]+0.05))ok.push(k);});
+  if(!ok.length)ok.push([a.start,b.start]);
+  return ok;
+}
+function cmpWarp(t){const K=CMP.K;if(t<=K[0][0])return K[0][1]+(t-K[0][0]);
+  for(let i=1;i<K.length;i++){if(t<=K[i][0]){const r=(t-K[i-1][0])/(K[i][0]-K[i-1][0]);return K[i-1][1]+r*(K[i][1]-K[i-1][1]);}}
+  const L=K[K.length-1];return L[1]+(t-L[0]);}
+function cmpSlope(t){const K=CMP.K;for(let i=1;i<K.length;i++){if(t>=K[i-1][0]&&t<K[i][0])return (K[i][1]-K[i-1][1])/(K[i][0]-K[i-1][0]);}return 1;}
+function cmpShow(){
+  const A0=CMP.slots[0],B0=CMP.slots[1];if(!A0||!B0)return;
+  let AL=null;try{AL=cmpAlign();}catch(e){AL=null;}CMP.AL=AL;CMP.K=AL&&AL.K.length>=2?AL.K:cmpKnots();
+  $('start').hidden=true;$('view').hidden=true;$('cmp').hidden=false;window.scrollTo(0,0);
+  const va=$('cvA'),vb=$('cvB');va.src=A0.url;vb.src=B0.url;
+  [va,vb].forEach(v=>{v.muted=true;v.playsInline=true;v.load();});
+  const ar=Math.max(A0.vidH/A0.vidW,B0.vidH/B0.vidW);document.querySelectorAll('.cbox').forEach(b=>b.style.aspectRatio=`${1}/${Math.min(2,Math.max(0.6,ar))}`);
+  segInit('cmpRate',()=>String(CMP.rate),v=>{CMP.rate=+v;});
+  va.onseeked=vb.onseeked=()=>{if(!CMP.playing)cmpDraw();};
+  va.onloadeddata=()=>{cmpSeek(0);};
+  va.onended=()=>{cmpPause();};
+  window.onresize=()=>cmpDraw();
+  $('cmpDiff').innerHTML=cmpDiffHTML();
+}
+function cmpSeek(x){cmpPause();const va=$('cvA'),vb=$('cvB');const A0=CMP.slots[0],t0=A0.ev.start,t1=A0.ev.end;
+  const t=t0+(t1-t0)*x;va.currentTime=Math.max(0,t);vb.currentTime=Math.max(0,Math.min((vb.duration||1e9)-0.02,cmpWarp(t)));}
+function cmpJumpT(t){const A0=CMP.slots[0];const x=(t-A0.ev.start)/Math.max(0.01,A0.ev.end-A0.ev.start);cmpSeek(Math.max(0,Math.min(1,x)));$('cmpSeek').value=Math.round(x*1000);window.scrollTo({top:0,behavior:'smooth'});}
+function cmpToggle(){CMP.playing?cmpPause():cmpPlay();}
+function cmpPlay(){const va=$('cvA'),vb=$('cvB');if(va.ended||va.currentTime>=CMP.slots[0].ev.end-0.02)cmpSeek(0);
+  CMP.playing=true;$('cmpPlay').textContent='❚❚';va.playbackRate=CMP.rate;vb.playbackRate=CMP.rate*cmpSlope(va.currentTime);
+  va.play().catch(()=>{});vb.play().catch(()=>{});cancelAnimationFrame(CMP.raf);CMP.raf=requestAnimationFrame(cmpTick);}
+function cmpPause(){CMP.playing=false;$('cmpPlay').textContent='▶';try{$('cvA').pause();$('cvB').pause();}catch(e){}cancelAnimationFrame(CMP.raf);cmpDraw();}
+function cmpTick(){if(!CMP.playing)return;const va=$('cvA'),vb=$('cvB');const t=va.currentTime,want=cmpWarp(t);
+  const sl=Math.max(0.1,Math.min(6,cmpSlope(t)));const r=Math.max(0.0625,Math.min(8,CMP.rate*sl));if(Math.abs(vb.playbackRate-r)>0.01)vb.playbackRate=r;
+  if(want<0||want>(vb.duration||1e9)){if(!vb.paused)vb.pause();}else{if(vb.paused&&!va.paused)vb.play().catch(()=>{});if(Math.abs(vb.currentTime-want)>0.1)vb.currentTime=want;}
+  if(t>=CMP.slots[0].ev.end){cmpPause();return;}
+  $('cmpSeek').value=Math.round((t-CMP.slots[0].ev.start)/Math.max(0.01,CMP.slots[0].ev.end-CMP.slots[0].ev.start)*1000);
+  cmpDraw();CMP.raf=requestAnimationFrame(cmpTick);}
+function cmpFrameAt(sl,t){let best=null,bd=1e9;for(const f of sl.frames){const d=Math.abs(f.t-t);if(d<bd){bd=d;best=f;}}return bd<0.25?best:null;}
+function cmpCanvas(v,c,sl){const rw=c.clientWidth,rh=c.clientHeight,dpr=devicePixelRatio||1;c.width=rw*dpr;c.height=rh*dpr;
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,rw,rh);const s=Math.min(rw/sl.vidW,rh/sl.vidH);
+  return {g,s,ox:(rw-sl.vidW*s)/2,oy:(rh-sl.vidH*s)/2};}
+function cmpSkel(g,lm,P,col,w){g.lineCap='round';g.strokeStyle=col;g.lineWidth=w;
+  BONES.forEach(([a,b])=>{if(lm[a].v<0.3||lm[b].v<0.3)return;const p=P(lm[a]),q=P(lm[b]);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();});}
+function cmpBodyRef(lm){
+  const ok=k=>lm[k].v>0.3;if(!ok(11)||!ok(12)||!ok(23)||!ok(24))return null;
+  const h={x:(lm[23].x+lm[24].x)/2,y:(lm[23].y+lm[24].y)/2},sh={x:(lm[11].x+lm[12].x)/2,y:(lm[11].y+lm[12].y)/2};
+  return {h,L:Math.hypot(sh.x-h.x,sh.y-h.y)};}
+function cmpPhase(sl,t){const e=sl.ev;if(e.top!=null&&t<e.top)return '打起し';if(e.kai!=null&&t<e.kai)return '引分け';if(e.hanare!=null&&t<e.hanare)return '会';if(e.hanare!=null)return '離れ・残心';return '';}
+function cmpDraw(){
+  const A0=CMP.slots[0],B0=CMP.slots[1];if(!A0||!B0)return;
+  const va=$('cvA'),vb=$('cvB'),ta=va.currentTime,tb=vb.currentTime;
+  const fa=cmpFrameAt(A0,ta),fb=cmpFrameAt(B0,tb);
+  const X=cmpCanvas(va,$('coA'),A0),Y=cmpCanvas(vb,$('coB'),B0);
+  if(fa&&fa.lm)cmpSkel(X.g,fa.lm,p=>[X.ox+p.x*X.s,X.oy+p.y*X.s],'rgba(74,222,128,.95)',3);
+  if(fb&&fb.lm)cmpSkel(Y.g,fb.lm,p=>[Y.ox+p.x*Y.s,Y.oy+p.y*Y.s],'rgba(251,146,60,.95)',3);
+  if($('cmpGhost').checked&&fa&&fa.lm&&fb&&fb.lm){const ra=cmpBodyRef(fa.lm),rb=cmpBodyRef(fb.lm);
+    if(ra&&rb){const k=ra.L/rb.L;cmpSkel(X.g,fb.lm,p=>[X.ox+(ra.h.x+(p.x-rb.h.x)*k)*X.s,X.oy+(ra.h.y+(p.y-rb.h.y)*k)*X.s],'rgba(251,146,60,.85)',2.5);}}
+  const ph=cmpPhase(A0,ta);$('cmpPhase').textContent=ph?`いま：${ph}`:'';
+}
+function cmpRedo(i){cmpPause();if(i)CMP.slots[i]=null;CMP.next=i;$('cmp').hidden=true;$('start').hidden=false;cmpSlotsUI();window.scrollTo(0,0);}
+function cmpMetrics(sl){
+  const a=sl.A,e=sl.ev,m={};
+  m.hiki=e.top!=null&&e.kai!=null?e.kai-e.top:null;m.kai=e.kai!=null&&e.hanare!=null?e.hanare-e.kai:null;
+  m.uchi=e.top!=null?e.top-e.start:null;
+  if(a.rel){m.relSpeed=a.rel.speed;m.relDown=a.rel.down;if(a.rel.bow)m.relBow=a.rel.bow.speed;}
+  m.swayHip=a.sway.hip;m.swaySh=a.sway.shoulder;m.swayHead=a.sway.head;m.restarts=a.restarts;
+  if(a.share)m.share=a.share.bow*100;
+  if(a.tipD)m.tipD=a.tipD.ratio;if(a.tipB)m.tipB=a.tipB.ratio;
+  m.kai_v=a.kai&&a.kai.v?a.kai.v:null;m.kai_sd=a.kai&&a.kai.sd?a.kai.sd:null;
+  const x=a.ext||{};m.nobi=x.nobi;m.yurumi=x.yurumi;m.uchiH=x.uchiH;m.zanHold=x.zanEnd?null:x.zanHold;m.ashi=x.ashi;
+  return m;
+}
+function cmpDiffHTML(){
+  const ma=cmpMetrics(CMP.slots[0]),mb=cmpMetrics(CMP.slots[1]),rows=[],bigs=[];
+  const add=(lb,a,b,unit,th,dig,sdA,sdB,say)=>{if(a==null||b==null||!isFinite(a)||!isFinite(b))return;
+    const d=b-a,err=Math.hypot(sdA||0,sdB||0),big=Math.abs(d)>=th&&Math.abs(d)>1.5*err;
+    rows.push(`<tr class="${big?'big':''}"><td>${lb}</td><td>${a.toFixed(dig)}${unit}</td><td>${b.toFixed(dig)}${unit}</td><td>${(+d.toFixed(dig))===0?'0':(d>0?'+':'')+d.toFixed(dig)}${err?` <span class="pm">±${err.toFixed(dig)}</span>`:''}</td></tr>`);
+    if(big&&say)bigs.push({sc:Math.abs(d)/th,txt:say(d,Math.abs(d).toFixed(dig))});};
+  const T=(lb,k,say)=>add(lb,ma[k],mb[k],'秒',k==='kai'?0.5:0.4,1,0.05,0.05,say);
+  T('打起しまで','uchi',(d,x)=>`打起しまでが理想より${x}秒${d>0?'長い':'短い'}`);
+  T('引分けの時間','hiki',(d,x)=>`引分けが理想より${x}秒${d>0?'ゆっくり':'速い'}`);
+  T('会の長さ','kai',(d,x)=>`会が理想より${x}秒${d>0?'長い':'短い'}`);
+  add('離れの速さ（馬手）',ma.relSpeed,mb.relSpeed,'m/秒',Math.max(0.6,(ma.relSpeed||0)*0.2),1,0,0,(d,x)=>`離れの馬手の速さが理想より${x}m/秒${d>0?'速い':'遅い（緩んでいる可能性）'}`);
+  add('離れの向き（下向き）',ma.relDown,mb.relDown,'°',10,0,0,0,(d,x)=>`離れで馬手が理想より${x}°${d>0?'下へ':'上へ'}抜けている`);
+  add('離れの弓手の動き',ma.relBow,mb.relBow,'m/秒',0.4,1,0,0,(d,x)=>`離れの弓手の動きが理想より${x}m/秒${d>0?'大きい（弓手がぶれている可能性）':'小さい'}`);
+  add('伸び合い',ma.nobi,mb.nobi,'cm',1,1,0,0,(d,x)=>`会の伸び合いが理想より${x}cm${d>0?'大きい':'小さい（会で止まっている・縮んでいる）'}`);
+  add('離れの直前の緩み',ma.yurumi,mb.yurumi,'cm',0.8,1,0,0,(d,x)=>d>0?`離れの直前に馬手が理想より${x}cm多く戻っている（緩み）`:'');
+  add('打起しの高さ',ma.uchiH,mb.uchiH,'cm',5,0,0,0,(d,x)=>`打起しが理想より${x}cm${d>0?'高い':'低い'}`);
+  add('残心の長さ',ma.zanHold,mb.zanHold,'秒',0.7,1,0,0,(d,x)=>`残心が理想より${x}秒${d>0?'長い':'短い'}`);
+  add('足踏みの幅',ma.ashi,mb.ashi,'cm',6,0,0,0,(d,x)=>`足踏みが理想より${x}cm${d>0?'広い':'狭い'}`);
+  add('腰の左右のブレ',ma.swayHip,mb.swayHip,'cm',2,1,0,0,(d,x)=>`腰の左右のブレが理想より${x}cm${d>0?'大きい':'小さい'}`);
+  add('肩の左右のブレ',ma.swaySh,mb.swaySh,'cm',2,1,0,0,(d,x)=>`肩の左右のブレが理想より${x}cm${d>0?'大きい':'小さい'}`);
+  add('頭の左右のブレ',ma.swayHead,mb.swayHead,'cm',2,1,0,0,(d,x)=>`頭の左右のブレが理想より${x}cm${d>0?'大きい':'小さい'}`);
+  add('引分けの止まり直し',ma.restarts,mb.restarts,'回',1,0,0,0,(d,x)=>`引分けで止まって動き直す回数が理想より${x}回${d>0?'多い':'少ない'}`);
+  add('引分けの弓手側の割合',ma.share,mb.share,'%',10,0,0,0,(d,x)=>`引分けで弓手側の開きの割合が理想より${x}ポイント${d>0?'大きい（弓手で押し開き過ぎ）':'小さい（馬手で引き過ぎ）'}`);
+  add('馬手の手先の使い方',ma.tipD,mb.tipD,'',0.2,2,0,0,(d,x)=>`馬手の手先が理想より${d>0?'よく動いている（手先で引いている可能性）':'動いていない'}`);
+  add('弓手の手先の使い方',ma.tipB,mb.tipB,'',0.2,2,0,0,(d,x)=>`弓手の手先が理想より${d>0?'よく動いている':'動いていない'}`);
+  const AL={torso:'胴の傾き',shTilt:'肩の線の傾き',hipTilt:'腰の線の傾き',cross:'胴と肩の十文字',wrTilt:'両手首の線の傾き',wrSh:'手首の線と肩の線の差',bowElbow:'弓手の肘の角度',bowArm:'弓手の腕の傾き',neck:'首の傾き'};
+  let angNote='';
+  if(ma.kai_v&&mb.kai_v){Object.keys(AL).forEach(k=>{const a=ma.kai_v[k],b=mb.kai_v[k];if(a==null||b==null)return;
+      add('会：'+AL[k],a,b,'°',k==='bowElbow'?6:3,1,(ma.kai_sd||{})[k],(mb.kai_sd||{})[k],(d,x)=>`会で${AL[k]}が理想と${x}°違う（${d>0?'大きい':'小さい'}）`);});}
+  else angNote='';
+  bigs.forEach(b=>{if(!b.txt)b.sc=-1;});bigs.sort((x,y)=>y.sc-x.sc);const bigsOk=bigs.filter(b=>b.txt);bigs.length=0;bigsOk.forEach(b=>bigs.push(b));
+  const ALN=CMP.AL,sameView=CMP.slots[0].view===CMP.slots[1].view;
+  const simHTML=ALN&&ALN.seg.length&&sameView?`<div class="card"><h2>形の近さ</h2>${ALN.seg.map(g=>`<div class="mrow"><span>${g.ph}</span><b>${g.score}<span class="pm"> / 100</span></b></div>`).join('')}
+    ${ALN.worst?`<button class="btn2" style="width:100%;margin-top:8px" onclick="cmpJumpT(${ALN.worst.ta.toFixed(2)})">いちばん形が違う瞬間を見る（${ALN.worst.ph}）</button>`:''}</div>`:'';
+  const top=bigs.slice(0,5);
+  return simHTML+`<div class="card"><h2>いちばん大きな違い</h2>${top.length?`<ol style="margin:4px 0 0 18px;padding:0;font-size:13.5px;line-height:1.8">${top.map(b=>`<li>${b.txt}</li>`).join('')}</ol>`:'<div class="sub">誤差の範囲を超える大きな違いは見つかりませんでした。</div>'}
+    </div>
+    <div class="card"><h2>すべての項目</h2><table class="dtab"><tr><th>項目</th><th style="color:#15803d">理想</th><th style="color:#c2410c">比較</th><th>差</th></tr>${rows.join('')}</table>${angNote}
+    ${CMP.slots[0].view!==CMP.slots[1].view?'<div class="sub" style="color:#b45309;margin-top:6px">2本の撮った向きが違うので、角度やブレは比べにくくなっています。</div>':''}</div>`;
+}
+if(window.__POSE_MODE==='compare'||location.hash==='#compare')setTimeout(()=>cmpMode(true),0);
+
+function roughHanare(){
+  let top=null,best=1e9;frames.forEach((f,i)=>{if(!f.lm)return;const y=(f.lm[15].y+f.lm[16].y)/2;if(y<best){best=y;top=i;}});
+  let tH=null,vmax=0;
+  for(let i=Math.max(1,top||1);i<frames.length;i++){const a=frames[i-1],b=frames[i];if(!a.lm||!b.lm)continue;
+    const v=Math.hypot(b.lm[16].x-a.lm[16].x,b.lm[16].y-a.lm[16].y)/Math.max(1e-3,b.t-a.t);if(v>vmax){vmax=v;tH=(a.t+b.t)/2;}}
+  return tH;
+}
+const sub3=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:(a.z||0)-(b.z||0)}),len3=a=>Math.hypot(a.x,a.y,a.z||0),mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:((a.z||0)+(b.z||0))/2});
+const pct=(arr,p)=>{const a=arr.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);if(!a.length)return null;return a[Math.min(a.length-1,Math.max(0,Math.round((a.length-1)*p)))];};
+const mean=a=>{const b=a.filter(x=>x!=null&&isFinite(x));return b.length?b.reduce((s,x)=>s+x,0)/b.length:null;};
+const fx=(v,d=1)=>(v==null||!isFinite(v))?'—':(Math.round(v*10**d)/10**d).toFixed(d);
+function smoothArr(raw){return raw.map((p,i)=>{const n=[raw[i-1],p,raw[i+1]].filter(Boolean);if(!p||!n.length)return p;return {x:mean(n.map(q=>q.x)),y:mean(n.map(q=>q.y)),z:0};});}
+function speedSeries(P){return P.map((p,i)=>{const a=P[i-1],b=P[i+1];if(!a||!b||!p)return null;const dt=frames[i+1].t-frames[i-1].t;return len3(sub3(b,a))/dt;});}
+function velAt(P,i){const a=P[i-1],b=P[i+1];if(!a||!b)return null;const dt=Math.max(1e-3,frames[i+1].t-frames[i-1].t);return {x:(b.x-a.x)/dt,y:(b.y-a.y)/dt};}
+function accSeries(P){return P.map((p,i)=>{const a=P[i-1],b=P[i+1];if(!a||!b||!p)return null;const t0=frames[i-1].t,t1=frames[i].t,t2=frames[i+1].t;
+  const k=(q,r,s)=>2*((s-r)/(t2-t1)-(r-q)/(t1-t0))/(t2-t0);return {x:k(a.x,p.x,b.x),y:k(a.y,p.y,b.y),z:0};});}
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const nrm=a=>{const n=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/n,a[1]/n,a[2]/n];};
+function gaussR(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());}
+const robSd=v=>{const a=v.filter(Number.isFinite).sort((x,y)=>x-y);if(a.length<5)return 99;const md=a[a.length>>1];
+  const d=a.map(x=>Math.abs(x-md)).sort((x,y)=>x-y);return 1.4826*d[d.length>>1];};
+function solve(M,Vv){const n=Vv.length,A=M.map((r,i)=>[...r,Vv[i]]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;if(Math.abs(A[p][c])<1e-12)return null;[A[c],A[p]]=[A[p],A[c]];
+    for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k];}}
+  return A.map((r,i)=>r[n]/r[i]);}
+
+const LENS={'0.5':13,'1':26,'2':52,'3':77},F_REL=0.12;
+let lens=LS.get('lens','1'),bodyH=LS.get('h',170);
+let REF=null,CAM=null;
+function fVid(){return LENS[lens]*Math.max(vidW,vidH)/34.6*1.06;}
+function captureRef(v){const L0=Math.max(vidW,vidH),s=Math.min(1,1920/L0);const cv=document.createElement('canvas');cv.width=Math.round(vidW*s);cv.height=Math.round(vidH*s);
+  cv.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,cv.width,cv.height);REF={cv,s,manual:[]};}
+function makeP(cv){
+  const W=cv.width,H=cv.height,L=Math.max(W,H);const sc=Math.min(1,1600/L),sw=Math.round(W*sc),sh=Math.round(H*sc);
+  const c2=document.createElement('canvas');c2.width=sw;c2.height=sh;const x2=c2.getContext('2d');x2.drawImage(cv,0,0,sw,sh);
+  const d=x2.getImageData(0,0,sw,sh).data;const sm=new Float32Array(sw*sh);for(let i=0,j=0;i<sm.length;i++,j+=4)sm[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  return {cv,W,H,L,sm,sw,sh,sc};
+}
+function phPatch(P,x0,y0,w,h){
+  x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));w=Math.max(2,Math.min(P.W-x0,Math.ceil(w)));h=Math.max(2,Math.min(P.H-y0,Math.ceil(h)));
+  const d=P.cv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data;const g=new Float32Array(w*h);
+  for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+  return {x0,y0,w,h,g,at(x,y){x-=x0;y-=y0;if(x<0||y<0||x>w-1.001||y>h-1.001)return NaN;const ix=x|0,iy=y|0,fx_=x-ix,fy=y-iy,p=iy*w+ix;return g[p]*(1-fx_)*(1-fy)+g[p+1]*fx_*(1-fy)+g[p+w]*(1-fx_)*fy+g[p+w+1]*fx_*fy;}};
+}
+function phFitLine(pts,vertical){
+  let use=pts,fit=null;
+  for(let it=0;it<6;it++){
+    const n=use.length;let sx=0,sy=0;use.forEach(p=>{const X=vertical?p[1]:p[0],Y=vertical?p[0]:p[1];sx+=X;sy+=Y;});const mx=sx/n,my=sy/n;
+    let sxx=0,sxy=0;use.forEach(p=>{const X=vertical?p[1]:p[0],Y=vertical?p[0]:p[1];sxx+=(X-mx)**2;sxy+=(X-mx)*(Y-my);});
+    const k=sxy/sxx,b=my-k*mx;const res=use.map(p=>{const X=vertical?p[1]:p[0],Y=vertical?p[0]:p[1];return Y-(k*X+b);});
+    const sd=Math.sqrt(res.reduce((s,v)=>s+v*v,0)/Math.max(1,n-2))||1e-6;
+    fit={k,b,mx,my,sd,n,sk:sd/Math.sqrt(sxx),sm:sd/Math.sqrt(n),vertical,x0:Infinity,x1:-Infinity};
+    const keep=use.filter((p,i)=>Math.abs(res[i])<2.5*sd+0.1);if(keep.length===use.length||keep.length<12)break;use=keep;
+  }
+  use.forEach(p=>{const X=vertical?p[1]:p[0];fit.x0=Math.min(fit.x0,X);fit.x1=Math.max(fit.x1,X);});
+  fit.pts=use.length;return fit;
+}
+function phHomog(L,k,m){k=k==null?L.k:k;const b=m==null?L.b:(m-k*L.mx);return L.vertical?[1,-k,-b]:[-k,1,-b];}
+function phSnap(P,x,y){
+  const R=Math.round(P.L*0.05);const Q=phPatch(P,x-R,y-R,2*R,2*R);const w=Q.w,h=Q.h,G=Q.g;const pts=[];
+  for(let yy=1;yy<h-1;yy++)for(let xx=1;xx<w-1;xx++){const p=yy*w+xx;
+    const gy=(G[p+w-1]+2*G[p+w]+G[p+w+1])-(G[p-w-1]+2*G[p-w]+G[p-w+1]),gx=(G[p-w+1]+2*G[p+1]+G[p+w+1])-(G[p-w-1]+2*G[p-1]+G[p+w-1]);
+    if(Math.abs(gx)<50||Math.abs(gx)<1.3*Math.abs(gy))continue;pts.push(xx+Q.x0,yy+Q.y0,gx);}
+  if(pts.length<30)return null;
+  const NA=141,amax=35*Math.PI/180;const acc=new Map();let best=null,bv=0;
+  for(let i=0;i<pts.length;i+=3){const X=pts[i+1]-y,Y=pts[i]-x,gv=pts[i+2];
+    for(let t=0;t<NA;t++){const a=-amax+2*amax*t/(NA-1);const r=Math.round(Y-Math.tan(a)*X);if(Math.abs(r)>R*0.5)continue;
+      const key=(t*4096+r+2048)*2+(gv>0?1:0);const nv=(acc.get(key)||0)+Math.abs(gv)/(1+Math.abs(r)/(R*0.15));acc.set(key,nv);if(nv>bv){bv=nv;best=key;}}}
+  if(best==null)return null;
+  const pol=best%2,tb=(best-pol)/2,t=Math.floor(tb/4096),r=tb-t*4096-2048;const k=Math.tan(-amax+2*amax*t/(NA-1));
+  return phTrack(P,x,y,k,r,pol?1:-1);
+}
+function phTrack(P,x,y,k,r,sgn){
+  const pos=s=>[x+(k*s+r),y+s];const pts=[];const step=Math.max(2,P.L/800),band=4;
+  for(const dir of [1,-1]){let miss=0;
+    for(let s=(dir>0?0:-step);Math.abs(s)<P.L;s+=dir*step){
+      const [cx,cy]=pos(s);if(cx<4||cy<4||cx>P.W-5||cy>P.H-5)break;
+      if(P.mask&&cx>P.mask.x0&&cx<P.mask.x1&&cy>P.mask.y0&&cy<P.mask.y1){miss++;if(miss>6)break;continue;}
+      const Q=phPatch(P,cx-band-3,cy-band-3,2*band+7,2*band+7);
+      const prof=[];for(let d=-band;d<=band;d+=0.25){let sum=0,nn=0;for(const e of [-1,0,1]){const v=Q.at(cx+d,cy+e);if(!isNaN(v)){sum+=v;nn++;}}prof.push(nn?sum/nn:NaN);}
+      if(prof.some(isNaN)){miss++;if(miss>6)break;continue;}
+      let bi=-1,bv=0;for(let i=2;i<prof.length-2;i++){const dd=sgn*((prof[i+2]+prof[i+1])-(prof[i-1]+prof[i-2]));if(dd>bv){bv=dd;bi=i;}}
+      if(bi<3||bi>prof.length-4||bv<12){miss++;if(miss>6)break;continue;}
+      miss=0;
+      const gg=i=>sgn*((prof[i+2]+prof[i+1])-(prof[i-1]+prof[i-2]));const dm=gg(bi-1),d0=gg(bi),dp=gg(bi+1),den=dm-2*d0+dp,off=den?0.5*(dm-dp)/den:0;
+      const dd=-band+(bi+Math.max(-1,Math.min(1,off)))*0.25;pts.push([cx+dd-P.W/2,cy-P.H/2]);
+    }}
+  if(pts.length<15)return null;
+  const fit=phFitLine(pts,true);if(fit.sd>1.5||fit.x1-fit.x0<P.L*0.04)return null;return fit;
+}
+function phFindVerticals(P){
+  const {sm,sw,sh,sc}=P;const m=P.mask;const pts=[];
+  for(let y=1;y<sh-1;y++)for(let x=1;x<sw-1;x++){
+    if(m){const X=x/sc,Y=y/sc;if(X>m.x0&&X<m.x1&&Y>m.y0&&Y<m.y1)continue;}
+    const p=y*sw+x;
+    const gx=(sm[p-sw+1]+2*sm[p+1]+sm[p+sw+1])-(sm[p-sw-1]+2*sm[p-1]+sm[p+sw-1]),gy=(sm[p+sw-1]+2*sm[p+sw]+sm[p+sw+1])-(sm[p-sw-1]+2*sm[p-sw]+sm[p-sw+1]);
+    if(Math.abs(gx)<70||Math.abs(gx)<2.5*Math.abs(gy))continue;pts.push(x,y,gx);}
+  const NA=81,amax=20*Math.PI/180;const acc=new Map();
+  for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1],g=pts[i+2];
+    for(let t=0;t<NA;t++){const a=-amax+2*amax*t/(NA-1);const r=Math.round(x-sw/2-Math.tan(a)*(y-sh/2));const key=(t*8192+r+4096)*2+(g>0?1:0);acc.set(key,(acc.get(key)||0)+Math.abs(g));}}
+  const peaks=[...acc.entries()].sort((a,b)=>b[1]-a[1]);const chosen=[];
+  for(const [key] of peaks){if(chosen.length>=16)break;const pol=key%2,tb=(key-pol)/2,t=Math.floor(tb/8192),r=tb-t*8192-4096;
+    if(chosen.some(c=>Math.abs(c.r-r)<=4))continue;chosen.push({t,r,pol,k:Math.tan(-amax+2*amax*t/(NA-1))});}
+  const lines=[];
+  for(const c of chosen){
+    const sup=[];for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1];if((pts[i+2]>0)!==(c.pol===1))continue;if(Math.abs(x-sw/2-(c.r+c.k*(y-sh/2)))<=1.5)sup.push(y);}
+    if(sup.length<sh*0.05)continue;sup.sort((a,b)=>a-b);const ym=sup[sup.length>>1];const xm=sw/2+c.r+c.k*(ym-sh/2);
+    const L=phTrack(P,xm/sc,ym/sc,c.k,0,c.pol?1:-1);
+    if(L&&L.x1-L.x0>P.H*0.08&&!lines.some(q=>Math.abs((q.b+q.k*0)-(L.b))<3&&Math.abs(q.k-L.k)<0.01))lines.push(L);
+  }
+  return lines;
+}
+function phVP(lines){
+  const M=[[0,0,0],[0,0,0],[0,0,0]];
+  lines.forEach(L=>{const h=phHomog(L);const n=Math.hypot(h[0],h[1]);const l=[h[0]/n,h[1]/n,h[2]/n];const w=1/Math.max(1e-6,(L.sk*Math.max(100,(L.x1-L.x0)/2))**2+L.sm**2+0.05);
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)M[i][j]+=w*l[i]*l[j];});
+  let x=[0.1,1,0.001];
+  for(let it=0;it<60;it++){const s=solve(M.map(r=>r.slice()).map((r,i)=>{r[i]+=1e-9;return r;}),x);if(!s)break;const n=Math.hypot(...s);x=s.map(t=>t/n);}
+  return x;
+}
+function phGravity(lines,f){
+  if(lines.length<2)return null;let use=lines;
+  for(let it=0;it<6&&use.length>2;it++){
+    const v=phVP(use);const g=nrm([v[0],v[1],v[2]*f]);
+    const errs=use.map(L=>{const h=phHomog(L);const n=nrm([h[0],h[1],h[2]/f]);return Math.abs(Math.asin(Math.max(-1,Math.min(1,dot(n,g)))))*R2D;});
+    const worst=errs.indexOf(Math.max(...errs));if(errs[worst]<0.5)break;use=use.filter((_,i)=>i!==worst);
+  }
+  const v=phVP(use);let g=nrm([v[0],v[1],v[2]*f]);if(g[1]<0)g=g.map(t=>-t);
+  return {g,used:use};
+}
+function personBox(){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  frames.forEach(f=>{if(!f.lm)return;f.lm.forEach((p,k)=>{if(k>32||p.v<0.3)return;x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);});});
+  if(x0>x1)return null;const bh=y1-y0;return {x0:x0-0.35*bh,x1:x1+0.35*bh,y0:y0-0.3*bh,y1:y1+0.08*bh};
+}
+function findVerticalLines(){
+  if(!REF)return;if(!REF.P)REF.P=makeP(REF.cv);const B=personBox();
+  REF.P.mask=B?{x0:B.x0*REF.s,x1:B.x1*REF.s,y0:B.y0*REF.s,y1:B.y1*REF.s}:null;
+  REF.auto=phFindVerticals(REF.P);
+}
+function refLines(){return REF?[...(REF.auto||[]),...REF.manual]:[];}
+const rayOf=(p,f)=>[p.x-vidW/2,p.y-vidH/2,f];
+function planeModel(f,g,heelB,heelD,hipC,view,sideSign){
+  const gp=p=>{const r=rayOf(p,f);const d=dot(r,g);if(d<=1e-3*Math.hypot(...r))return null;return r.map(t=>t/d);};
+  const A=gp(heelB),B=gp(heelD);if(!A||!B)return null;
+  let dF=[A[0]-B[0],A[1]-B[1],A[2]-B[2]];const k=dot(dF,g);dF=nrm(dF.map((t,i)=>t-k*g[i]));
+  const rc=nrm(rayOf(hipC,f));const up=g.map(t=>-t);
+  let n=view==='front'?nrm(cross(dF,g)):dF.slice();if(dot(n,rc)<0)n=n.map(t=>-t);
+  let h=view==='front'?dF:nrm(cross(up,n)).map(t=>t*(sideSign||1));
+  const ob=Math.acos(Math.min(1,Math.abs(dot(n,rc))))*R2D;
+  return {f,g,n,h,up,dF,ob,footToRay:Math.acos(Math.min(1,Math.abs(dot(dF,rc))))*R2D,
+    rect(p){const r=rayOf(p,f);const d=dot(r,n);if(d<=1e-9)return null;const X=r.map(t=>t/d);return {x:dot(X,h),y:dot(X,up)};}};
+}
+const medPt=(k,idx)=>{const xs=[],ys=[];(idx||frames.map((_,i)=>i)).forEach(i=>{const f=frames[i];if(f&&f.lm&&f.lm[k].v>0.5){xs.push(f.lm[k].x);ys.push(f.lm[k].y);}});return xs.length?{x:pct(xs,0.5),y:pct(ys,0.5)}:null;};
+let SENS=null;
+function rotAxis(v,ax,th){const c=Math.cos(th),s=Math.sin(th),d=dot(ax,v),x=cross(ax,v);return nrm([v[0]*c+x[0]*s+ax[0]*d*(1-c),v[1]*c+x[1]*s+ax[1]*d*(1-c),v[2]*c+x[2]*s+ax[2]*d*(1-c)]);}
+function preIdx(){const n=frames.length,lim=A0top!=null?A0top:Math.floor(n*0.35);
+  const t0=frames[0]?frames[0].t:0;return frames.map((_,i)=>i).filter(i=>i<lim&&frames[i].t>=t0+0.2&&frames[i].lm);}
+function bodyGravity(f){
+  const idx=preIdx();if(idx.length<3)return null;
+  const P=(fr,a,b)=>{const p=fr.lm[a],q=fr.lm[b];if(p.v<0.5||q.v<0.5)return null;return {x:(p.x+q.x)/2,y:(p.y+q.y)/2};};
+  let nS=[0,0,0],cnt=0;const rolls=[],gws=[];
+  idx.forEach(i=>{const fr=frames[i];const a=P(fr,27,28)||P(fr,29,30),b=P(fr,11,12);if(!a||!b||a.y<=b.y)return;
+    let n=nrm(cross(rayOf(a,f),rayOf(b,f)));if(cnt&&dot(n,nS)<0)n=n.map(t=>-t);nS=nS.map((t,k)=>t+n[k]);cnt++;
+    rolls.push(Math.atan2(a.x-b.x,a.y-b.y)*R2D);
+    const w=fr.wl;if(w){const wa=mid(w[27],w[28]),wb=mid(w[11],w[12]);const v=nrm([wa.x-wb.x,wa.y-wb.y,wa.z-wb.z]);if(v[1]>0.8)gws.push(v);}});
+  if(cnt<3)return null;
+  const n=nrm(nS);
+  let gw=[0,1,0],sdP=8;
+  if(gws.length>=3){const m=[0,1,2].map(k=>pct(gws.map(v=>v[k]),0.5));gw=nrm(m);sdP=5;}
+  let g=gw.map((t,k)=>t-dot(gw,n)*n[k]);g=nrm(g);if(g[1]<0)g=g.map(t=>-t);
+  const sdR=Math.hypot(1.0,(rolls.length>=5?Math.min(4,robSd(rolls)/Math.sqrt(Math.max(1,rolls.length/4))):2));
+  return {g,sdRoll:sdR,sdPitch:sdP,n:cnt};
+}
+function camG(out){
+  if(SENS&&SENS.g){out.src='sensor';out.g=SENS.g;out.gSd={roll:Math.max(0.3,SENS.sd||0),pitch:Math.max(0.3,SENS.sd||0)};return true;}
+  if(REF){const gr=phGravity(out.lines,out.f*REF.s);if(gr&&gr.used.length>=2){out.src='lines';out.g=gr.g;out.used=gr.used;return true;}}
+  const bg=bodyGravity(out.f);if(bg){out.src='body';out.g=bg.g;out.gSd={roll:bg.sdRoll,pitch:bg.sdPitch};return true;}
+  return false;
+}
+function buildCam(){
+  const out={ok:false,why:'',f:fVid(),lines:refLines(),g:null,src:''};
+  if(!camG(out)){out.why='立っている時の体が読み取れず、背景に縦の線も見つからないので、カメラの傾きが分かりません';return out;}
+  out.roll=Math.atan2(out.g[0],out.g[1])*R2D;out.pitch=Math.asin(Math.max(-1,Math.min(1,out.g[2])))*R2D;
+  const pre=frames.map((_,i)=>i).filter(i=>A0top==null||i<A0top);
+  out.heelB=medPt(29,pre)||medPt(29)||medPt(27,pre)||medPt(27);out.heelD=medPt(30,pre)||medPt(30)||medPt(28,pre)||medPt(28);
+  const hipC=(()=>{const a=medPt(23),b=medPt(24);return a&&b?mid(a,b):null;})();out.hipC=hipC;
+  if(!out.heelB||!out.heelD||!hipC){out.why='両足が写っていないので、体の向きが分かりません（足もとまで入れて撮ってください）';return out;}
+  const pm=planeModel(out.f,out.g,out.heelB,out.heelD,hipC,viewMode,1);
+  if(!pm){out.why='足もとが目の高さより上に写っていて、体の向きが分かりません（カメラを胸の高さに）';return out;}
+  let sideSign=1;
+  if(viewMode==='side'){const nose=medPt(0),sb=medPt(11),sd=medPt(12);if(nose&&sb&&sd){const a=pm.rect(nose),c=pm.rect(mid(sb,sd));if(a&&c&&a.x<c.x)sideSign=-1;}}
+  out.sideSign=sideSign;out.pm=planeModel(out.f,out.g,out.heelB,out.heelD,hipC,viewMode,sideSign);
+  out.viewMismatch=viewMode==='front'?out.pm.footToRay<30:out.pm.footToRay>60;
+  if(out.pm.ob>40){out.why=`体の面に対してカメラが ${fx(out.pm.ob,0)}° 斜めなので、${viewMode==='front'?'正面':'横'}からの角度は出せません`+(out.viewMismatch?'（撮った向きの選び方が違うかもしれません）':'（もう少し正面から撮ってください）');out.partial=true;return out;}
+  out.ok=true;return out;
+}
+let A0top=null;
+function rectFn(cam){
+  if(cam&&cam.pm){const pm=cam.pm;
+    const nose=medPt(0),hb=medPt(29),hd=medPt(30);
+    const a=nose&&pm.rect(nose),b=hb&&pm.rect(hb),c=hd&&pm.rect(hd);
+    const tall=a&&b&&c?a.y-(b.y+c.y)/2:null;const k=tall>0?0.90*bodyH/tall:null;
+    if(k)return p=>{const q=pm.rect(p);return q?{x:q.x*k,y:q.y*k,z:0}:null;};
+  }
+  const nose=medPt(0),hb=medPt(29),hd=medPt(30);const tall=nose&&hb&&hd?((hb.y+hd.y)/2-nose.y):null;const k=tall>0?0.90*bodyH/tall:0.3;
+  const sb=medPt(11),sd=medPt(12);const sgn=viewMode==='front'&&sb&&sd&&sb.x<sd.x?-1:1;
+  return p=>({x:p.x*k*sgn,y:-p.y*k,z:0});
+}
+function angOf(v){return Math.atan2(v.y,v.x)*R2D;}
+const lineTilt=(a,b)=>Math.atan2(a.y-b.y,Math.abs(a.x-b.x)||1e-9)*R2D;
+function kaiAngles(R,K){
+  const P={};for(const k in K){const q=R(K[k]);if(!q)return null;P[k]=q;}
+  const shC=mid(P[11],P[12]),hipC=mid(P[23],P[24]);const sp={x:shC.x-hipC.x,y:shC.y-hipC.y};
+  const o={torso:Math.atan2(sp.x,sp.y)*R2D};
+  if(viewMode==='front'){
+    o.shTilt=lineTilt(P[11],P[12]);o.hipTilt=lineTilt(P[23],P[24]);
+    const sh={x:P[11].x-P[12].x,y:P[11].y-P[12].y};
+    o.cross=Math.acos(Math.max(-1,Math.min(1,(sp.x*sh.x+sp.y*sh.y)/(Math.hypot(sp.x,sp.y)*Math.hypot(sh.x,sh.y)))))*R2D-90;
+    o.wrTilt=lineTilt(P[15],P[16]);o.wrSh=o.wrTilt-o.shTilt;
+    const u={x:P[11].x-P[13].x,y:P[11].y-P[13].y},w={x:P[15].x-P[13].x,y:P[15].y-P[13].y};
+    o.bowElbow=Math.acos(Math.max(-1,Math.min(1,(u.x*w.x+u.y*w.y)/(Math.hypot(u.x,u.y)*Math.hypot(w.x,w.y)))))*R2D;
+    o.bowArm=lineTilt(P[15],P[11]);
+    o.shCm=P[11].y-P[12].y;
+  }else{
+    const nk={x:P[0].x-shC.x,y:P[0].y-shC.y};o.neck=Math.atan2(nk.x,nk.y)*R2D;
+  }
+  return o;
+}
+function kaiAnglesMC(cam,K,N){
+  const vals=[];const bodyPx=(()=>{const a=medPt(0),b=medPt(29);return a&&b?Math.abs(b.y-a.y):vidH*0.6;})();
+  const sL=0.004*bodyPx,sH=0.005*bodyPx;
+  for(let t=0;t<N;t++){
+    const f=cam.f*(1+gaussR()*F_REL);
+    let gr=null;
+    if(cam.src==='lines'){const vs=cam.used.map(L=>{const k=L.k+gaussR()*L.sk;return {...L,k,b:(L.my+gaussR()*Math.max(L.sm,0.08))-k*L.mx};});gr=phGravity(vs,f*REF.s);}
+    else{let g=rotAxis(cam.g,[0,0,1],gaussR()*cam.gSd.roll/R2D);g=rotAxis(g,[1,0,0],gaussR()*cam.gSd.pitch/R2D);gr={g};}
+    if(!gr)continue;
+    const jit=p=>({x:p.x+gaussR()*sH,y:p.y+gaussR()*sH});
+    const pm=planeModel(f,gr.g,jit(cam.heelB),jit(cam.heelD),cam.hipC,viewMode,cam.sideSign);if(!pm)continue;
+    const Kj={};for(const k in K)Kj[k]={x:K[k].x+gaussR()*sL,y:K[k].y+gaussR()*sL};
+    const nose=medPt(0),hb=medPt(29),hd=medPt(30);const a=pm.rect(nose),b=pm.rect(hb),c=pm.rect(hd);const kk=0.90*bodyH/(a.y-(b.y+c.y)/2);
+    const o=kaiAngles(p=>{const q=pm.rect(p);return q?{x:q.x*kk,y:q.y*kk}:null;},Kj);if(o)vals.push(o);
+  }
+  const sd={};if(vals.length)Object.keys(vals[0]).forEach(k=>{sd[k]=robSd(vals.map(v=>v[k]));});return sd;
+}
+
+function analyzeAll(){
+  let top=null;{let best=1e9;frames.forEach((f,i)=>{if(!f.lm)return;const y=(f.lm[J.bWr].y+f.lm[J.dWr].y)/2;if(y<best){best=y;top=i;}});}
+  A0top=top;
+  if(REF&&!REF.auto)findVerticalLines();
+  CAM=buildCam();
+  const R=rectFn(CAM.ok?CAM:null),angOK=CAM.ok;
+  const Q=k=>smoothArr(frames.map(f=>f.lm&&f.lm[k].v>0.3?R(f.lm[k]):null));
+  const bWr=Q(J.bWr),dWr=Q(J.dWr),bEl=Q(J.bEl),dEl=Q(J.dEl),bSh=Q(J.bSh),dSh=Q(J.dSh),bHip=Q(J.bHip),dHip=Q(J.dHip),nose=Q(J.nose);
+  const toM=a=>a.map(v=>v==null?null:v/100);
+  const vbWr=toM(speedSeries(bWr)),vdWr=toM(speedSeries(dWr)),vdEl=toM(speedSeries(dEl)),vbEl=toM(speedSeries(bEl));
+  const abWr=accSeries(bWr),adWr=accSeries(dWr),abEl=accSeries(bEl),adEl=accSeries(dEl);
+  let hanare=null;{let best=0;vdWr.forEach((v,i)=>{if(v!=null&&(top==null||i>top)&&v>best){best=v;hanare=i;}});}
+  if(hanare!=null&&top!=null&&hanare-top<3)hanare=null;
+  let relT=hanare!=null?frames[hanare].t:null,relSrc='motion';
+  if(RELA!=null&&hanare!=null&&Math.abs(RELA-relT)<0.25){relT=RELA;relSrc='audio';let bi=hanare,bd=1e9;frames.forEach((f,i)=>{const d=Math.abs(f.t-RELA);if(d<bd){bd=d;bi=i;}});hanare=bi;}
+  let hEnd=null;
+  if(top!=null&&hanare!=null){const back=Math.max(1,Math.round(0.2/Math.max(1e-3,frames[1].t-frames[0].t)));hEnd=Math.max(top+2,hanare-back);}
+  const hipC=bHip.map((p,i)=>p&&dHip[i]?mid(p,dHip[i]):null),shC=bSh.map((p,i)=>p&&dSh[i]?mid(p,dSh[i]):null);
+  const rng=(arr,key)=>{const a=arr.filter(Boolean).map(p=>p[key]);return a.length?(pct(a,0.95)-pct(a,0.05)):null;};
+  const relX=(a,b)=>a.map((p,i)=>p&&b[i]?{x:p.x-b[i].x,y:p.y-b[i].y}:null);
+  const torso=frames.map((_,i)=>angOK&&hipC[i]&&shC[i]?Math.atan2(shC[i].x-hipC[i].x,shC[i].y-hipC[i].y)*R2D:null);
+  const shDiff=frames.map((_,i)=>angOK&&viewMode==='front'&&bSh[i]&&dSh[i]?bSh[i].y-dSh[i].y:null);
+  let share=null;
+  if(viewMode==='front'&&top!=null&&hEnd!=null&&bEl[top]&&dEl[top]&&bEl[hEnd]&&dEl[hEnd]){
+    const db=(bEl[hEnd].x-bEl[top].x),dd=-(dEl[hEnd].x-dEl[top].x);
+    if(db+dd>4)share={bow:Math.max(0,db)/(Math.max(0,db)+Math.max(0,dd)),db,dd};
+  }
+  const ang2=(Sh,El,Wr,i)=>{if(!Sh[i]||!El[i]||!Wr[i])return null;const u=sub3(Sh[i],El[i]),w=sub3(Wr[i],El[i]);return Math.acos(Math.max(-1,Math.min(1,(u.x*w.x+u.y*w.y)/((len3(u)*len3(w))||1))))*R2D;};
+  const tip=(vW,vE,Wr,El,Sh,only)=>{if(top==null||hEnd==null)return null;const sw=[],se=[],rr=[];
+    for(let i=top;i<=hEnd;i++){if(vW[i]==null||vE[i]==null||!Wr[i]||!El[i]||!Sh[i])continue;if(vW[i]+vE[i]<0.1)continue;if(only&&!only(i))continue;
+      sw.push(vW[i]);se.push(vE[i]);rr.push(len3(sub3(Wr[i],Sh[i]))/Math.max(5,len3(sub3(El[i],Sh[i]))));}
+    if(sw.length<4)return null;return {ratio:(mean(sw)/Math.max(1e-3,mean(se)))/mean(rr),n:sw.length};};
+  const accPeak=a=>{if(top==null||hEnd==null)return 0;let m=0;for(let i=top;i<=hEnd;i++){if(a[i])m=Math.max(m,len3(a[i]));}return m;};
+  let restarts=null;
+  if(top!=null&&hEnd!=null){const v=[];for(let i=top;i<=hEnd;i++)v.push((vbWr[i]||0)+(vdWr[i]||0));
+    const hi=Math.max(0.08,0.5*(pct(v,0.75)||0)),lo=hi*0.3;restarts=0;let moving=false,stopped=false;
+    v.forEach(x=>{if(x>hi){if(stopped)restarts++;moving=true;stopped=false;}else if(moving&&x<lo){stopped=true;}});}
+  let kai=null;
+  if(hanare!=null){const tH=frames[hanare].t;const idx=frames.map((f,i)=>i).filter(i=>frames[i].t>=tH-1.0&&frames[i].t<=tH-0.15&&frames[i].lm);
+    if(idx.length>=3){const K={};[0,11,12,13,15,16,23,24].forEach(k=>{K[k]=medPt(k,idx)||{x:NaN,y:NaN};});
+      if(Object.values(K).every(p=>isFinite(p.x))){kai={K,idx};if(angOK){kai.v=kaiAngles(R,K);kai.sd=kaiAnglesMC(CAM,K,160);}}}}
+  let rel=null;
+  if(hanare!=null){const vd=velAt(dWr,hanare),vb=velAt(bWr,hanare);
+    if(vd){rel={speed:Math.hypot(vd.x,vd.y)/100,down:Math.atan2(-vd.y,Math.abs(vd.x))*R2D,back:vd.x<0,vx:vd.x/100,vy:vd.y/100};}
+    if(vb&&rel)rel.bow={speed:Math.hypot(vb.x,vb.y)/100,x:vb.x/100,y:vb.y/100};}
+  A={top,hanare,hEnd,share,restarts,kai,rel,angOK,cam:CAM,R,relT,relSrc,
+    sway:{hip:rng(hipC,'x')||0,shoulder:rng(relX(shC,hipC),'x')||0,head:rng(relX(nose,hipC),'x')||0,hipY:rng(hipC,'y')||0},
+    torsoRange:angOK?pct(torso,0.95)-pct(torso,0.05):null,
+    speed:{bWr:Math.max(0,...vbWr.filter(x=>x!=null)),dWr:Math.max(0,...vdWr.filter(x=>x!=null)),dEl:Math.max(0,...vdEl.filter(x=>x!=null)),
+      hikiD:hEnd!=null?mean(vdWr.slice(top,hEnd+1)):null,hikiB:hEnd!=null?mean(vbWr.slice(top,hEnd+1)):null},
+    tipD:tip(vdWr,vdEl,dWr,dEl,dSh),tipB:tip(vbWr,vbEl,bWr,bEl,bSh,i=>(ang2(bSh,bEl,bWr,i)||0)>150),
+    accD:{wr:accPeak(adWr),el:accPeak(adEl)},accB:{wr:accPeak(abWr),el:accPeak(abEl)},
+    series:{vbWr,vdWr,vdEl,torso,shDiff},acc2:{}};
+  const P2=k=>smoothArr(frames.map(f=>f.lm?{x:f.lm[k].x,y:f.lm[k].y,z:0}:null));
+  [J.bWr,J.dWr,J.bEl,J.dEl].forEach(k=>{A.acc2[k]=accSeries(P2(k));});
+  try{A.check=shootCheck();}catch(e){A.check=null;}
+  try{A.ext=extMetrics({bWr,dWr,nose,hipC});}catch(e){A.ext=null;}
+  renderSummary();renderCam();drawChart();
+}
+
+// ===== 弓道で知りたいこと：会の長さ・伸び合い・離れ前の緩み・打起しの高さ・残心・足踏み =====
+function linSlope(xs,ys){const n=xs.length;if(n<3)return null;const mx=mean(xs),my=mean(ys);let a=0,b=0;for(let i=0;i<n;i++){a+=(xs[i]-mx)*(ys[i]-my);b+=(xs[i]-mx)**2;}return b?a/b:null;}
+function idxAtT(t){let bi=null,bd=1e9;frames.forEach((f,i)=>{const d=Math.abs(f.t-t);if(d<bd){bd=d;bi=i;}});return bd<0.2?bi:null;}
+function extMetrics(P){
+  const a=A,o={};if(a.relT==null)return o;const tR=a.relT;
+  const ks=kaiStartIdx(a);const tK=ks!=null?frames[ks].t:null;
+  if(tK!=null&&tR-tK>0.2&&tR-tK<20)o.kaiLen=tR-tK;
+  // 伸び合い：会の間の、両手首の間の長さの変わり方（離れの0.1秒前まで）
+  if(tK!=null){const xs=[],ys=[];frames.forEach((f,i)=>{if(f.t<tK||f.t>tR-0.1)return;const b=P.bWr[i],d=P.dWr[i];if(!b||!d)return;xs.push(f.t);ys.push(Math.hypot(b.x-d.x,b.y-d.y));});
+    const sl=linSlope(xs,ys);if(sl!=null&&xs.length>=4)o.nobi=sl*(xs[xs.length-1]-xs[0]);}
+  // 離れの直前の緩み：離れの0.25秒前から直前までに、馬手の手首が弓手の方へ戻った長さ
+  {const i0=idxAtT(tR-0.25),i1=idxAtT(tR-0.03);
+    if(i0!=null&&i1!=null&&i1>i0&&P.dWr[i0]&&P.dWr[i1]&&P.bWr[i0]){const u={x:P.bWr[i0].x-P.dWr[i0].x,y:P.bWr[i0].y-P.dWr[i0].y},n=Math.hypot(u.x,u.y)||1;
+      o.yurumi=((P.dWr[i1].x-P.dWr[i0].x)*u.x+(P.dWr[i1].y-P.dWr[i0].y)*u.y)/n;}}
+  // 打起しの高さ：いちばん高い所での両手首の真ん中と、鼻の高さの差（＋が上）
+  if(a.top!=null&&P.bWr[a.top]&&P.dWr[a.top]&&P.nose[a.top])o.uchiH=(P.bWr[a.top].y+P.dWr[a.top].y)/2-P.nose[a.top].y;
+  // 残心：離れの0.4秒後の形から、両手首がどれだけ長く止まっていたか
+  {const i0=idxAtT(tR+0.4);if(i0!=null&&P.bWr[i0]&&P.dWr[i0]){let last=frames[i0].t;
+      for(let i=i0;i<frames.length;i++){const b=P.bWr[i],d=P.dWr[i];if(!b||!d)continue;
+        if(Math.hypot(b.x-P.bWr[i0].x,b.y-P.bWr[i0].y)>6||Math.hypot(d.x-P.dWr[i0].x,d.y-P.dWr[i0].y)>6)break;last=frames[i].t;}
+      o.zanHold=last-frames[i0].t+0.4;o.zanEnd=last>=frames[frames.length-1].t-0.05;
+      o.zanTilt=Math.atan2(P.bWr[i0].y-P.dWr[i0].y,Math.abs(P.bWr[i0].x-P.dWr[i0].x)||1e-6)*R2D;}}
+  // 足踏みの幅：かかとの間の長さ（骨格の3次元の推定から）と、身長に対する割合
+  {const ws=[];frames.forEach(f=>{if(!f.wl||!f.lm)return;if(f.lm[29].v<0.5||f.lm[30].v<0.5)return;const p=f.wl[29],q=f.wl[30];ws.push(Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z));});
+    const w=pct(ws,0.5);if(w!=null&&ws.length>=5){
+      const hs=[];frames.forEach(f=>{if(!f.wl||!f.lm||f.lm[0].v<0.5)return;const h=f.wl[0],c=mid(f.wl[29],f.wl[30]);hs.push(Math.abs(c.y-h.y));});
+      const hm=pct(hs,0.5);const scale=hm?(bodyH*0.9/100)/hm:1;o.ashi=w*scale*100;o.ashiR=o.ashi/bodyH;}}
+  return o;
+}
+function extHTML(){
+  const e=A&&A.ext;if(!e)return '';const r=[],q=[];
+  if(e.kaiLen!=null)r.push(row('会の長さ',A.relSrc==='audio'?'離れの瞬間は弦音で決めた':'離れの瞬間は動きで決めた',true,fx(e.kaiLen,1)+' 秒'));
+  if(e.nobi!=null){const ok=e.nobi>=-0.3;r.push(row('伸び合い（会の間の両手首の間）',e.nobi>0.3?'会の間に伸びている':e.nobi>=-0.3?'ほとんど変わらない（止まっている）':'会の間に縮んでいる（詰まり・緩み）',ok,(e.nobi>0?'+':'')+fx(e.nobi,1)+' cm'));}
+  if(e.yurumi!=null){const ok=e.yurumi<0.8;r.push(row('離れの直前の緩み（馬手）',ok?'戻っていない':'離れの前に馬手が弓手の方へ戻っている',ok,fx(Math.max(0,e.yurumi),1)+' cm'));}
+  if(r.length)q.push(`<div class="card"><h2>会と離れ</h2>${r.join('')}</div>`);
+  const r2=[];
+  if(e.uchiH!=null)r2.push(row('打起しの高さ（両手首と鼻の高さの差）',e.uchiH>=5?'頭より上まで上がっている':'低め（頭の高さに近い）',e.uchiH>=5,(e.uchiH>=0?'鼻より ':'鼻より下 ')+fx(Math.abs(e.uchiH),0)+' cm'));
+  if(e.zanHold!=null)r2.push(row('残心の長さ',e.zanEnd?'動画の終わりまで形を保っている':(e.zanHold>=1?'形を保てている':'すぐに形がくずれている'),e.zanEnd||e.zanHold>=1,(e.zanEnd?'':'')+fx(e.zanHold,1)+' 秒'+(e.zanEnd?' 以上':'')));
+  if(e.zanTilt!=null&&viewMode==='front')r2.push(row('残心の両手首の高さ',Math.abs(e.zanTilt)<8?'左右ほぼ同じ高さ':(e.zanTilt>0?'弓手が高い':'馬手が高い'),Math.abs(e.zanTilt)<8,fx(Math.abs(e.zanTilt),0)+'°'));
+  if(e.ashi!=null){const ok=e.ashiR>=0.43&&e.ashiR<=0.57;r2.push(row('足踏みの幅',ok?'矢束（身長の半分）に近い':(e.ashiR<0.43?'狭い':'広い'),ok,fx(e.ashi,0)+' cm（身長の'+Math.round(e.ashiR*100)+'%）'));}
+  if(r2.length)q.push(`<div class="card"><h2>打起し・残心・足踏み</h2>${r2.join('')}</div>`);
+  return q.join('');
+}
+function row(name,judge,ok,val){return `<div class="mrow"><span>${name}<br><span class="sub ${ok===true?'good':ok===false?'warn':'unk'}">${judge}</span></span><b>${val}</b></div>`;}
+function jg(v,sd,th){if(v==null||!isFinite(v))return null;const a=Math.abs(v);if(a+sd<=th)return true;if(a-sd>th)return false;return 'u';}
+function angRow(name,v,sd,th,goodTxt,badTxt){
+  if(v==null||!isFinite(v))return '';const x=Math.abs(v);let t,ok;
+  if(x+sd<=th){t=goodTxt;ok=true;}
+  else if(x-sd>th){t=badTxt;ok=false;}
+  else if(x<=th){if(x<sd){t=goodTxt+'（ただし誤差が大きめ）';}else{t=badTxt+'傾向（誤差の範囲で、はっきりとは言えない）';}ok=null;}
+  else{t=badTxt+'（基準の'+th+'°に近く、誤差の範囲）';ok=null;}
+  return row(name,t,ok,`${fx(x)}° <span class="pm">±${fx(sd)}</span>`);
+}
+function renderSummary(){
+  const a=A;const h=[];const front=viewMode==='front';
+  if(a.check){const c=a.check;const r=[];
+    r.push(row('人が写っているコマ',c.detect>0.9?'ほぼ全部で読み取れた':'読み取れないコマがある',c.detect>0.9,Math.round(c.detect*100)+'%'));
+    r.push(row('体・手先が画面に入っているか',c.cut<0.05?'切れていない':'手先や足が画面から出ている時がある',c.cut<0.05,'はみ出し '+Math.round(c.cut*100)+'%'));
+    r.push(row('人の大きさ（画面の高さに対して）',c.hgt>=0.55&&c.hgt<=0.92?'ちょうどよい':(c.hgt<0.55?'小さい（もう少し近づく）':'大きすぎる（少し離れる）'),c.hgt>=0.55&&c.hgt<=0.92,Math.round(c.hgt*100)+'%'));
+    r.push(row('腕の読み取りの確かさ',c.vis>0.8?'高い':'低め（逆光・重なりの可能性）',c.vis>0.8,Math.round(c.vis*100)+'%'));
+    r.push(row('離れの前後',c.dense?'全部のコマを細かく読んだ':'離れが見つからず、細かくは読めていない',c.dense,c.dense?'全コマ':'—'));
+    r.push(row('読み取りのモデル',ENGINE==='tv'?(TV.kind==='heavy'?'高精度モデル':'標準モデル')+(TV.delegate==='GPU'?'（GPU）':''):'前のモデル（この端末では新しいモデルが使えない）',ENGINE==='tv',ENGINE==='tv'?'新':'旧'));
+    const sl={sensor:'傾きセンサー',lines:'背景の縦の線',body:'立ち姿勢'}[a.cam.src]||'';
+    r.push(row('カメラの傾き・向きの補正',a.angOK?`できた（${sl}で補正）`:'できなかった（角度は出していません）',a.angOK,a.angOK?'補正済み':'—'));
+    h.push(`<div class="card"><h2>撮り方のチェック</h2>${r.join('')}</div>`);}
+  h.push(extHTML());
+  if(!a.angOK){
+    h.push(`<div class="card" style="border-color:#fcd34d;background:#fffbeb"><h2>角度は出していません</h2><div class="sub" style="color:#92400e">${a.cam.why||'カメラの傾きが分かりません'}。<br>カメラが傾いていたり、体に対して斜めだったりすると、画面の上の角度は本当の角度とずれるので、補正できない時は角度を出しません。下の「カメラの補正」の写真で、<b>柱・壁の角などまっすぐ立っている物の縁</b>を2本以上タップすると、角度が出せるようになります。</div></div>`);
+  }else if(a.kai&&a.kai.v){const v=a.kai.v,s=a.kai.sd;const r=[];
+    r.push(angRow(front?'胴の傾き（左右）':'胴の傾き（前後）',v.torso,s.torso,2,'まっすぐ',front?(v.torso>0?'弓手側へ傾いている':'馬手側へ傾いている'):(v.torso>0?'前へかがんでいる':'後ろへ反っている')));
+    if(front){
+      r.push(angRow('肩の線の傾き',v.shTilt,s.shTilt,2,'ほぼ水平',(v.shTilt>0?'弓手の肩が高い':'馬手の肩が高い')+`（高さの差 約${fx(Math.abs(v.shCm),0)}cm）`));
+      r.push(angRow('腰の線の傾き',v.hipTilt,s.hipTilt,2,'ほぼ水平',v.hipTilt>0?'弓手側の腰が高い':'馬手側の腰が高い'));
+      r.push(angRow('縦横十文字（背骨と肩の線の直角からのずれ）',v.cross,s.cross,3,'ほぼ直角','直角からずれている'));
+      r.push(angRow('両手首の線の傾き（矢の線の目安）',v.wrTilt,s.wrTilt,3,'ほぼ水平',v.wrTilt>0?'弓手側が高い':'弓手側が低い'));
+      r.push(angRow('肩の線と両手首の線の平行',v.wrSh,s.wrSh,4,'平行に近い','平行からずれている'));
+      r.push(angRow('弓手の肘の伸び（まっすぐ＝0°）',180-v.bowElbow,s.bowElbow,10,'伸びている','曲がっている'));
+    }else{
+      r.push(angRow('首の傾き（肩の真ん中→鼻）',v.neck,s.neck,20,'頭がまっすぐ乗っている',v.neck>0?'頭が前に出ている':'頭が後ろに引けている'));
+    }
+    h.push(`<div class="card"><h2>会の角度<span class="tag">カメラの傾き・向きを補正済み</span></h2>${r.join('')}
+      </div>`);
+  }
+  const lr=front?'左右':'前後';const b=[];
+  b.push(row(`腰の${lr}のブレ`,a.sway.hip<3?'安定している':'腰が動いている',a.sway.hip<3,'約'+fx(a.sway.hip,0)+'cm'));
+  b.push(row(`上体（肩）の${lr}のブレ`,a.sway.shoulder<3?'安定している':'上体がゆれている',a.sway.shoulder<3,'約'+fx(a.sway.shoulder,0)+'cm'));
+  b.push(row(`頭の${lr}のブレ`,a.sway.head<6?'安定している':'頭が動いている',a.sway.head<6,'約'+fx(a.sway.head,0)+'cm'));
+  if(a.torsoRange!=null)b.push(row('胴の傾きの変化（足踏み〜残心）',a.torsoRange<3?'ほとんど変わらない':'途中で傾きが変わっている',a.torsoRange<3,fx(a.torsoRange)+'°'));
+  h.push(`<div class="card"><h2>体のブレ</h2>${b.join('')}</div>`);
+  const l=[];
+  if(a.share){const p=Math.round(a.share.bow*100);const okS=p>=35&&p<=65;
+    l.push(`<div class="mrow" style="display:block"><div style="display:flex;justify-content:space-between"><span>引分けの左右の開き（肘）<br><span class="sub ${okS?'good':'warn'}">${okS?'左右均等に近い':(p<35?'馬手の肘ばかり開いている（弓手の押し開きが少ない）':'弓手ばかり開いている（馬手の肘の開きが少ない）')}</span></span><b>${p} : ${100-p}</b></div>
+      <div class="split"><div style="width:${p}%;background:#ca8a04"></div><div style="flex:1;background:#2563eb"></div></div><div class="sub">打起しの頂点から会まで、足踏みの線の向きに 弓手の肘 ${fx(a.share.db,0)}cm ／ 馬手の肘 ${fx(a.share.dd,0)}cm 開いた</div></div>`);}
+  if(l.length)h.push(`<div class="card"><h2>左右差</h2>${l.join('')}</div>`);
+  const sp=[];
+  if(a.speed.hikiD!=null)sp.push(row('引分けの速さ（馬手の手首）','引分けの間の平均',true,fx(a.speed.hikiD,2)+' m/秒'));
+  if(a.speed.hikiB!=null)sp.push(row('引分けの速さ（弓手の手首）','引分けの間の平均',true,fx(a.speed.hikiB,2)+' m/秒'));
+  if(a.restarts!=null)sp.push(row('引分けのなめらかさ',a.restarts===0?'止まらずに引けている':'途中で '+a.restarts+' 回止まって、また動いている',a.restarts===0,a.restarts+' 回'));
+  sp.push(row('いちばん速い時（馬手の手首）',a.hanare!=null?'多くは離れの瞬間（'+fx(frames[a.hanare].t)+'秒）':'',true,fx(a.speed.dWr,2)+' m/秒'));
+  h.push(`<div class="card"><h2>動くスピード</h2>${sp.join('')}</div>`);
+  const tp=[];
+  const tipRow=(name,t,acc,who)=>{if(!t)return;const r=t.ratio;const okT=r<1.2;
+    tp.push(row(name,okT?(who==='d'?'肘から引けている（手先に速さが入っていない）':'腕全体で押せている'):(who==='d'?'手先で引いている傾向（手首が肘より速く動く）':'手首・手先で押している傾向'),okT,fx(r,2)+' 倍'));
+    if(acc.el>0)tp.push(row(name.replace('の速さ','')+'の見かけの力',acc.wr/acc.el<1.5?'手首と肘の加速が同じくらい':'手首に加速（力）が集まっている',acc.wr/acc.el<1.5,'手首は肘の '+fx(acc.wr/acc.el,1)+' 倍'));};
+  tipRow('馬手の手先の速さ',a.tipD,a.accD,'d');if(front)tipRow('弓手の手先の速さ',a.tipB,a.accB,'b');
+  if(tp.length)h.push(`<div class="card"><h2>手先に力が入っていないか</h2>${tp.join('')}</div>`);
+  if(a.rel){const r=[];const v=a.rel;
+    if(front&&a.angOK){const okR=v.back&&Math.abs(v.down)<12;
+      r.push(row('離れの向き（正面から見て）',!v.back?'後ろへ飛んでいない（緩みの可能性）':(Math.abs(v.down)<12?'矢の線の延長へほぼ水平':(v.down>0?'下へ落ちている':'上へはね上がっている')),okR,(v.down>=0?'下 ':'上 ')+fx(Math.abs(v.down),0)+'°'));}
+    r.push(row('離れの速さ（馬手の手首）',front?'正面から見た面の中':'横から見た面の中',true,fx(v.speed,1)+' m/秒'));
+    if(v.bow)r.push(row('離れの瞬間の弓手',v.bow.speed<0.4?'ほとんど動いていない（よく止まっている）':(front?((v.bow.x>0?'的の方向へ':'手前へ')+(v.bow.y<0?'・下へ':'・上へ')+'動いた'):((v.bow.x>0?'前へ':'後ろへ')+(v.bow.y<0?'・下へ':'・上へ')+'動いた')),v.bow.speed<0.4,fx(v.bow.speed,2)+' m/秒'));
+    h.push(`<div class="card"><h2>離れ</h2>${r.join('')}</div>`);}
+  h.push(``);
+  $('sum').innerHTML=h.join('');
+}
+function renderCam(){
+  const box=$('camBox');if(!box)return;const c=A.cam;
+  const r=[];
+  const nAuto=(REF&&REF.auto||[]).length,nMan=REF?REF.manual.length:0;
+  const SRC={sensor:['傾きセンサー（撮影中に記録）','いちばん正確'],lines:[`背景の縦の線 ${(c.used||[]).length}本（自動 ${nAuto}・タップ ${nMan}）`,'正確'],body:['立ち姿勢（足踏み〜胴造りの体の線）','背景に縦の線が無い時の方法']};
+  r.push(row('本当の鉛直（0°の基準）',c.g?SRC[c.src][0]:'求められない',c.g?(c.src==='body'?null:true):false,c.g?SRC[c.src][1]:'—'));
+  if(c.src==='body')r.push(``);
+  if(c.g){r.push(row('カメラの左右の傾き',Math.abs(c.roll)<1?'ほぼ水平':'傾いている（補正済み）',null,fx(Math.abs(c.roll))+'°'));
+    r.push(row('カメラの上下の向き',Math.abs(c.pitch)<3?'ほぼ水平':(c.pitch>0?'見下ろしている（補正済み）':'見上げている（補正済み）'),null,fx(Math.abs(c.pitch))+'°'));}
+  if(c.pm){r.push(row('体の面に対するカメラの角度',c.pm.ob<15?'ほぼ正対':c.pm.ob<35?'少し斜め（補正済み）':'斜めすぎる',c.pm.ob<15?true:c.pm.ob<35?null:false,fx(c.pm.ob,0)+'°'));
+    if(c.viewMismatch)r.push(row('撮った向き',`足踏みの線から見ると「${viewMode==='front'?'横から':'正面から'}」の動画のようです`,false,'要確認'));}
+  box.innerHTML=`
+    <canvas id="refCv" style="width:100%;display:block;border-radius:10px;touch-action:manipulation;background:#111"></canvas>
+    <div style="display:flex;gap:8px;margin:8px 0 4px"><button class="btn2" style="flex:1" onclick="clearManual()" ${nMan?'':'disabled'}>足した線を消す</button></div>
+    ${r.join('')}
+    <div class="lab">撮ったレンズ（画角）</div><div class="seg" id="lensSeg2"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="3">3×</button></div>
+    <div class="lab">身長（cm）</div><input id="hIn2" class="num" type="number" inputmode="numeric" min="120" max="220" value="${Math.round(bodyH)}">`;
+  segInit('lensSeg2',()=>lens,v=>{lens=v;LS.set('lens',v);segInit('lensSeg',()=>lens,()=>{});analyzeAll();drawAt($('vid').currentTime);});
+  $('hIn2').onchange=e=>{const v=+e.target.value;if(v>=120&&v<=220){bodyH=v;LS.set('h',v);analyzeAll();}};
+  drawRef();
+}
+function drawRef(){
+  const cv=$('refCv');if(!cv||!REF)return;const w=cv.clientWidth||300,s=w/REF.cv.width,hh=REF.cv.height*s;const dpr=devicePixelRatio||1;
+  cv.width=w*dpr;cv.height=hh*dpr;cv.style.height=hh+'px';const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.drawImage(REF.cv,0,0,w,hh);
+  const P=REF.P;const used=(A.cam.used||[]);
+  const line=(L,col)=>{const y0=L.x0,y1=L.x1;const xa=L.k*y0+L.b+P.W/2,xb=L.k*y1+L.b+P.W/2;g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();g.moveTo(xa*s,(y0+P.H/2)*s);g.lineTo(xb*s,(y1+P.H/2)*s);g.stroke();};
+  (REF.auto||[]).forEach(L=>line(L,used.includes(L)?'#22c55e':'rgba(200,200,200,.7)'));REF.manual.forEach(L=>line(L,used.includes(L)?'#3b82f6':'rgba(200,200,200,.7)'));
+  if(P&&P.mask){g.setLineDash([5,4]);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=1;const m=P.mask;g.strokeRect(m.x0*s,m.y0*s,(m.x1-m.x0)*s,(m.y1-m.y0)*s);g.setLineDash([]);}
+  const c=A.cam;if(c.heelB&&c.heelD){const q=p=>[p.x*REF.s*s,p.y*REF.s*s];g.strokeStyle='#f97316';g.lineWidth=3;g.beginPath();g.moveTo(...q(c.heelB));g.lineTo(...q(c.heelD));g.stroke();
+    g.fillStyle='#f97316';[c.heelB,c.heelD].forEach(p=>{g.beginPath();g.arc(...q(p),4,0,7);g.fill();});}
+  cv.onclick=e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)/s,y=(e.clientY-r.top)/s;
+    const saved=P.mask;P.mask=null;const L=phSnap(P,x,y);P.mask=saved;
+    if(!L){toast('そこにまっすぐな縦の縁が見つかりませんでした');return;}REF.manual.push(L);analyzeAll();drawAt($('vid').currentTime);};
+}
+function clearManual(){if(!REF)return;REF.manual=[];analyzeAll();drawAt($('vid').currentTime);}
+function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:99';document.body.appendChild(d);setTimeout(()=>d.remove(),2200);}
+function shootCheck(){
+  const key=[0,11,12,13,14,15,16,23,24,27,28];
+  const fr=frames.filter(f=>f.lm);if(!fr.length)return null;
+  const inFrame=fr.map(f=>key.every(k=>f.lm[k].x>vidW*0.01&&f.lm[k].x<vidW*0.99&&f.lm[k].y>vidH*0.01&&f.lm[k].y<vidH*0.99));
+  const cut=1-inFrame.filter(Boolean).length/fr.length;
+  const vis=mean(fr.map(f=>mean([11,12,13,14,15,16].map(k=>f.lm[k].v))));
+  const hgt=pct(fr.map(f=>{const ys=key.map(k=>f.lm[k].y);return (Math.max(...ys)-Math.min(...ys))/vidH;}),0.5);
+  const dense=frames.some(f=>f.dense);
+  return {landscape:vidW>vidH,cut,vis,hgt,dense,detect:fr.length/frames.length};
+}
+let rate=0.5;
+function setupPlayer(){
+  const v=$('vid');v.playbackRate=rate;
+  const s=$('seek');s.oninput=()=>{v.pause();v.currentTime=v.duration*s.value/1000;};
+  v.ontimeupdate=()=>{s.value=Math.round(v.currentTime/v.duration*1000);};
+  v.onplay=()=>{$('playBtn').textContent='❚❚';tick();};v.onpause=()=>{$('playBtn').textContent='▶';drawAt(v.currentTime);};
+  v.onseeked=()=>drawAt(v.currentTime);
+  $('chart').onclick=e=>{const r=$('chart').getBoundingClientRect();jump((e.clientX-r.left)/r.width*v.duration);};
+  window.onresize=()=>{drawAt(v.currentTime);drawChart();};
+}
+function togglePlay(){const v=$('vid');if(v.paused){if(v.ended)v.currentTime=0;v.play();}else v.pause();}
+function cycleRate(){rate=rate===0.5?1:rate===1?0.25:0.5;$('vid').playbackRate=rate;$('rateBtn').textContent=rate+'×';}
+function jump(t){const v=$('vid');v.pause();v.currentTime=Math.max(0,Math.min(v.duration-0.01,t));window.scrollTo({top:0,behavior:'smooth'});}
+function tick(){const v=$('vid');drawAt(v.currentTime);if(!v.paused)requestAnimationFrame(tick);}
+function idxAt(t){let best=0,bd=1e9;frames.forEach((f,i)=>{const d=Math.abs(f.t-t);if(d<bd){bd=d;best=i;}});return best;}
+function drawAt(t){
+  const v=$('vid'),c=$('ov');const rw=v.clientWidth,rh=v.clientHeight;if(!rw||!vidW||!A)return;
+  const dpr=devicePixelRatio||1;c.width=rw*dpr;c.height=rh*dpr;c.style.width=rw+'px';c.style.height=rh+'px';
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,rw,rh);
+  const s=Math.min(rw/vidW,rh/vidH),ox=(rw-vidW*s)/2,oy=(rh-vidH*s)/2;
+  const i=idxAt(t),f=frames[i];
+  $('nowT').textContent=fx(t);
+  if(!f||!f.lm){$('nowM').innerHTML='<div class="sub">この時点では骨格を読み取れていません</div>';drawChart(t);return;}
+  const P2=p=>[ox+p.x*s,oy+p.y*s];
+  const bowSet=[11,13,15],drawSet=[12,14,16];
+  g.lineCap='round';
+  BONES.forEach(([a,b])=>{if(f.lm[a].v<0.3||f.lm[b].v<0.3)return;
+    const col=bowSet.includes(a)&&bowSet.includes(b)?'#facc15':drawSet.includes(a)&&drawSet.includes(b)?'#60a5fa':'rgba(255,255,255,.85)';
+    g.strokeStyle=col;g.lineWidth=col==='rgba(255,255,255,.85)'?3:4;g.beginPath();g.moveTo(...P2(f.lm[a]));g.lineTo(...P2(f.lm[b]));g.stroke();});
+  [11,12,13,14,15,16,23,24,25,26,27,28,0].forEach(k=>{if(f.lm[k].v<0.3)return;g.fillStyle='#22d3ee';g.beginPath();g.arc(...P2(f.lm[k]),3.5,0,7);g.fill();});
+  const arrow=(k)=>{const a=A.acc2[k]&&A.acc2[k][i];if(!a||f.lm[k].v<0.3)return;const m=Math.hypot(a.x,a.y);if(m<1e-6)return;
+    const L=Math.min(60,m*s*0.02);if(L<4)return;const [x0,y0]=P2(f.lm[k]);const ux=a.x/m,uy=a.y/m;const x1=x0+ux*L,y1=y0+uy*L;
+    g.strokeStyle='#ef4444';g.fillStyle='#ef4444';g.lineWidth=2.5;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();
+    g.beginPath();g.moveTo(x1,y1);g.lineTo(x1-ux*7-uy*4,y1-uy*7+ux*4);g.lineTo(x1-ux*7+uy*4,y1-uy*7-ux*4);g.closePath();g.fill();};
+  [15,16,13,14].forEach(arrow);
+  const S=A.series;
+  const phase=A.top!=null&&A.hanare!=null?(i<A.top?'打起しまで':i<A.hanare?'引分け〜会':'離れ・残心'):'';
+  $('nowM').innerHTML=`${phase?`<div class="sub" style="margin-bottom:2px">${phase}</div>`:''}
+    <div class="mrow"><span>馬手の手首の速さ</span><b>${fx(S.vdWr[i],2)} m/秒</b></div>
+    <div class="mrow"><span>弓手の手首の速さ</span><b>${fx(S.vbWr[i],2)} m/秒</b></div>
+    <div class="mrow"><span>馬手の肘の速さ</span><b>${fx(S.vdEl[i],2)} m/秒</b></div>
+    ${S.shDiff[i]!=null?`<div class="mrow"><span>肩の高さの差</span><b>${fx(Math.abs(S.shDiff[i]))} cm（${S.shDiff[i]>=0?'弓手':'馬手'}が高い）</b></div>`:''}
+    ${S.torso[i]!=null?`<div class="mrow"><span>胴の傾き</span><b>${fx(Math.abs(S.torso[i]))}°</b></div>`:''}`;
+  drawChart(t);drawTop(i);
+}
+function drawTop(i){
+  const c=$('topv');if(!c)return;const f=frames[i];const dpr=devicePixelRatio||1,S=150;c.width=S*dpr;c.height=S*dpr;
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
+  if(!A.angOK||!f||!f.lm){g.fillStyle='#9ca3af';g.font='11px sans-serif';g.textAlign='center';g.fillText('補正できていません',S/2,S/2);return;}
+  const P={};[0,11,12,13,14,15,16,23,24,25,26,27,28,29,30].forEach(k=>{if(f.lm[k].v>0.3)P[k]=A.R(f.lm[k]);});
+  if(!P[23]||!P[24])return;const hc=mid(P[23],P[24]);const sc=S/225;
+  const X=p=>S/2+(p.x-hc.x)*sc,Y=p=>S-102*sc-(p.y-hc.y)*sc;
+  g.setLineDash([3,3]);g.strokeStyle='#9ca3af';g.lineWidth=1;g.beginPath();g.moveTo(X(hc),4);g.lineTo(X(hc),S-4);g.stroke();g.setLineDash([]);
+  if(P[29]&&P[30]){const yb=Y({y:(P[29].y+P[30].y)/2});g.strokeStyle='#e5e7eb';g.beginPath();g.moveTo(6,yb);g.lineTo(S-6,yb);g.stroke();}
+  const seg=(a,b,col,w)=>{if(!P[a]||!P[b])return;g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(X(P[a]),Y(P[a]));g.lineTo(X(P[b]),Y(P[b]));g.stroke();};
+  [[11,23],[12,24],[23,25],[25,27],[24,26],[26,28],[0,11],[0,12]].forEach(([a,b])=>seg(a,b,'#9ca3af',2));
+  seg(11,12,'#2563eb',3);seg(23,24,'#16a34a',3);seg(11,13,'#ca8a04',3);seg(13,15,'#ca8a04',3);seg(12,14,'#60a5fa',3);seg(14,16,'#60a5fa',3);
+}
+function drawChart(tNow){
+  const c=$('chart');if(!c||!frames.length||!A)return;const w=c.clientWidth,h=c.clientHeight;if(!w)return;const dpr=devicePixelRatio||1;
+  c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const dur=$('vid').duration||frames[frames.length-1].t||1;const X=t=>t/dur*w;
+  if(A.top!=null&&A.hanare!=null){g.fillStyle='rgba(250,204,21,.22)';g.fillRect(X(frames[A.top].t),0,X(frames[A.hanare].t)-X(frames[A.top].t),h);}
+  const S=A.series;const vmax=Math.max(0.5,...[...S.vbWr,...S.vdWr,...S.vdEl].filter(x=>x!=null));
+  g.strokeStyle='#e5e7eb';g.lineWidth=1;for(let k=1;k<4;k++){g.beginPath();g.moveTo(0,h*k/4);g.lineTo(w,h*k/4);g.stroke();}
+  const line=(arr,col)=>{g.strokeStyle=col;g.lineWidth=2;g.beginPath();let on=false;arr.forEach((v,i)=>{if(v==null){on=false;return;}const x=X(frames[i].t),y=h-4-(v/vmax)*(h-12);if(!on){g.moveTo(x,y);on=true;}else g.lineTo(x,y);});g.stroke();};
+  line(S.vbWr,'#ca8a04');line(S.vdWr,'#2563eb');line(S.vdEl,'#16a34a');
+  g.fillStyle='#6b7280';g.font='10px sans-serif';g.fillText(fx(vmax,1)+' m/秒',4,11);
+  if(tNow!=null){g.strokeStyle='#111827';g.lineWidth=1.5;g.beginPath();g.moveTo(X(tNow),0);g.lineTo(X(tNow),h);g.stroke();}
+}
+window.__pose={analyzeAll,setSens:v=>{SENS=v;},setFrames:(fr,w,h)=>{frames=fr;vidW=w;vidH=h;},getA:()=>A,setRef:cv=>{REF={cv,s:cv.width/vidW,manual:[]};},setView:v=>{viewMode=v;},setLens:v=>{lens=v;},setH:v=>{bodyH=v;},drawTop:i=>drawTop(i)};
+</script>
+</body>
+</html>
