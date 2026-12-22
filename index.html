@@ -84,7 +84,8 @@ const CONFIG = {
 const SKEY = 'kyudo_session';
 const APFX = 'app:';
 const frame = document.getElementById('app');
-const SHELL_VER = '4.2.5';
+const SHELL_VER = '4.2.6';
+const APP_BUILD = '4.4.9';   // いっしょに出したアプリの番号（起動してすぐ出す）
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 const diag = { load: 0, got: [], ng: [], err: [] };
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -138,8 +139,17 @@ function fetchVer(){
       }).catch(() => {});
   }catch(e){}
 }
-// 確かめられた番号だけを出す（前に開いたときの古い番号は出さない）
+let verNow = '', verHold = 0, verGot = false;
+function verMax(a, b){ const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number); for(let i = 0; i < 4; i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? a : b; } return a || b; }
+function firstVer(){ let a = ''; try{ a = localStorage.getItem('kyudo-appver') || ''; }catch(e){} showVer(/^[0-9.]{1,20}$/.test(a) ? verMax(a, APP_BUILD) : APP_BUILD); }
+// アプリ自身が番号を知らせてきたら、それに合わせてから閉じる。変わったときは見えるように少しだけ残す
+function endSplash(){
+  const t0 = Date.now();
+  const f = () => { const n = Date.now(); if((!verGot && n - t0 < 2500) || n < verHold) return setTimeout(f, 50); hideSplash(); };
+  f();
+}
 function showVer(v){
+  verNow = v || '';
   const t = v ? 'ver. ' + v : '';
   ['splash-ver', 'login-ver'].forEach(id => { const el = $(id); if(el) el.textContent = t; });
 }
@@ -410,8 +420,8 @@ window.addEventListener('message', ev => {
   if(m.type !== 'store') logDbg('受信 ' + m.type + (m.message ? ' ' + m.message : ''));
   appWin = ev.source; appOrigin = ev.origin;
   switch(m.type){
-    case 'app-ver':       if(!offMode && m.v && /^[0-9.]{1,20}$/.test(String(m.v))){ try{ localStorage.setItem('kyudo-appver', String(m.v)); }catch(e){} showVer(m.v); } break;
-    case 'hello':         storeReady.then(() => { hideSplash(); send({ type: 'auth', session: getSession(), store: appStore(), shellVer: SHELL_VER, sab: safeBottom() }); }); setTimeout(maybeShowInstall, 4000); setTimeout(fetchCopy, 12000); break;
+    case 'app-ver':       if(!offMode && m.v && /^[0-9.]{1,20}$/.test(String(m.v))){ try{ localStorage.setItem('kyudo-appver', String(m.v)); }catch(e){} if(String(m.v) !== verNow) verHold = Date.now() + 700; verGot = true; showVer(m.v); } break;
+    case 'hello':         storeReady.then(() => { if(offMode) hideSplash(); else endSplash(); send({ type: 'auth', session: getSession(), store: appStore(), shellVer: SHELL_VER, sab: safeBottom() }); }); setTimeout(maybeShowInstall, 4000); setTimeout(fetchCopy, 12000); break;
     case 'store':         appStoreSet(m.key, m.value); break;
     case 'error':         diag.err.push(String(m.message || '').slice(0, 120)); break;
     case 'need-login':    if(!offMode) showLogin(''); else if(navigator.onLine){ noCopy = true; goOnline(); } break;
@@ -670,6 +680,7 @@ if('serviceWorker' in navigator){
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
 
+firstVer();
 fetchVer();
 reloadApp();
 </script>
