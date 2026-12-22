@@ -84,7 +84,7 @@ const CONFIG = {
 const SKEY = 'kyudo_session';
 const APFX = 'app:';
 const frame = document.getElementById('app');
-const SHELL_VER = '4.0.1';
+const SHELL_VER = '4.2.1';
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 const diag = { load: 0, got: [], ng: [], err: [] };
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -150,6 +150,7 @@ function showDiag(){
     (diag.err.length ? ' / エラー ' + diag.err.slice(-2).join(' | ') : '') + (diag.net ? ' / 接続 ' + diag.net : '');
 }
 let STORE = {};
+let COPY = null; // 圏外用に端末へ保存したアプリの画面 {v, html, at}
 let IDB = null;
 const storeReady = new Promise(res => {
   const done = () => res();
@@ -161,7 +162,7 @@ const storeReady = new Promise(res => {
       const tx = IDB.transaction('kv', 'readonly'), os = tx.objectStore('kv');
       const kr = os.getAllKeys(), vr = os.getAll();
       tx.oncomplete = () => {
-        (kr.result || []).forEach((k, i) => { STORE[k] = vr.result[i]; });
+        (kr.result || []).forEach((k, i) => { if(k === '_appcopy') COPY = vr.result[i]; else STORE[k] = vr.result[i]; });
         try{
           const moved = [];
           for(let i = 0; i < localStorage.length; i++){
@@ -247,7 +248,7 @@ function lsSet(k, v){
   }
 }
 function appStoreClear(){
-  STORE = {};
+  STORE = {}; COPY = null; try{ caches.delete(MEDIA); }catch(e){}
   if(IDB){ try{ IDB.transaction('kv', 'readwrite').objectStore('kv').clear(); }catch(e){} }
   try{
     const ks = [];for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.indexOf(APFX) === 0) ks.push(k); }
@@ -259,21 +260,114 @@ function $(id){ return document.getElementById(id); }
 function getSession(){ try{ return localStorage.getItem(SKEY) || ''; }catch(e){ return ''; } }
 function setSession(v){ try{ v ? localStorage.setItem(SKEY, v) : localStorage.removeItem(SKEY); }catch(e){} try{ idbPut('_session', v || null); }catch(e){} }
 
+// ---- 圏外でも開けるようにする ----
+let noCopy = false, offMode = false, offTimer = null, backTimer = null, copyBusy = false;
+async function fetchCopy(){
+  const tok = getSession();
+  if(copyBusy || offMode || !tok || !IDB) return;
+  let v = ''; try{ v = localStorage.getItem('kyudo-appver') || ''; }catch(e){}
+  if(COPY && COPY.html && v && COPY.v === v && COPY.sv === SHELL_VER && Date.now() - (COPY.at || 0) < 7 * 864e5) return;
+  copyBusy = true;
+  try{
+    const r = await fetch(CONFIG.APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'app_copy', token: tok }), redirect: 'follow', cache: 'no-store' });
+    const j = await r.json();
+    if(j && j.ok && typeof j.html === 'string' && j.html.length > 100000 && /<\/html>\s*$/i.test(j.html)){
+      COPY = { v: String(j.v || ''), sv: SHELL_VER, html: j.html, at: Date.now() }; idbPut('_appcopy', COPY);
+      try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
+    }
+  }catch(e){}
+  copyBusy = false;
+}
+// 保存してある画面からも、電波が入ればサーバーとやり取りできるようにする
+const OFF_STUB = '<script>window.__OFFLINE_COPY=true;(function(){var U=' + JSON.stringify(CONFIG.APP_URL) + ';' +
+  'function call(n,a,st){var c=new AbortController(),t=setTimeout(function(){c.abort();},120000);' +
+  'if(navigator.onLine===false){clearTimeout(t);setTimeout(function(){if(st.f)st.f(new Error("offline"));},30);return;}' +
+  'fetch(U,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"rpc",n:n,a:a}),redirect:"follow",cache:"no-store",signal:c.signal}).then(function(r){return r.json();}).then(function(j){clearTimeout(t);if(!j||!j.ok)throw new Error((j&&j.error)||"server");if(st.s)st.s(j.r);}).catch(function(e){clearTimeout(t);if(st.f)st.f(e);});}' +
+  'window.google={script:{run:(function(){function mk(st){return new Proxy({},{get:function(_,n){' +
+  'if(n==="withSuccessHandler")return function(h){return mk(Object.assign({},st,{s:h}));};' +
+  'if(n==="withFailureHandler")return function(h){return mk(Object.assign({},st,{f:h}));};' +
+  'if(n==="withUserObject")return function(){return mk(st);};' +
+  'return function(){call(n,Array.prototype.slice.call(arguments),st);};}});}return mk({});})()}};})();<\/script>';
+function canOffline(){ return !!(COPY && COPY.html && getSession() && STORE.kudo_cache); }
+function openOffline(){
+  if(offMode || noCopy || appWin || !canOffline()) return false;
+  offMode = true; clearTimeout(loadRetryT); clearTimeout(splashTimer); clearTimeout(offTimer);
+  const h = COPY.html, i = h.search(/<head[^>]*>/i);
+  const at = i < 0 ? 0 : i + h.slice(i).match(/<head[^>]*>/i)[0].length;
+  const page = h.slice(0, at) + OFF_STUB + h.slice(at);
+  const put = () => { frame.removeAttribute('src'); frame.srcdoc = page; };
+  const alive = () => { try{ return frame.contentWindow.__OFFLINE_COPY === true; }catch(e){ return false; } };
+  put();
+  // 前の読み込みに割り込まれて出ていなければ、出し直す
+  let tries = 0; const iv = setInterval(() => { if(!offMode || appWin || ++tries > 8){ clearInterval(iv); return; } if(!alive()) put(); }, 1200);
+  clearInterval(backTimer); backTimer = setInterval(checkBack, 60000);
+  // 保存した画面が動かないときは、いつもの開き方に戻す
+  setTimeout(() => { if(offMode && !appWin){ noCopy = true; offMode = false; frame.removeAttribute('srcdoc'); reloadApp(); } }, 12000);
+  return true;
+}
+async function serverVer(){
+  try{
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+    const r = await fetch(CONFIG.APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'ver' }), redirect: 'follow', cache: 'no-store', signal: c.signal });
+    const j = await r.json(); clearTimeout(t); return j && j.ok ? String(j.v || '?') : '';
+  }catch(e){ return ''; }
+}
+let newVer = false;
+async function checkBack(){ // 電波が入っている間に、送り残しを送り、アプリが新しくなっていないか見る
+  if(!offMode || !navigator.onLine) return;
+  shellSync();
+  const v = await serverVer();
+  if(v && v !== '?' && COPY && v !== COPY.v) newVer = true;
+}
+function goOnline(){
+  clearInterval(backTimer);
+  setTimeout(() => { newVer = false; offMode = false; appWin = null; appOrigin = ''; frame.removeAttribute('srcdoc'); reloadApp(); }, 1200);
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden && offMode && newVer && navigator.onLine) goOnline(); });
+
+// ---- 写真を端末に取っておく ----
+const MEDIA = 'kyudo-media', imgKeyOf = id => './__img/' + encodeURIComponent(id);
+let keeping = false, viaServer = 0;
+async function imgFetch(id){
+  try{ const r = await fetch('https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w1200', { credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if(r.ok && /^image\//.test(r.headers.get('content-type') || '')) return await r.blob(); }catch(e){}
+  if(viaServer >= 8 || !getSession()) return null; viaServer++;
+  try{ const r = await fetch(CONFIG.APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'rpc', n: 'apiMediaFile', a: [id, getSession()] }), redirect: 'follow' });
+    const j = await r.json(), f = j && j.r; if(!f || !f.ok || !/^image\//.test(f.mime || '')) return null;
+    const b = atob(f.b64), u = new Uint8Array(b.length); for(let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Blob([u], { type: f.mime }); }catch(e){ return null; }
+}
+async function imgKeep(ids){
+  if(keeping || !window.caches || !Array.isArray(ids)) return; keeping = true;
+  try{
+    ids = ids.filter(x => /^[\w-]{10,}$/.test(String(x))).slice(0, 120);
+    const c = await caches.open(MEDIA), want = new Set(ids.map(id => new URL(imgKeyOf(id), location.href).href));
+    for(const id of ids){ if(!navigator.onLine) break; if(await c.match(imgKeyOf(id))) continue; const b = await imgFetch(id); if(b) await c.put(imgKeyOf(id), new Response(b, { headers: { 'Content-Type': b.type } })); }
+    for(const q of await c.keys()) if(!want.has(q.url)) await c.delete(q);
+  }catch(e){}
+  keeping = false;
+}
+async function imgGet(id){ let blob = null; try{ const r = await (await caches.open(MEDIA)).match(imgKeyOf(id)); if(r) blob = await r.blob(); }catch(e){} send({ type: 'img-res', id, blob }); }
+
 let loadRetryT = null;
-function reloadApp(){
+async function reloadApp(){
+  if(offMode) return;
+  clearTimeout(offTimer); clearTimeout(loadRetryT); clearTimeout(splashTimer);
   $('offline').hidden = true; $('splash').hidden = false;
-  clearTimeout(loadRetryT);
-  loadRetryT = setTimeout(() => { if(!appWin) reloadApp(); }, navigator.onLine ? 25000 : 8000);
   $('splash-sub').textContent = '読み込み中…'; $('splash-retry').hidden = true;
-  clearTimeout(splashTimer);
+  await storeReady;
+  if(appWin || offMode) return;
+  if(navigator.onLine === false && openOffline()) return;
+  loadRetryT = setTimeout(() => { if(!appWin) reloadApp(); }, navigator.onLine ? 25000 : 8000);
   splashTimer = setTimeout(() => {
     $('splash-sub').textContent = '時間がかかっています…'; $('splash-retry').hidden = false; showDiag(); netCheck();
   }, 15000);
+  offTimer = setTimeout(() => { if(!appWin && !offMode) openOffline(); }, 9000);   // 電波が弱くて進まないときは、保存してある画面で開く
   frame.src = CONFIG.APP_URL + (CONFIG.APP_URL.indexOf('?') >= 0 ? '&' : '?') + 'shell=1';
 }
 function hideSplash(){ clearTimeout(splashTimer); $('splash').hidden = true; }
 
 function fromOurApp(ev){
+  if(offMode) return ev.origin === location.origin && ev.source === frame.contentWindow;
   if(!CONFIG.APP_ORIGIN.test(ev.origin)) return false;
   let w = ev.source;
   for(let i = 0; i < 4 && w; i++){
@@ -308,13 +402,15 @@ window.addEventListener('message', ev => {
   if(m.type !== 'store') logDbg('受信 ' + m.type + (m.message ? ' ' + m.message : ''));
   appWin = ev.source; appOrigin = ev.origin;
   switch(m.type){
-    case 'app-ver':       if(m.v && /^[0-9.]{1,20}$/.test(String(m.v))){ try{ localStorage.setItem('kyudo-appver', String(m.v)); }catch(e){} showVer(); } break;
-    case 'hello':         storeReady.then(() => { hideSplash(); send({ type: 'auth', session: getSession(), store: appStore(), shellVer: SHELL_VER }); }); setTimeout(maybeShowInstall, 4000); break;
+    case 'app-ver':       if(!offMode && m.v && /^[0-9.]{1,20}$/.test(String(m.v))){ try{ localStorage.setItem('kyudo-appver', String(m.v)); }catch(e){} showVer(); } break;
+    case 'hello':         storeReady.then(() => { hideSplash(); send({ type: 'auth', session: getSession(), store: appStore(), shellVer: SHELL_VER }); }); setTimeout(maybeShowInstall, 4000); setTimeout(fetchCopy, 12000); break;
     case 'store':         appStoreSet(m.key, m.value); break;
     case 'error':         diag.err.push(String(m.message || '').slice(0, 120)); break;
-    case 'need-login':    showLogin(''); break;
+    case 'need-login':    if(!offMode) showLogin(''); else if(navigator.onLine){ noCopy = true; goOnline(); } break;
+    case 'img-keep':      imgKeep(m.ids); break;
+    case 'img-get':       imgGet(String(m.id || '')); break;
     case 'session':       setSession(m.session); hideLogin(); break;
-    case 'clear-session': setSession(''); break;
+    case 'clear-session': if(!offMode) setSession(''); break;
     case 'login-error':   showLogin(m.message || 'ログインできませんでした'); break;
     case 'badge':         setBadge(m.count); break;
     case 'push-status':   pushStatus(); break;
@@ -326,7 +422,7 @@ window.addEventListener('message', ev => {
     case 'share-prep':    sharePrep(m); break;
     case 'save':          send({ type: 'save-ack', id: m.id }); saveFromApp(m); break;
     case 'logout':
-      setSession(''); appStoreClear(); setBadge(0);
+      setSession(''); appStoreClear(); setBadge(0); if(offMode){ offMode = false; clearInterval(backTimer); frame.removeAttribute('srcdoc'); }
       try{ google.accounts.id.disableAutoSelect(); }catch(e){}
       reloadApp(); break;
   }
@@ -512,7 +608,7 @@ let bip = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; setTimeout(maybeShowInstall, 1500); });
 window.addEventListener('appinstalled', () => { $('installbar').hidden = true; bip = null; });
 function maybeShowInstall(){
-  if(isStandalone() || !appWin) return;
+  if(isStandalone() || !appWin || offMode) return;
   if(typingInApp()){ setTimeout(maybeShowInstall, 15000); return; }
   if(Date.now() - lsNum('install_closed') < 7 * 864e5) return;
   const ua = navigator.userAgent;
@@ -559,7 +655,7 @@ if(window.visualViewport){
 }
 function typingInApp(){ return document.activeElement === frame; }
 
-window.addEventListener('online', () => { if(!appWin) reloadApp(); });
+window.addEventListener('online', () => { if(offMode) setTimeout(checkBack, 1500); else if(!appWin) reloadApp(); });
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });

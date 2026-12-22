@@ -1,13 +1,13 @@
-const CACHE = 'kyudo-shell-v43';
+const CACHE = 'kyudo-shell-v46';
 const FILES = ['./', './index.html', './az.html', './pose.html', './manifest.webmanifest',
   './k2-192.png', './k2-512.png', './k2-maskable-512.png', './k2-apple-180.png', './k2-badge-72.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => caches.open(CACHE)).then(c => c.add(new Request('./chart.umd.min.js', { cache: 'reload' })).catch(() => {})).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== 'kyudo-media' && k !== 'kyudo-badge').map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
@@ -18,10 +18,18 @@ self.addEventListener('fetch', e => {
   if(url.searchParams.has('probe')) return;
   const fresh = req.mode === 'navigate' || /\.(webmanifest|html)$/.test(url.pathname) || url.pathname.endsWith('/');
   if(fresh){
-    e.respondWith(fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then(r => {
+    const net = fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then(r => {
       if(r && r.ok){ const c = r.clone(); caches.open(CACHE).then(ca => ca.put(req, c)); }
       return r;
-    }).catch(() => caches.match(req, { ignoreSearch: true })));
+    });
+    e.respondWith((async () => {
+      const saved = async () => (await caches.match(req, { ignoreSearch: true })) || (url.pathname.endsWith('/') ? await caches.match('./index.html') : undefined);
+      // 電波が弱くて返事が来ないときは、4秒で保存してある画面を出す
+      const slow = new Promise(res => setTimeout(() => res(null), 4000));
+      let r = null; try{ r = await Promise.race([net, slow]); }catch(err){}
+      if(r) return r;
+      return (await saved()) || net;
+    })());
     return;
   }
   e.respondWith(caches.open(CACHE).then(async c => {

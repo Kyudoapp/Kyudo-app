@@ -198,7 +198,7 @@ async function tvEnsure(kind){
     if(typeof Vision==='undefined'){for(const b of TV_BASES){try{await loadJs(b+'vision_bundle.js');if(typeof Vision!=='undefined'){TV.base=b;break;}}catch(e){}}}
     if(typeof Vision==='undefined')throw new Error('tv');
     const fs=await Vision.FilesetResolver.forVisionTasks(TV.base+'wasm');
-    const mk=d=>Vision.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:TV_MODEL[kind],delegate:d},runningMode:'VIDEO',numPoses:5,
+    const mk=d=>Vision.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:TV_MODEL[kind],delegate:d},runningMode:'VIDEO',numPoses:3,
       minPoseDetectionConfidence:0.4,minPosePresenceConfidence:0.4,minTrackingConfidence:0.5,outputSegmentationMasks:false});
     if(TV.pl){try{TV.pl.close();}catch(e){}TV.pl=null;}
     let pl=null;
@@ -300,7 +300,7 @@ async function analyze(file,opt){
     $('busyT').textContent='写っている人を探しています…';
     const goOn=await choosePerson(dur,MBI);
     if(!goOn){$('busy').hidden=true;reset();return;}
-    PREP.reset();pose.reset&&pose.reset();
+    PREP.reset();pose.reset&&pose.reset();trackStart();
     $('busyT').textContent='骨格を読み取っています…';
     const onFrame=async(t,src,refEl)=>{
       const s0=performance.now();
@@ -327,6 +327,7 @@ async function analyze(file,opt){
         await Promise.race([once(xv,'loadeddata'),new Promise((_,j)=>setTimeout(()=>j(new Error('video')),15000))]);
         await extractFrames(xv,0,dur-0.001,1/fps,(t,src)=>onFrame(t,src,xv));
       }
+      linkBack();
       let tH=roughHanare();
       if(tH!=null){
         $('busyT').textContent='離れの瞬間を探しています…';
@@ -334,7 +335,8 @@ async function analyze(file,opt){
         if(au&&Math.abs(au.t-tH)<0.6){RELA=au.t;tH=au.t;}
         $('busyT').textContent='離れの前後を細かく読んでいます…';
         const t0=Math.max(0,tH-0.45),t1=Math.min(dur-0.001,tH+0.45);
-        pose.reset&&pose.reset();PREP.keepRoi=true;
+        pose.reset&&pose.reset();
+        {const nr=frames.filter(f=>f.lm&&f.t<=t0+0.2).pop()||frames.find(f=>f.lm);if(nr){LAST={t:t0,lm:nr.lm,h:LAST.h};PREP.roi=null;followRoi();}}PREP.keepRoi=true;
         const before=frames;frames=[];
         await dense(t0,t1,async(t,src)=>{const fr=await poseOn(src,t);fr.dense=true;frames.push(fr);
           $('busyP').style.width=Math.round(80+Math.min(1,(t-t0)/(t1-t0))*20)+'%';$('busyS').textContent=`離れの前後 ${frames.length} コマ`;});
@@ -342,17 +344,17 @@ async function analyze(file,opt){
         frames=before.filter(f=>f.t<t0+0.05||f.t>t1-0.05).concat(dn.slice(3)).sort((a,b)=>a.t-b.t);
       }
     }finally{if(xv){try{xv.pause();xv.removeAttribute('src');xv.load();xv.remove();}catch(e){}}}
+    if(frames.filter(f=>f.lm).length<8)throw new Error('noperson');
     cleanFrames();
     trimToShot();
     $('busyP').style.width='100%';
-    if(frames.filter(f=>f.lm).length<Math.max(3,frames.length*0.3))throw new Error('noperson');
     if(CMP.on){analyzeAll();cmpStore();return;}
     $('busy').hidden=true;$('view').hidden=false;
     v.currentTime=0;setupPlayer();analyzeAll();drawAt(0);
   }catch(e){
     $('busy').hidden=true;$('start').hidden=false;
     alert(e.message==='load'?'解析の部品を読み込めませんでした。電波の良い所でもう一度お試しください。':
-          e.message==='noperson'?'人の骨格を読み取れませんでした。全身がはっきり写った動画でお試しください。':
+          e.message==='noperson'?'選んだ人を追いかけられませんでした。会のあたりの場面で、もう一度その人をタップしてみてください。':
           e.message==='video'?'この動画を開けませんでした。':'解析できませんでした（'+e.message+'）');
   }
 }
@@ -397,7 +399,7 @@ async function audioRelease(file,MBI,tG){
 }
 let RELA=null;
 const PREP={cv:null,ctx:null,roi:null,keepRoi:false,gain:null,lut:null,
-  reset(){this.roi=null;this.keepRoi=false;this.gain=null;this.lut=null;}};
+  reset(){this.roi=null;this.keepRoi=false;this.lost=0;this.vk=0;this.gain=null;this.lut=null;}};
 function prepFrame(v){
   const W=vidW,H=vidH;let r=PREP.roi||{x:0,y:0,w:W,h:H};
   const MAX=r===PREP.roi?640:960,sc=Math.min(MAX/Math.max(r.w,r.h),r===PREP.roi?3:1);
@@ -421,71 +423,144 @@ function prepFrame(v){
   if(PREP.lut){const im=c.getImageData(0,0,cw,ch),d=im.data,L=PREP.lut;for(let i=0;i<d.length;i+=4){d[i]=L[d[i]];d[i+1]=L[d[i+1]];d[i+2]=L[d[i+2]];}c.putImageData(im,0,0);}
   return {img:cv,map:(nx,ny)=>({x:r.x+nx*r.w,y:r.y+ny*r.h}),roi:r};
 }
-function updateRoi(lm){
-  if(PREP.keepRoi&&PREP.roi)return;
-  if(!lm){return;}
-  const pts=lm.filter(p=>p.v>0.4);if(pts.length<8)return;
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);});
-  const h=y1-y0,w=x1-x0;
-  if(PREP.roi||h>vidH*0.55)return;
-  const side=Math.max(h*1.9,w*2.4,Math.min(vidW,vidH)*0.3);
-  const cx=(x0+x1)/2,cy=(y0+y1)/2-h*0.08;
-  const rw=Math.min(vidW,side*1.15),rh=Math.min(vidH,side);
-  PREP.roi={x:Math.max(0,Math.min(vidW-rw,cx-rw/2)),y:Math.max(0,Math.min(vidH-rh,cy-rh/2)),w:rw,h:rh};
-  try{pose.reset&&pose.reset();}catch(e){}
-}
 let _lastRes=null;
 
 // ===== 解析する人を決めて、ずっとその人を追う =====
-let TRK=null;
+// PICK＝タップで選んだ人（その時刻と骨格）／LAST＝最後に本人と確かめた骨格
+let PICK=null,LAST=null;
 function trkOf(P){const pts=P.filter((p,i)=>i<=32&&p.v>0.3);if(pts.length<6)return null;
   const ys=pts.map(p=>p.y),xs=pts.map(p=>p.x);const h=Math.max(...ys)-Math.min(...ys);
-  const c=[11,12,23,24].map(i=>P[i]).filter(p=>p&&p.v>0.3);const cx=c.length?c.reduce((s,p)=>s+p.x,0)/c.length:(Math.min(...xs)+Math.max(...xs))/2;
-  const cy=c.length?c.reduce((s,p)=>s+p.y,0)/c.length:(Math.min(...ys)+Math.max(...ys))/2;
-  return {x:cx,y:cy,h:Math.max(10,h),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};}
-function trkPick(Ps){
-  let best=-1,bs=1e9;
-  Ps.forEach((P,i)=>{const o=trkOf(P);if(!o)return;const d=Math.hypot(o.x-TRK.x,o.y-TRK.y)/TRK.h,sz=Math.abs(Math.log(o.h/TRK.h));const sc=d+0.6*sz;if(sc<bs){bs=sc;best=i;}});
-  if(best<0||bs>0.7)return -1;
-  const o=trkOf(Ps[best]);TRK={x:TRK.x*0.4+o.x*0.6,y:TRK.y*0.4+o.y*0.6,h:TRK.h*0.7+o.h*0.3};
-  return best;}
-async function frameAt(t,MBI){
-  if(MBI){for await(const w of MBI.sink.canvasesAtTimestamps([t])){if(w)return {src:prepFrame(w.canvas),cv:w.canvas};}return null;}
-  const v=$('vid');v.currentTime=t;await Promise.race([once(v,'seeked'),new Promise(r=>setTimeout(r,1500))]);
-  const cv=document.createElement('canvas');cv.width=vidW;cv.height=vidH;cv.getContext('2d').drawImage(v,0,0,vidW,vidH);return {src:prepFrame(cv),cv};}
-// 写っている人が2人以上なら、どの人を解析するかタップしてもらう
-async function choosePerson(dur,MBI){
-  TRK=null;if(ENGINE!=='tv')return true;
-  for(const t of [Math.min(1,dur*0.1),dur*0.3,dur*0.55]){
-    let fr=null;try{fr=await frameAt(t,MBI);}catch(e){fr=null;}if(!fr)continue;
-    TV.ts+=34;let r=null;try{r=TV.pl.detectForVideo(fr.src.img,TV.ts);}catch(e){r=null;}
-    const Ps=((r&&r.landmarks)||[]).map(lm=>lm.map(p=>{const q=fr.src.map(p.x,p.y);return {x:q.x,y:q.y,v:p.visibility==null?0.9:p.visibility};})).filter(P=>trkOf(P));
-    if(!Ps.length)continue;
-    if(Ps.length===1){TRK=trkOf(Ps[0]);return true;}
-    const k=await tapPick(fr.cv,Ps.map(trkOf));if(k<0)return false;
-    TRK=trkOf(Ps[k]);return true;
-  }
-  return true;
+  const c=[11,12,23,24].map(i=>P[i]);const cx=c.reduce((s,p)=>s+p.x,0)/4,cy=c.reduce((s,p)=>s+p.y,0)/4;
+  const torso=Math.hypot((P[11].x+P[12].x-P[23].x-P[24].x)/2,(P[11].y+P[12].y-P[23].y-P[24].y)/2);
+  return {x:cx,y:cy,h:Math.max(10,h,torso*2.6),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};}
+const midPt=(P,a,b)=>({x:(P[a].x+P[b].x)/2,y:(P[a].y+P[b].y)/2,v:Math.min(P[a].v,P[b].v)});
+// 左右の取り違えに影響されないように、体の中心線どうしで比べる
+function axisOf(P){return [P[0],midPt(P,11,12),midPt(P,23,24),midPt(P,25,26),midPt(P,27,28)];}
+function bodyDist(P,Q,h){const a=axisOf(P),b=axisOf(Q);let s=0,w=0;a.forEach((p,i)=>{const k=(i===1||i===2?1.5:0.7)*Math.max(0.15,Math.min(p.v,b[i].v));s+=k*Math.hypot(p.x-b[i].x,p.y-b[i].y);w+=k;});return s/w/h;}
+// 胴と脚の色（近くを別の人が横切ったときの見分けに使う）
+function colorOf(src,L){try{const c=src.img.getContext('2d'),W=src.img.width,H=src.img.height,out=[];
+  const at=(x,y)=>{const n=Math.max(2,Math.round(W*0.012)),X=Math.round(x*W-n/2),Y=Math.round(y*H-n/2);if(X<0||Y<0||X+n>W||Y+n>H)return null;const d=c.getImageData(X,Y,n,n).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];}const m=d.length/4;return [r/m,g/m,b/m];};
+  const m=(a,b,k)=>({x:(L[a].x+L[b].x)/2*(1-k)+(L[a+12].x+L[b+12].x)/2*k,y:(L[a].y+L[b].y)/2*(1-k)+(L[a+12].y+L[b+12].y)/2*k});
+  [0.3,0.65].forEach(k=>{const p=m(11,12,k);out.push(at(p.x,p.y));});
+  [[23,25],[24,26]].forEach(([a,b])=>out.push(at((L[a].x+L[b].x)/2,(L[a].y+L[b].y)/2)));return out;}catch(e){return null;}}
+function colorDist(a,b){if(!a||!b)return 0.15;let s=0,n=0;a.forEach((p,i)=>{const q=b[i];if(!p||!q)return;s+=Math.min(1,Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])/160);n++;});return n?s/n:0.15;}
+function matchPose(C,t){
+  if(!LAST||!C.length)return -1;let best=-1,bs=1e9;const gap=Math.abs(t-LAST.t),lim=Math.min(0.62,0.24+0.5*gap);
+  C.forEach((c,i)=>{const o=trkOf(c.lm);if(!o)return;const d=bodyDist(c.lm,LAST.lm,LAST.h),sz=Math.abs(Math.log(o.h/LAST.h));if(d>lim||sz>0.5)return;
+    const sc=d+0.35*sz+0.45*colorDist(c.col,PICK.col);if(sc<bs){bs=sc;best=i;}});
+  if(best>=0&&bs<0.75){const o=trkOf(C[best].lm);LAST={t,lm:C[best].lm,h:LAST.h*0.85+o.h*0.15};return best;}
+  return -1;}
+const ROI_V=[[1.55,1.3],[1.9,1.15],[1.35,1.0],[2.3,1.45]]; // 見失ったら、切り出しの大きさを変えて探す
+function roiFor(o,k){const V=ROI_V[(k||0)%4],rh=Math.min(vidH,Math.max(o.h*V[0],vidH*0.14)),rw=Math.min(vidW,Math.max(o.h*V[1],(o.x1-o.x0)*1.3));const cx=o.x,cy=(o.y0+o.y1)/2-o.h*0.08;
+  return {x:Math.max(0,Math.min(vidW-rw,cx-rw/2)),y:Math.max(0,Math.min(vidH-rh,cy-rh/2)),w:rw,h:rh};}
+function followRoi(k){const o=trkOf(LAST.lm);if(!o)return;o.h=LAST.h;const r=PREP.roi,n=roiFor(o,k||PREP.vk||0);if(k!=null)PREP.vk=k;
+  if(!r||k!=null||Math.hypot(r.x+r.w/2-n.x-n.w/2,r.y+r.h/2-n.y-n.h/2)>LAST.h*0.14)PREP.roi=n;}
+// 1枚の絵の中の、決めた範囲から人を探す（位置は動画の座標で返す）
+const PK={cv:null};
+async function findIn(cv,R){
+  const k=cv.width/vidW,sc=Math.min(4,640/Math.max(R.w,R.h));
+  if(!PK.cv)PK.cv=document.createElement('canvas');const c=PK.cv;c.width=Math.max(48,Math.round(R.w*sc));c.height=Math.max(48,Math.round(R.h*sc));
+  c.getContext('2d',{willReadFrequently:true}).drawImage(cv,R.x*k,R.y*k,R.w*k,R.h*k,0,0,c.width,c.height);
+  let L=[];
+  if(ENGINE==='tv'){let r=null;try{r=TV.pl.detect(c);}catch(e){r=null;}L=(r&&r.landmarks)||[];}
+  else{try{pose.reset&&pose.reset();_lastRes=null;pose.onResults(r=>{_lastRes=r;});await pose.send({image:c});if(_lastRes&&_lastRes.poseLandmarks)L=[_lastRes.poseLandmarks];}catch(e){}}
+  const src={img:c};
+  return L.map(l=>({lm:l.map(p=>({x:R.x+p.x*R.w,y:R.y+p.y*R.h,v:p.visibility==null?0.9:p.visibility})),col:colorOf(src,l)})).filter(q=>{const o=trkOf(q.lm);return o&&o.h>vidH*0.05;}).map(q=>Object.assign(q,{o:trkOf(q.lm)}));
 }
-function tapPick(cv,boxes){
+function sameBody(a,b){return bodyDist(a.lm,b.lm,Math.min(a.o.h,b.o.h))<0.22;}
+function addUniq(A,B){B.forEach(b=>{if(!A.some(a=>sameBody(a,b)))A.push(b);});return A;}
+function segD(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1e-6,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);}
+function tapDist(q,p){const P=q.lm;let m=1e9;[[0,11],[0,12],[11,12],[23,24],[11,23],[12,24],[11,24],[12,23],[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]].forEach(([a,b])=>{m=Math.min(m,segD(p,P[a],P[b]));});return m/q.o.h;}
+// タップした所を、大きさを変えながら縦長に切り出して探す。2回続けて同じ骨格が出たら採用
+const goodP=q=>{const P=q.lm,o=q.o,tor=Math.hypot((P[11].x+P[12].x-P[23].x-P[24].x)/2,(P[11].y+P[12].y-P[23].y-P[24].y)/2);return tor>o.h*0.13&&tor<o.h*0.6&&P[23].y>P[11].y&&P.reduce((s,x)=>s+x.v,0)/P.length>0.45;};
+async function findAt(cv,p,alive){
+  const A=[],conf=async c=>{if(ENGINE==='tv')await TV.pl.setOptions({numPoses:c>0.3?3:5,minPoseDetectionConfidence:c,minPosePresenceConfidence:c});};
+  let out=null;
+  try{for(const c of ENGINE==='tv'?[0.4,0.15]:[0.4]){
+    await conf(c);
+    for(const f of [0.45,0.62,0.32,0.85,0.24,1.1]){
+      if(alive&&!alive())return null;const h=Math.min(vidH,vidH*f),w=Math.min(vidW,Math.max(h*0.62,vidH*0.1));
+      const R={x:Math.max(0,Math.min(vidW-w,p.x-w/2)),y:Math.max(0,Math.min(vidH-h,p.y-h*0.46)),w,h};
+      for(const q of await findIn(cv,R)){if(!goodP(q)||tapDist(q,p)>0.1||q.o.h>h*1.35)continue;
+        const m=A.find(a=>sameBody(a.q,q));if(m){m.n++;if(q.lm.reduce((s,x)=>s+x.v,0)>m.q.lm.reduce((s,x)=>s+x.v,0))m.q=q;}else A.push({q,n:1});}
+      const two=A.filter(a=>a.n>=2).sort((a,b)=>b.n-a.n||tapDist(a.q,p)-tapDist(b.q,p));if(two.length){out=two[0].q;break;}
+      await new Promise(r=>setTimeout(r,0));
+    }
+    if(out)break;if(c>0.3&&A.length){out=A.sort((a,b)=>tapDist(a.q,p)-tapDist(b.q,p))[0].q;break;}
+  }}finally{if(ENGINE==='tv')await TV.pl.setOptions({numPoses:5,minPoseDetectionConfidence:0.4,minPosePresenceConfidence:0.4});}
+  return out;
+}
+let _pv=null;
+async function frameAt(t,MBI){
+  const cv=document.createElement('canvas');cv.width=vidW;cv.height=vidH;const c=cv.getContext('2d',{willReadFrequently:true});
+  if(MBI){for await(const w of MBI.sink.canvasesAtTimestamps([t])){if(w){c.drawImage(w.canvas,0,0,vidW,vidH);return cv;}}return null;}
+  if(!_pv){_pv=document.createElement('video');_pv.muted=true;_pv.playsInline=true;_pv.setAttribute('playsinline','');_pv.preload='auto';
+    _pv.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';_pv.src=url;document.body.appendChild(_pv);
+    await Promise.race([once(_pv,'loadeddata'),new Promise(r=>setTimeout(r,8000))]);}
+  const v=_pv,seek=async()=>{const w=once(v,'seeked');v.currentTime=t;await Promise.race([w,new Promise(r=>setTimeout(r,2000))]);await new Promise(r=>setTimeout(r,60));c.drawImage(v,0,0,vidW,vidH);};
+  await seek();
+  const dark=()=>{const d=c.getImageData(vidW*0.25|0,vidH*0.25|0,Math.max(1,vidW*0.5|0),Math.max(1,vidH*0.5|0)).data;let m=0;for(let i=0;i<d.length;i+=404)m=Math.max(m,d[i],d[i+1],d[i+2]);return m<6;};
+  if(dark()){try{await v.play();await new Promise(r=>setTimeout(r,120));v.pause();}catch(e){}await seek();} // 一度も再生していないと真っ黒になる端末がある
+  return cv;
+}
+async function choosePerson(dur,MBI){
+  PICK=null;LAST=null;PREP.reset();
+  if(ENGINE==='tv')await TV.pl.setOptions({runningMode:'IMAGE',numPoses:5});
+  let r=null;try{r=await pickScreen(dur,MBI);}finally{if(_pv){try{_pv.removeAttribute('src');_pv.load();_pv.remove();}catch(e){}_pv=null;}}
+  if(ENGINE==='tv')await TV.pl.setOptions({runningMode:'VIDEO',numPoses:3,minPoseDetectionConfidence:0.25,minPosePresenceConfidence:0.4});else{try{pose.reset&&pose.reset();}catch(e){}}
+  if(!r)return false;
+  PICK=r;return true;
+}
+function pickScreen(dur,MBI){
   return new Promise(res=>{
-    const o=document.createElement('div');o.id='tapPick';o.style.cssText='position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column';
-    o.innerHTML=`<div style="color:#fff;text-align:center;font-size:14px;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px">解析する人をタップしてください</div>
+    const o=document.createElement('div');o.id='tapPick';o.style.cssText='position:fixed;inset:0;z-index:2000;background:#000;color:#fff;display:flex;flex-direction:column;touch-action:manipulation';
+    o.innerHTML=`<div id="tpMsg" style="text-align:center;font-size:14.5px;font-weight:600;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px">解析する人をタップしてください</div>
       <div style="flex:1;min-height:0;position:relative"><canvas id="tpCv" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
-      <div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center"><button id="tpNo" style="color:#fff;background:rgba(255,255,255,.18);border:none;border-radius:18px;height:36px;padding:0 18px;font-size:14px">やめる</button></div>`;
+      <div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px))">
+        <input id="tpT" type="range" min="0" max="1000" value="450" aria-label="場面" style="width:100%;margin:0 0 12px">
+        <div style="display:flex;gap:8px"><button id="tpNo" style="flex:1;color:#fff;background:rgba(255,255,255,.18);border:none;border-radius:12px;height:46px;font-size:14px">やめる</button>
+        <button id="tpOk" disabled style="flex:2;color:#fff;background:#16a34a;border:none;border-radius:12px;height:46px;font-size:15px;font-weight:700;opacity:.35">この人を解析</button></div></div>`;
     document.body.appendChild(o);
-    const c=o.querySelector('#tpCv');const W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;
-    const s=Math.min(W/cv.width,H/cv.height),ox=(W-cv.width*s)/2,oy=(H-cv.height*s)/2;
-    const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.drawImage(cv,ox,oy,cv.width*s,cv.height*s);
-    const k=cv.width/vidW;
-    const R=boxes.map(b=>{const pad=0.08*b.h;return {x0:ox+(b.x0-pad)*k*s,y0:oy+(b.y0-pad)*k*s,x1:ox+(b.x1+pad)*k*s,y1:oy+(b.y1+pad)*k*s};});
-    g.lineWidth=3;R.forEach((b,i)=>{g.strokeStyle='#22c55e';g.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);g.fillStyle='#22c55e';g.fillRect(b.x0,b.y0-22,26,22);g.fillStyle='#fff';g.font='bold 15px sans-serif';g.fillText(String(i+1),b.x0+8,b.y0-6);});
-    const done=v=>{o.remove();res(v);};
-    o.querySelector('#tpNo').onclick=()=>done(-1);
-    c.addEventListener('click',e=>{const rc=c.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top;
-      let bi=-1,bd=1e9;R.forEach((b,i)=>{const inside=x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1;const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2;const d=(inside?0:1e5)+Math.hypot(x-cx,y-cy);if(d<bd){bd=d;bi=i;}});
-      if(bi>=0)done(bi);});
+    const q=s=>o.querySelector(s),c=q('#tpCv'),g=c.getContext('2d');
+    let cv=null,A=[],sel=null,tap=null,T=0,gen=0,closed=false,G=null;
+    const msg=t=>{q('#tpMsg').textContent=t;};
+    const paint=()=>{const W=c.clientWidth,H=c.clientHeight,d=Math.min(3,devicePixelRatio||1);if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d);}
+      g.setTransform(d,0,0,d,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);if(!cv)return;const s=Math.min(W/vidW,H/vidH),ox=(W-vidW*s)/2,oy=(H-vidH*s)/2;G={s,ox,oy};g.drawImage(cv,ox,oy,vidW*s,vidH*s);
+      const box=(b,col,lw,fill)=>{const p=b.h*0.06,x=ox+(b.x0-p)*s,y=oy+(b.y0-p)*s,w=(b.x1-b.x0+2*p)*s,h=(b.y1-b.y0+2*p)*s;if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h);}g.strokeStyle=col;g.lineWidth=lw;g.strokeRect(x,y,w,h);};
+      A.forEach(a=>{if(a!==sel)box(a.o,'rgba(255,255,255,.75)',1.5);});
+      if(sel){box(sel.o,'#22c55e',3.5,'rgba(34,197,94,.14)');g.strokeStyle='#22c55e';g.lineWidth=2.5;[[11,12],[23,24],[11,23],[12,24],[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]].forEach(([a,b])=>{const P=sel.lm;if(Math.min(P[a].v,P[b].v)<0.3)return;g.beginPath();g.moveTo(ox+P[a].x*s,oy+P[a].y*s);g.lineTo(ox+P[b].x*s,oy+P[b].y*s);g.stroke();});}
+      if(tap){g.strokeStyle='#facc15';g.lineWidth=2.5;g.beginPath();g.arc(ox+tap.x*s,oy+tap.y*s,16,0,7);g.stroke();}
+    };
+    const set=x=>{sel=x;tap=null;const b=q('#tpOk');b.disabled=!x;b.style.opacity=x?1:.35;msg(x?'緑の人でよければ「この人を解析」を押してください':'解析する人をタップしてください');paint();};
+    const breathe=()=>new Promise(r=>setTimeout(r,20));
+    const load=async t=>{const my=++gen;T=t;msg('人を探しています…');const f=await frameAt(t,MBI).catch(()=>null);if(my!==gen||closed)return;if(!f){msg('この場面を表示できません。下のつまみで動かしてください');return;}
+      cv=f;A=[];set(null);msg('人を探しています…');await breathe();
+      const w=Math.min(vidW,vidH*0.9),n=vidW>w*1.15?3:1,RS=[{x:0,y:0,w:vidW,h:vidH}];if(n>1)for(let i=0;i<n;i++)RS.push({x:(vidW-w)*i/(n-1),y:0,w,h:vidH});
+      for(const R of RS){const B=await findIn(f,R);if(my!==gen||closed)return;addUniq(A,B);if(!sel&&!tap)paint();await breathe();}
+      if(sel||tap)return;if(A.length===1)set(A[0]);else set(null);};
+    c.addEventListener('click',async e=>{
+      if(!cv||!G)return;const r=c.getBoundingClientRect(),p={x:(e.clientX-r.left-G.ox)/G.s,y:(e.clientY-r.top-G.oy)/G.s};if(p.x<0||p.y<0||p.x>vidW||p.y>vidH)return;
+      const my=++gen,f=cv;sel=null;tap=p;q('#tpOk').disabled=true;q('#tpOk').style.opacity=.35;msg('その場所を拡大して調べています…');paint();await breathe();
+      let hit=A.map(a=>({a,d:tapDist(a,p)})).filter(x=>x.d<0.05).sort((a,b)=>a.d-b.d);
+      let x=hit.length===1||(hit.length>1&&hit[1].d-hit[0].d>0.05)?hit[0].a:null;
+      if(!x)x=await findAt(f,p,()=>my===gen&&!closed);if(my!==gen||closed)return;
+      if(!x){hit=A.filter(a=>p.x>=a.o.x0-a.o.h*.05&&p.x<=a.o.x1+a.o.h*.05&&p.y>=a.o.y0-a.o.h*.08&&p.y<=a.o.y1+a.o.h*.05).sort((a,b)=>tapDist(a,p)-tapDist(b,p));x=hit[0]||null;}
+      if(x){if(!A.includes(x)){A=A.filter(a=>!sameBody(a,x));A.push(x);}set(x);}
+      else{tap=null;paint();msg('そこでは人を見つけられませんでした。体の真ん中をタップするか、下のつまみで場面を変えてください');}
+    });
+    let tm=null;q('#tpT').addEventListener('input',e=>{clearTimeout(tm);const t=Math.min(dur-0.05,dur*e.target.value/1000);tm=setTimeout(()=>load(Math.max(0,t)),160);});
+    const onR=()=>paint();window.addEventListener('resize',onR);
+    const done=v=>{closed=true;gen++;window.removeEventListener('resize',onR);o.remove();res(v);};
+    q('#tpNo').onclick=()=>done(null);
+    q('#tpOk').onclick=()=>{if(sel)done({t:T,lm:sel.lm,h:sel.o.h,o:sel.o,col:sel.col});};
+    paint();load(Math.max(0,Math.min(dur-0.05,dur*0.45)));
   });
+}
+function trackStart(){LAST={t:PICK.t,lm:PICK.lm,h:PICK.h};PREP.roi=null;followRoi();}
+// 選んだ場面より前のコマは、選んだ場面からさかのぼって同じ人をつなぐ
+function linkBack(){
+  LAST={t:PICK.t,lm:PICK.lm,h:PICK.h};
+  for(let i=frames.length-1;i>=0;i--){const f=frames[i];if(!f.c)continue;const k=matchPose(f.c,f.t);if(k>=0){f.lm=f.c[k].lm;f.wl=f.c[k].wl;}delete f.c;}
 }
 // 打起しの少し前から残心の終わりまでだけを解析する（その外は骨格を使わない）
 function trimToShot(){
@@ -510,19 +585,18 @@ function trimToShot(){
 }
 let TRIM=null;
 async function poseOn(src,t){
-  let lm=null,wl=null;
-  if(ENGINE==='tv'){TV.ts+=34;let r=null;try{r=TV.pl.detectForVideo(src.img,TV.ts);}catch(e){r=null;}
-    const L=(r&&r.landmarks)||[];let k=L.length?0:-1;
-    if(TRK&&L.length){k=trkPick(L.map(lm=>lm.map(p=>{const q=src.map(p.x,p.y);return {x:q.x,y:q.y,v:p.visibility==null?0.9:p.visibility};})));}
-    lm=k>=0&&L[k]?L[k].map(p=>({x:p.x,y:p.y,visibility:p.visibility==null?0.9:p.visibility})):null;
-    wl=k>=0&&r.worldLandmarks&&r.worldLandmarks[k]?r.worldLandmarks[k]:null;}
-  else{_lastRes=null;pose.onResults(r=>{_lastRes=r;});
-    await pose.send({image:src.img});
-    const r=_lastRes;lm=r&&r.poseLandmarks;wl=r&&r.poseWorldLandmarks;}
-  let out=lm?lm.map(p=>{const q=src.map(p.x,p.y);return {x:q.x,y:q.y,v:p.visibility};}):null;
-  if(out&&!PREP.roi)updateRoi(out);
-  if(!out&&PREP.roi&&!PREP.keepRoi){PREP.lost=(PREP.lost||0)+1;if(PREP.lost>4){PREP.roi=null;PREP.lost=0;}}else PREP.lost=0;
-  return {t,lm:out,wl:wl?wl.map(p=>({x:p.x,y:p.y,z:p.z})):null};
+  let L=[],WL=[];
+  if(ENGINE==='tv'){TV.ts+=34;let r=null;try{r=TV.pl.detectForVideo(src.img,TV.ts);}catch(e){r=null;}L=(r&&r.landmarks)||[];WL=(r&&r.worldLandmarks)||[];}
+  else{_lastRes=null;pose.onResults(r=>{_lastRes=r;});await pose.send({image:src.img});const r=_lastRes;if(r&&r.poseLandmarks){L=[r.poseLandmarks];WL=[r.poseWorldLandmarks];}}
+  const C=L.map((l,i)=>({lm:l.map(p=>{const q=src.map(p.x,p.y);return {x:q.x,y:q.y,v:p.visibility==null?0.9:p.visibility};}),wl:WL[i]?WL[i].map(p=>({x:p.x,y:p.y,z:p.z})):null,col:colorOf(src,l)}));
+  if(t<PICK.t-0.02&&!PREP.keepRoi){
+    if(!C.some(c=>bodyDist(c.lm,PICK.lm,PICK.h)<0.6)){PREP.lost=(PREP.lost||0)+1;if(PREP.lost%2===0)followRoi((PREP.lost/2)%4);}else PREP.lost=0;
+    return {t,lm:null,wl:null,c:C};}
+  const k=matchPose(C,t);
+  if(k>=0){PREP.lost=0;if(!PREP.keepRoi)followRoi();}
+  else if(ENGINE==='tv'&&(PREP.lost=(PREP.lost||0)+1)%2===0)followRoi((PREP.lost/2)%4);
+  else if(ENGINE!=='tv'&&C.length&&(PREP.lost=(PREP.lost||0)+1)%3===0){try{pose.reset&&pose.reset();}catch(e){}} // 前のモデルは1人しか追えないので、別人なら探し直させる
+  return {t,lm:k>=0?C[k].lm:null,wl:k>=0?C[k].wl:null};
 }
 async function extractFrames(v,t0,t1,step,onFrame){
   const seekMode=async()=>{
