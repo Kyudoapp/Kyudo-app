@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>農工大弓道部</title>
-<meta name="theme-color" content="#161618">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="k2-192.png">
 <link rel="apple-touch-icon" href="k2-apple-180.png">
@@ -14,15 +14,15 @@
 <meta name="apple-mobile-web-app-title" content="農工大弓道部">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:#161618;overflow:hidden}
+  html,body{height:100%;background:#000;overflow:hidden}
   body{font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;color:#fff}
   #app{position:fixed;left:0;right:0;bottom:0;top:env(safe-area-inset-top,0px);width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;background:#f2f2f4}
   @media (prefers-color-scheme: dark){ #app{background:#0e1014} }
-  .layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#161618;padding:24px;text-align:center;z-index:10}
+  .layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000;padding:24px;text-align:center;z-index:10}
   .layer[hidden]{display:none}
   [hidden]{display:none !important} 
   .layer img{width:88px;height:88px;border-radius:20px}
-  .ttl{font-size:18px;font-weight:700}
+  .ttl{font-size:18px;font-weight:500;letter-spacing:.06em}
   .sub{font-size:13px;color:rgba(255,255,255,.75);line-height:1.7}
   .ver{font-size:11px;color:rgba(255,255,255,.45);margin-top:-12px;letter-spacing:.02em}
   .msg{font-size:13px;color:#fecaca;line-height:1.6;min-height:1.6em;max-width:320px}
@@ -53,18 +53,18 @@
   <div class="msg" id="login-msg"></div>
 </div>
 
-<div class="layer" id="pushask" hidden style="background:rgba(14,14,16,.94)">
+<div class="layer" id="pushask" hidden style="background:rgba(0,0,0,.94)">
   <img src="k2-192.png" alt="">
   <div class="ttl" id="pushask-title">通知を受け取りますか？</div>
   <div class="sub">部室の返信・アドバイス、お知らせ、<br>道場当番の前の連絡が、この端末に届きます。<br>届く内容はアプリの「設定」で選べます。</div>
-  <button class="btn" style="background:#fff;color:#161618;font-weight:700;padding:12px 28px" onclick="pushSubscribe()">通知を受け取る</button>
+  <button class="btn" style="background:#fff;color:#1c1f23;font-weight:500;padding:12px 28px" onclick="pushSubscribe()">通知を受け取る</button>
   <button class="btn" onclick="pushLater()">あとで</button>
 </div>
 
 <div id="installbar" hidden style="position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:20;background:#111;color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:13px;line-height:1.5">
   <img src="k2-192.png" alt="" style="width:36px;height:36px;border-radius:8px;flex-shrink:0">
   <div id="installbar-text" style="flex:1;min-width:0"></div>
-  <button class="btn" id="installbar-btn" style="background:#fff;color:#111;font-weight:700;padding:8px 14px;flex-shrink:0" onclick="doInstall()">インストール</button>
+  <button class="btn" id="installbar-btn" style="background:#fff;color:#1c1f23;font-weight:500;padding:8px 14px;flex-shrink:0" onclick="doInstall()">インストール</button>
   <button class="btn" style="background:transparent;padding:6px 8px;flex-shrink:0" onclick="closeInstall()" aria-label="閉じる">✕</button>
 </div>
 
@@ -84,7 +84,7 @@ const CONFIG = {
 const SKEY = 'kyudo_session';
 const APFX = 'app:';
 const frame = document.getElementById('app');
-const SHELL_VER = '4.2.1';
+const SHELL_VER = '4.2.2';
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 const diag = { load: 0, got: [], ng: [], err: [] };
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -376,6 +376,14 @@ function fromOurApp(ev){
   }
   return false;
 }
+function safeBottom(){
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
+  document.body.appendChild(d); const v = parseFloat(getComputedStyle(d).paddingBottom) || 0; d.remove(); return Math.min(60, v);
+}
+function uiKeep(m){
+  const ok = x => /^#[0-9a-f]{6}$/i.test(x || ''); if(!ok(m.hd) || !ok(m.ac)) return;
+  try{ localStorage.setItem('kyudo-ui', JSON.stringify({ hd: m.hd, ac: m.ac })); }catch(e){}
+}
 function send(m){ if(appWin) appWin.postMessage(Object.assign({ kyudo: 1 }, m), appOrigin); }
 
 const EXT_PAGES = { az: 'az.html', pose: 'pose.html', cmp: 'pose.html#compare' };
@@ -403,7 +411,7 @@ window.addEventListener('message', ev => {
   appWin = ev.source; appOrigin = ev.origin;
   switch(m.type){
     case 'app-ver':       if(!offMode && m.v && /^[0-9.]{1,20}$/.test(String(m.v))){ try{ localStorage.setItem('kyudo-appver', String(m.v)); }catch(e){} showVer(); } break;
-    case 'hello':         storeReady.then(() => { hideSplash(); send({ type: 'auth', session: getSession(), store: appStore(), shellVer: SHELL_VER }); }); setTimeout(maybeShowInstall, 4000); setTimeout(fetchCopy, 12000); break;
+    case 'hello':         storeReady.then(() => { hideSplash(); send({ type: 'auth', session: getSession(), store: appStore(), shellVer: SHELL_VER, sab: safeBottom() }); }); setTimeout(maybeShowInstall, 4000); setTimeout(fetchCopy, 12000); break;
     case 'store':         appStoreSet(m.key, m.value); break;
     case 'error':         diag.err.push(String(m.message || '').slice(0, 120)); break;
     case 'need-login':    if(!offMode) showLogin(''); else if(navigator.onLine){ noCopy = true; goOnline(); } break;
@@ -412,6 +420,7 @@ window.addEventListener('message', ev => {
     case 'session':       setSession(m.session); hideLogin(); break;
     case 'clear-session': if(!offMode) setSession(''); break;
     case 'login-error':   showLogin(m.message || 'ログインできませんでした'); break;
+    case 'ui':            uiKeep(m); break;
     case 'badge':         setBadge(m.count); break;
     case 'push-status':   pushStatus(); break;
     case 'push-setup':    pushSetup(m); break;
@@ -450,7 +459,7 @@ function saveSheet(file){
   o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px';
   o.innerHTML = (isV ? '<video src="' + url + '" playsinline muted autoplay loop style="max-width:100%;max-height:60vh;border-radius:12px"></video>'
                      : '<img src="' + url + '" style="max-width:100%;max-height:60vh;border-radius:12px" alt="">')
-    + '<button id="save-go" style="width:min(320px,90vw);padding:14px 0;font-size:16px;font-weight:700;border:0;border-radius:12px;background:#fff;color:#111">保存する</button>'
+    + '<button id="save-go" style="width:min(320px,90vw);padding:14px 0;font-size:16px;font-weight:500;border:0;border-radius:12px;background:#fff;color:#111">保存する</button>'
     + '<button id="save-x" style="padding:8px 18px;font-size:13px;border:1px solid rgba(255,255,255,.5);border-radius:10px;background:transparent;color:#fff">閉じる</button>';
   document.body.appendChild(o);
   const close = () => { o.remove(); URL.revokeObjectURL(url); };
@@ -476,7 +485,7 @@ function shareSheet(m, canShare){
   const o = document.createElement('div'); o.id = 'share-sheet';
   o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif';
   o.innerHTML = '<img src="' + (shareUrl || m.dataUrl) + '" style="max-width:100%;max-height:62vh;border-radius:12px;-webkit-touch-callout:default" alt="">'
-    + (canShare ? '<button id="share-go" style="width:min(320px,90vw);padding:14px 0;font-size:16px;font-weight:700;border:0;border-radius:12px;background:#fff;color:#111">共有する</button>'
+    + (canShare ? '<button id="share-go" style="width:min(320px,90vw);padding:14px 0;font-size:16px;font-weight:500;border:0;border-radius:12px;background:#fff;color:#111">共有する</button>'
                : '<div style="color:#fff;font-size:13.5px;text-align:center;line-height:1.7">画像を<b>長押し</b>して「共有」や「保存」を選んでください</div>')
     + '<button id="share-x" style="padding:8px 18px;font-size:13px;border:1px solid rgba(255,255,255,.5);border-radius:10px;background:transparent;color:#fff">閉じる</button>';
   document.body.appendChild(o);

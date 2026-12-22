@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>骨格解析</title>
 <meta name="theme-color" content="#f4f5f7">
+<script>
+(function(){ let ac = '#1f3a2c'; try{ const u = JSON.parse(localStorage.getItem('kyudo-ui') || '{}'); if(/^#[0-9a-f]{6}$/i.test(u.ac || '')) ac = u.ac; }catch(e){} document.documentElement.style.setProperty('--ac', ac); })();
+</script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;background:#f4f5f7;color:#111827;font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif}
@@ -13,15 +16,15 @@
   .wrap{max-width:640px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(28px + env(safe-area-inset-bottom,0px))}
   .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
   .x{background:#fff;border:1px solid #e5e7eb;color:#111827;width:38px;height:38px;border-radius:50%;font-size:18px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  h1{font-size:18px;font-weight:700}
-  h2{font-size:15px;font-weight:700;margin-bottom:6px}
+  h1{font-size:18px;font-weight:500}
+  h2{font-size:15px;font-weight:500;margin-bottom:6px}
   .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:12px}
   .sub{font-size:12px;color:#6b7280;line-height:1.6}
   .seg{display:flex;background:#eef0f3;border-radius:10px;padding:3px;gap:3px}
   .seg button{flex:1;border:0;background:transparent;color:#6b7280;padding:8px 4px;border-radius:8px;font-size:13px}
-  .seg button.on{background:#fff;color:#111827;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
-  .btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;background:#1a2744;color:#fff}
-  .btn2{border:1px solid #d1d5db;border-radius:10px;padding:8px 12px;font-size:13px;background:#fff;color:#111827}
+  .seg button.on{background:#fff;color:#111827;font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:400;letter-spacing:.04em;min-height:46px;background:var(--ac,#1f3a2c);color:#fff}
+  .btn2{border:0;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:400;letter-spacing:.03em;min-height:42px;background:#fff;color:#1c1f23;box-shadow:inset 0 0 0 1px rgba(17,24,39,.16)}
   .lab{font-size:12px;color:#6b7280;margin:10px 0 6px}
   #stage{position:relative;background:#111;border-radius:12px;overflow:hidden}
   #vid{display:block;width:100%;max-height:60vh;object-fit:contain;background:#111}
@@ -31,9 +34,9 @@
   .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #f0f1f3;font-size:13.5px}
   .mrow:first-of-type{border-top:0}
   .mrow b{font-size:15px;white-space:nowrap}
-  .good{color:#15803d}.warn{color:#b45309}.unk{color:#6b7280}
+  .good{color:#1d5fae}.warn{color:#b45309}.unk{color:#6b7280}
   .pm{font-size:12px;color:#6b7280;font-weight:500}
-  .tag{font-size:11px;font-weight:600;color:#15803d;background:#dcfce7;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+  .tag{font-size:11px;font-weight:500;color:#1d5fae;background:#eaf2fc;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
   .num{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 12px;font-size:15px;background:#fff}
   .bar{height:8px;border-radius:4px;background:#e5e7eb;overflow:hidden;margin-top:10px}
   .bar>div{height:100%;width:0;background:#22c55e}
@@ -42,13 +45,14 @@
   .lg{display:inline-flex;align-items:center;gap:4px;margin-right:10px}
   .lg i{display:inline-block;width:12px;height:3px;border-radius:2px}
 .cmpSlot{flex:1;min-width:0;border:1.5px dashed #cbd5e1;border-radius:12px;padding:10px 8px;text-align:center;font-size:12px}
-.cmpSlot.done{border-style:solid;border-color:#86efac;background:#f0fdf4}
-.cmpLab{font-size:12px;font-weight:800;text-align:center;margin-bottom:3px}
+.cmpSlot.done{border-style:solid;border-color:#a9c8ec;background:#f3f8fe}
+.cmpLab{font-size:12px;font-weight:500;text-align:center;margin-bottom:3px}
 .cbox{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:9/16;max-height:62vh}
 .cbox video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cbox canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.dtab{width:100%;border-collapse:collapse;font-size:12px}.dtab td,.dtab th{padding:5px 4px;border-bottom:1px solid #eef0f3;text-align:right}.dtab th{font-size:10.5px;color:#6b7280;font-weight:600}.dtab td:first-child,.dtab th:first-child{text-align:left}
-.dtab tr.big td{background:#fff7ed}.dtab tr.big td:last-child{color:#c2410c;font-weight:800}
+.dtab{width:100%;border-collapse:collapse;font-size:12px}.dtab td,.dtab th{padding:5px 4px;border-bottom:1px solid #eef0f3;text-align:right}.dtab th{font-size:10.5px;color:#6b7280;font-weight:500}.dtab td:first-child,.dtab th:first-child{text-align:left}
+.dtab tr.big td{background:#fff7ed}.dtab tr.big td:last-child{color:#c2410c;font-weight:500}
+b,strong{font-weight:500}
 </style>
 </head>
 <body>
@@ -67,7 +71,7 @@
       <div class="lab">身長（cm）</div>
       <input id="hIn" class="num" type="number" inputmode="numeric" min="120" max="220">
       <details class="card" style="background:#f8fafc;margin:12px 0 0;padding:10px 12px">
-        <summary style="font-size:13px;font-weight:700;cursor:pointer">撮り方のコツ</summary>
+        <summary style="font-size:13px;font-weight:500;cursor:pointer">撮り方のコツ</summary>
         <div class="sub" style="color:#374151;margin-top:6px">
           ① <b>正面</b>（胸の前から、矢の線と直角）がいちばん正確。後ろからは左右を取り違えることがあり、横からは腕が体と重なるので苦手です<br>
           ② スマホは<b>横向き</b>、<b>4〜6m</b>離れて、頭から足と弓まで全部入れる<br>
@@ -94,7 +98,7 @@
   </div>
 
   <div id="busy" class="card" hidden>
-    <div style="font-size:15px;font-weight:700" id="busyT">準備しています…</div>
+    <div style="font-size:15px;font-weight:500" id="busyT">準備しています…</div>
     <div class="sub" id="busyS" style="margin-top:4px"></div>
     <div class="bar"><div id="busyP"></div></div>
   </div>
@@ -102,7 +106,7 @@
   <div id="cmp" hidden>
     <div class="card" style="padding:8px">
       <div style="display:flex;gap:6px">
-        <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#15803d">理想</div><div class="cbox"><video id="cvA" playsinline muted preload="auto"></video><canvas id="coA"></canvas></div></div>
+        <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#1d5fae">理想</div><div class="cbox"><video id="cvA" playsinline muted preload="auto"></video><canvas id="coA"></canvas></div></div>
         <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#c2410c">比較</div><div class="cbox"><video id="cvB" playsinline muted preload="auto"></video><canvas id="coB"></canvas></div></div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
@@ -130,7 +134,7 @@
       <input type="range" id="seek" min="0" max="1000" value="0">
       <button class="btn2" id="rateBtn" onclick="cycleRate()">0.5×</button>
     </div>
-    <div class="sub" style="margin:4px 2px 10px">骨格の線：<span style="color:#ca8a04;font-weight:700">黄＝弓手</span>・<span style="color:#2563eb;font-weight:700">青＝馬手</span>。赤い矢印＝見かけの力。</div>
+    <div class="sub" style="margin:4px 2px 10px">骨格の線：<span style="color:#ca8a04;font-weight:500">黄＝弓手</span>・<span style="color:#2563eb;font-weight:500">青＝馬手</span>。赤い矢印＝見かけの力。</div>
     <div id="sum"></div>
     <div class="card"><h2>カメラの補正</h2><div id="camBox"></div></div>
     <div class="card"><h2>この瞬間（<span id="nowT">0.0</span>秒）</h2>
@@ -514,12 +518,12 @@ async function choosePerson(dur,MBI){
 function pickScreen(dur,MBI){
   return new Promise(res=>{
     const o=document.createElement('div');o.id='tapPick';o.style.cssText='position:fixed;inset:0;z-index:2000;background:#000;color:#fff;display:flex;flex-direction:column;touch-action:manipulation';
-    o.innerHTML=`<div id="tpMsg" style="text-align:center;font-size:14.5px;font-weight:600;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px">解析する人をタップしてください</div>
+    o.innerHTML=`<div id="tpMsg" style="text-align:center;font-size:14.5px;font-weight:500;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px">解析する人をタップしてください</div>
       <div style="flex:1;min-height:0;position:relative"><canvas id="tpCv" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
       <div style="padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px))">
         <input id="tpT" type="range" min="0" max="1000" value="450" aria-label="場面" style="width:100%;margin:0 0 12px">
         <div style="display:flex;gap:8px"><button id="tpNo" style="flex:1;color:#fff;background:rgba(255,255,255,.18);border:none;border-radius:12px;height:46px;font-size:14px">やめる</button>
-        <button id="tpOk" disabled style="flex:2;color:#fff;background:#16a34a;border:none;border-radius:12px;height:46px;font-size:15px;font-weight:700;opacity:.35">この人を解析</button></div></div>`;
+        <button id="tpOk" disabled style="flex:2;color:#fff;background:#16a34a;border:none;border-radius:12px;height:46px;font-size:15px;font-weight:500;opacity:.35">この人を解析</button></div></div>`;
     document.body.appendChild(o);
     const q=s=>o.querySelector(s),c=q('#tpCv'),g=c.getContext('2d');
     let cv=null,A=[],sel=null,tap=null,T=0,gen=0,closed=false,G=null;
@@ -735,7 +739,7 @@ function cmpMode(on){
 }
 function cmpSlotsUI(){
   [0,1].forEach(i=>{const el=$('cmpS'+i);if(!el)return;const s=CMP.slots[i];el.classList.toggle('done',!!s);
-    const ttl=i?'<b style="color:#c2410c">右：比べる射</b>':'<b style="color:#15803d">左：理想の射</b>';
+    const ttl=i?'<b style="color:#c2410c">右：比べる射</b>':'<b style="color:#1d5fae">左：理想の射</b>';
     el.innerHTML=`${ttl}<div class="sub" style="margin:4px 0 8px">${s?'✓ 読み取り済み（'+s.dur.toFixed(1)+'秒）'+(!i&&s.saved?'<br>この端末に保存してあるので、次からも使えます':''):i?'自分の射など':'先輩・師範・自分のいい時の射など'}</div>
       <button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px" onclick="pick(false,${i})">${s?'選び直す':'動画を選ぶ'}</button>
       ${i&&recOK()?`<button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px;margin-top:5px" onclick="CMP.next=1;shootNow()">今撮る</button>`:''}`;});
@@ -901,7 +905,7 @@ function cmpDiffHTML(){
   const top=bigs.slice(0,5);
   return simHTML+`<div class="card"><h2>いちばん大きな違い</h2>${top.length?`<ol style="margin:4px 0 0 18px;padding:0;font-size:13.5px;line-height:1.8">${top.map(b=>`<li>${b.txt}</li>`).join('')}</ol>`:'<div class="sub">誤差の範囲を超える大きな違いは見つかりませんでした。</div>'}
     </div>
-    <div class="card"><h2>すべての項目</h2><table class="dtab"><tr><th>項目</th><th style="color:#15803d">理想</th><th style="color:#c2410c">比較</th><th>差</th></tr>${rows.join('')}</table>${angNote}
+    <div class="card"><h2>すべての項目</h2><table class="dtab"><tr><th>項目</th><th style="color:#1d5fae">理想</th><th style="color:#c2410c">比較</th><th>差</th></tr>${rows.join('')}</table>${angNote}
     ${CMP.slots[0].view!==CMP.slots[1].view?'<div class="sub" style="color:#b45309;margin-top:6px">2本の撮った向きが違うので、角度やブレは比べにくくなっています。</div>':''}</div>`;
 }
 if(window.__POSE_MODE==='compare'||location.hash==='#compare')setTimeout(()=>cmpMode(true),0);
