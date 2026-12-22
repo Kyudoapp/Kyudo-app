@@ -16,7 +16,7 @@
   .wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
   .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
   .x{background:#fff;border:1px solid #e5e7eb;color:#111827;width:38px;height:38px;border-radius:50%;font-size:18px;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  h1{font-size:18px;font-weight:400}
+  h1{font-size:18px;font-weight:700}
   .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:12px}
   .big{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e5e7eb;color:#111827;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
   .big b{display:block;font-size:16px;margin-bottom:3px}
@@ -24,17 +24,17 @@
   .sub{font-size:12px;color:#6b7280;line-height:1.6}
   .seg{display:flex;background:#eef0f3;border-radius:10px;padding:3px;gap:3px}
   .seg button{flex:1;border:0;background:transparent;color:#6b7280;padding:8px 4px;border-radius:8px;font-size:13px}
-  .seg button.on{background:#fff;color:#111827;font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.1)}
-  .btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:400;letter-spacing:.04em;min-height:46px;background:var(--ac,#1f3a2c);color:#fff}
-  .btn2{border:0;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:400;letter-spacing:.03em;min-height:42px;background:#fff;color:#1c1f23;box-shadow:inset 0 0 0 1px rgba(17,24,39,.16)}
-  .num{font-size:40px;font-weight:400;line-height:1.05;color:#1c1f23}
-  .pm{font-size:15px;color:#6b7280;font-weight:500;margin-left:6px}
+  .seg button.on{background:#fff;color:#111827;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;min-height:46px;background:var(--ac,#1f3a2c);color:#fff}
+  .btn2{border:0;border-radius:12px;padding:10px 14px;font-size:14px;min-height:42px;background:#fff;color:#1c1f23;box-shadow:inset 0 0 0 1px rgba(17,24,39,.16)}
+  .num{font-size:40px;font-weight:800;line-height:1.05;color:#1c1f23}
+  .pm{font-size:15px;color:#6b7280;font-weight:600;margin-left:6px}
   input{background:#fff;border:1px solid #d1d5db;color:#111827;border-radius:8px;padding:8px;font-size:15px;width:90px}
   #cam{background:#000}
   #vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   #ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   #panel{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:12px 14px;background:rgba(255,255,255,.94);color:#111827;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
-  #ptitle{font-size:15px;font-weight:500;margin-bottom:4px}
+  #ptitle{font-size:15px;font-weight:700;margin-bottom:4px}
   #pmsg{font-size:13px;line-height:1.55;color:#374151;min-height:40px}
   .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
   .chip{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#eef0f3;color:#374151}
@@ -45,18 +45,17 @@
   #zoomwrap input{flex:1;width:auto;padding:0;background:transparent;border:0}
   .bar{height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden;margin-top:6px}
   .bar>div{height:100%;width:0;background:#22c55e;transition:width .15s}
-b,strong{font-weight:500}
 </style>
 </head>
 <body>
 
 <div class="scr" id="home"><div class="wrap">
   <div class="top"><button class="x" onclick="closeAz()">✕</button><h1>安土チェック</h1></div>
-  <div class="sub" style="font-weight:500;margin:2px 2px 6px">安土の曲がり</div>
+  <div class="sub" style="font-weight:700;margin:2px 2px 6px">安土の曲がり</div>
   <div id="liveBox"></div>
   <button class="big" onclick="phStart('two')"><b>同じ的を左右に置いて測る<span style="font-size:11px;color:#1d5fae;margin-left:6px">いちばん正確（±0.5°前後）</span></b><span>三脚で射場に固定して、基準の写真1枚と、同じ的を安土の左端・右端に置いた写真2枚。射場からの距離の差（cm）と角度を出します。センサー不要。</span></button>
   <button class="big" onclick="phStart('one')"><b>写真1枚で見る<span style="font-size:11px;color:#6b7280;margin-left:6px">目安（±1〜3°）</span></b><span>射場の縁と安土が写った写真で、縁をタップするだけ。柱などの縦の線を0°の基準にします。センサー不要。</span></button>
-  <div class="sub" style="font-weight:500;margin:12px 2px 6px">的までの距離</div>
+  <div class="sub" style="font-weight:700;margin:12px 2px 6px">的までの距離</div>
   <button class="big" onclick="phStart('dist')"><b>写真で測る<span style="font-size:11px;color:#6b7280;margin-left:6px">センサー不要</span></b><span>的を撮るだけ。写真に残るカメラの情報から距離を出します。一度合わせると、さらに正確になります。</span></button>
   <div class="card">
     <div class="sub" style="margin-bottom:8px">的の大きさ</div>
@@ -110,7 +109,7 @@ function blocked(what){
   const o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px';
   o.innerHTML=`<div class="card" style="max-width:380px;width:100%">
-    <div style="font-size:15px;font-weight:500;margin-bottom:8px">写真で測る方法に切り替えます</div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:8px">写真で測る方法に切り替えます</div>
     <div class="sub">アプリの中では、カメラの映像や傾きセンサーを直接使えません。スマホのカメラで撮った写真を使う方法なら、アプリの中でそのまま測れます（こちらの方が正確です）。</div>
     <button class="btn" style="width:100%;margin-top:12px" id="blkGo">写真で測る</button>
     <button class="btn2" style="width:100%;margin-top:8px" id="blkX">閉じる</button></div>`;
@@ -325,7 +324,7 @@ function showBendResult(){
       <div class="num">${Math.abs(phi).toFixed(1)}°<span class="pm">±${err.toFixed(1)}°</span></div>
       <div style="font-size:14px;margin-top:6px;line-height:1.6">${near}</div></div>
     <div class="card"><div class="sub">安土の幅が <input id="wIn" type="number" inputmode="decimal" step="0.1" value="${W}" onchange="LS.set('width',+this.value||6);showBendResult()"> m なら</div>
-      <div style="font-size:22px;font-weight:400;margin-top:6px">左右で約 ${cm.toFixed(0)} cm の差</div>
+      <div style="font-size:22px;font-weight:800;margin-top:6px">左右で約 ${cm.toFixed(0)} cm の差</div>
       <div class="sub">（片方の端が、もう片方より射場にこれだけ近い）</div></div>
     <div class="card sub">①射場：見下ろし ${b.s1.tilt.toFixed(0)}°　②安土：見下ろし ${b.s2.tilt.toFixed(0)}°${b.s3?`<br>③で分かったセンサーのずれ：${drift.toFixed(2)}°（打ち消し済み）`:'<br>③をすると、センサーのずれを打ち消してさらに正確になります。'}</div>
     <button class="btn" style="width:100%" onclick="startBend()">もう一度測る</button>`;
@@ -560,7 +559,7 @@ async function startLive(){
 }
 function liveCamFail(){
   const o=document.createElement('div');o.id='lvfail';o.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px';
-  o.innerHTML=`<div class="card" style="max-width:380px;width:100%"><div style="font-size:15px;font-weight:500;margin-bottom:8px">カメラを使えませんでした</div>
+  o.innerHTML=`<div class="card" style="max-width:380px;width:100%"><div style="font-size:15px;font-weight:700;margin-bottom:8px">カメラを使えませんでした</div>
     <div class="sub">カメラの使用を許可してください。許可しても使えない時は、写真で測る方法なら、そのまま測れます。</div>
     <button class="btn" style="width:100%;margin-top:12px" onclick="$('lvfail').remove();phStart('two')">写真で測る</button>
     <button class="btn2" style="width:100%;margin-top:8px" onclick="$('lvfail').remove()">閉じる</button></div>`;
@@ -694,11 +693,11 @@ function liveDraw(){
   if(LV.step==='edge'){const sc=LV.sc||1;const toS=(u,v)=>[(u+LV.w/2)/sc*M.s+M.ox,(v+LV.h/2)/sc*M.s+M.oy];
     const y=LV.guide*innerHeight,hh=0.07*innerHeight;g.fillStyle='rgba(96,165,250,.12)';g.fillRect(0,y-hh,innerWidth,hh*2);
     g.setLineDash([8,6]);g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.5;g.beginPath();g.moveTo(0,y);g.lineTo(innerWidth,y);g.stroke();g.setLineDash([]);
-    g.font='500 12px sans-serif';const lb='射場の縁をここに（帯は指で動かせます）';const tw=g.measureText(lb).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(8,y-hh+2,tw+14,20);g.fillStyle='#fff';g.fillText(lb,15,y-hh+16);
+    g.font='600 12px sans-serif';const lb='射場の縁をここに（帯は指で動かせます）';const tw=g.measureText(lb).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(8,y-hh+2,tw+14,20);g.fillStyle='#fff';g.fillText(lb,15,y-hh+16);
     const L=LV.res.s;if(L){const p=toS(L.xa-LV.w/2,L.k*(L.xa-LV.w/2)+L.b),q=toS(L.xb-LV.w/2,L.k*(L.xb-LV.w/2)+L.b);g.strokeStyle='#60a5fa';g.lineWidth=4;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke();}
   }else if(LV.step==='mato'&&LV.P){const k=1/LV.s1;
     (LV.found||[]).forEach(m=>{g.strokeStyle='#22d3ee';g.lineWidth=2.5;g.beginPath();g.ellipse(m.cx*k*M.s+M.ox,m.cy*k*M.s+M.oy,m.a*k*M.s,m.b*k*M.s,m.th||0,0,7);g.stroke();});
-    const o=LV.out;if(o&&o.pts){o.ms.forEach((q,i)=>{const x=q.cx*k*M.s+M.ox,y=(q.cy-q.a*1.6)*k*M.s+M.oy;const t=o.pts[i].r.toFixed(2)+'m';g.font='500 13px sans-serif';const tw=g.measureText(t).width;
+    const o=LV.out;if(o&&o.pts){o.ms.forEach((q,i)=>{const x=q.cx*k*M.s+M.ox,y=(q.cy-q.a*1.6)*k*M.s+M.oy;const t=o.pts[i].r.toFixed(2)+'m';g.font='700 13px sans-serif';const tw=g.measureText(t).width;
       g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-tw/2-5,y-16,tw+10,19);g.fillStyle='#fff';g.textAlign='center';g.fillText(t,x,y-2);g.textAlign='left';});}
   }
   if(LV.g){const ang=Math.atan2(-LV.g[0],LV.g[1]);const cx=innerWidth/2,cy=innerHeight*0.1,r=34;g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2;g.beginPath();g.moveTo(cx-r*Math.cos(ang),cy-r*Math.sin(ang));g.lineTo(cx+r*Math.cos(ang),cy+r*Math.sin(ang));g.stroke();}
@@ -717,7 +716,7 @@ function liveUI(){
     let msg;
     if(moved)msg='<span style="color:#fca5a5">三脚を横に回したようです（上下に傾けるのはOK）。①からやり直してください。</span>';
     else if(!o||o.n<2)msg=`三脚は<b>横には回さず</b>（上下に傾けるのはOK）、<b>安土に並んだ的</b>（2つ以上。左右の端ほど正確）が画面に入るようにしてください。スマホは<b>横向き</b>がおすすめです。${(track&&track.getCapabilities&&track.getCapabilities().zoom)?'的がはみ出す時は、ズームを少し戻してください。':''}`;
-    else msg=`<div style="font-size:32px;font-weight:400;line-height:1.1">${Math.abs(o.phi).toFixed(1)}°<span style="font-size:14px;font-weight:500;margin-left:6px">±${o.err.toFixed(1)}°</span></div>
+    else msg=`<div style="font-size:32px;font-weight:800;line-height:1.1">${Math.abs(o.phi).toFixed(1)}°<span style="font-size:14px;font-weight:600;margin-left:6px">±${o.err.toFixed(1)}°</span></div>
       <div style="font-size:13px;margin-top:2px">${Math.abs(o.phi)<o.err?'ほぼまっすぐ':(o.phi>0?'安土の右側が手前':'安土の左側が手前')}　的 ${o.n}個</div>`;
     const prog=o&&o.ms?Math.min(1,Math.min(...o.ms.map(q=>q.n))/30):0;
     setPanel('② 的を測る',msg,[sens,['的 '+((o&&o.n)||0)+'個',o&&o.n>=2?'ok':'ng'],[moved?'向きが変わった':'三脚OK',moved?'ng':'ok']],prog,
@@ -1049,7 +1048,7 @@ function phCompute(){
     PH.lastDist=r;
     html=`<div class="card"><div class="sub">スマホから的まで（直線）</div><div class="num">${r.toFixed(2)}<span style="font-size:22px">m</span><span class="pm">±${err.toFixed(2)}m</span></div>
       <div class="sub" style="margin-top:4px">カメラ：${fTxt}　的の幅 ${(m.a*2).toFixed(1)}px</div></div>
-      <div class="card"><div style="font-size:13px;font-weight:500;margin-bottom:4px">この端末に合わせる（一度だけ）</div><div class="sub">巻き尺などで距離が分かっている場所から撮った時に、その距離を入れると、次からもっと正確になります。</div>
+      <div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:4px">この端末に合わせる（一度だけ）</div><div class="sub">巻き尺などで距離が分かっている場所から撮った時に、その距離を入れると、次からもっと正確になります。</div>
       <div style="display:flex;gap:6px;align-items:center;margin-top:8px"><input id="phCal" type="number" inputmode="decimal" step="0.01" placeholder="本当の距離"> m <button class="btn2" onclick="phCalibrate()">合わせる</button></div></div>`;
     $('phRes').innerHTML=html;return;
   }
