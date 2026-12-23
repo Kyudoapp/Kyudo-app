@@ -526,7 +526,7 @@ function pickScreen(dur,MBI){
     document.body.appendChild(o);
     const q=s=>o.querySelector(s),c=q('#tpCv'),g=c.getContext('2d');
     let cv=null,A=[],sel=null,tap=null,T=0,gen=0,closed=false,G=null;
-    const msg=t=>{q('#tpMsg').textContent=t;};
+    const who=CMP.on?(CMP.next===0?'理想の射：':'比べる射：'):'';const msg=t=>{q('#tpMsg').textContent=who+t;};
     const paint=()=>{const W=c.clientWidth,H=c.clientHeight,d=Math.min(3,devicePixelRatio||1);if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d);}
       g.setTransform(d,0,0,d,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);if(!cv)return;const s=Math.min(W/vidW,H/vidH),ox=(W-vidW*s)/2,oy=(H-vidH*s)/2;G={s,ox,oy};g.drawImage(cv,ox,oy,vidW*s,vidH*s);
       const box=(b,col,lw,fill)=>{const p=b.h*0.06,x=ox+(b.x0-p)*s,y=oy+(b.y0-p)*s,w=(b.x1-b.x0+2*p)*s,h=(b.y1-b.y0+2*p)*s;if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h);}g.strokeStyle=col;g.lineWidth=lw;g.strokeRect(x,y,w,h);};
@@ -555,10 +555,12 @@ function pickScreen(dur,MBI){
     const onR=()=>paint();window.addEventListener('resize',onR);
     const done=v=>{closed=true;gen++;window.removeEventListener('resize',onR);o.remove();res(v);};
     q('#tpNo').onclick=()=>done(null);
-    q('#tpOk').onclick=()=>{if(sel)done({t:T,lm:sel.lm,h:sel.o.h,o:sel.o,col:sel.col});};
+    q('#tpOk').onclick=()=>{if(sel)done({t:T,lm:sel.lm,h:sel.o.h,o:sel.o,col:sel.col,th:pickThumb(cv,sel.o)});};msg('解析する人をタップしてください');
     paint();load(Math.max(0,Math.min(dur-0.05,dur*0.45)));
   });
 }
+function pickThumb(cv,o){try{const p=o.h*0.08,x=Math.max(0,o.x0-p),y=Math.max(0,o.y0-p),w=Math.min(vidW-x,o.x1-o.x0+2*p),h=Math.min(vidH-y,o.y1-o.y0+2*p),k=Math.min(1,180/h),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(cv,x,y,w,h,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);}catch(e){return '';}}
 function trackStart(){LAST={t:PICK.t,lm:PICK.lm,h:PICK.h};PREP.roi=null;followRoi();}
 // 選んだ場面より前のコマは、選んだ場面からさかのぼって同じ人をつなぐ
 function linkBack(){
@@ -724,11 +726,11 @@ function idealPack(sl,file){
   const a=sl.A||{};
   return {v:1,at:Date.now(),blob:file,frames:sl.frames.map(f=>({t:f.t,lm:f.lm,dense:f.dense})),
     A:JSON.parse(JSON.stringify({rel:a.rel,sway:a.sway,restarts:a.restarts,share:a.share,tipD:a.tipD,tipB:a.tipB,kai:a.kai,ext:a.ext,relT:a.relT,relSrc:a.relSrc})),
-    vidW:sl.vidW,vidH:sl.vidH,ev:sl.ev,dur:sl.dur,view:sl.view};
+    vidW:sl.vidW,vidH:sl.vidH,ev:sl.ev,dur:sl.dur,view:sl.view,th:sl.th||''};
 }
 async function idealLoad(){
   const o=await idealGet();if(!o||!o.blob||CMP.slots[0]||!$('busy').hidden)return;
-  CMP.slots[0]={url:URL.createObjectURL(o.blob),frames:o.frames,A:o.A,vidW:o.vidW,vidH:o.vidH,ev:o.ev,dur:o.dur,view:o.view,saved:o.at};
+  CMP.slots[0]={url:URL.createObjectURL(o.blob),frames:o.frames,A:o.A,vidW:o.vidW,vidH:o.vidH,ev:o.ev,dur:o.dur,view:o.view,saved:o.at,file:o.blob,th:o.th||''};
   if(CMP.next===0)CMP.next=1;cmpSlotsUI();
 }
 function cmpMode(on){
@@ -739,11 +741,14 @@ function cmpMode(on){
 function cmpSlotsUI(){
   [0,1].forEach(i=>{const el=$('cmpS'+i);if(!el)return;const s=CMP.slots[i];el.classList.toggle('done',!!s);
     const ttl=i?'<b style="color:#c2410c">右：比べる射</b>':'<b style="color:#1d5fae">左：理想の射</b>';
-    el.innerHTML=`${ttl}<div class="sub" style="margin:4px 0 8px">${s?'✓ 読み取り済み（'+s.dur.toFixed(1)+'秒）'+(!i&&s.saved?'<br>この端末に保存してあるので、次からも使えます':''):i?'自分の射など':'先輩・師範・自分のいい時の射など'}</div>
-      <button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px" onclick="pick(false,${i})">${s?'選び直す':'動画を選ぶ'}</button>
+    el.innerHTML=`${ttl}${s&&s.th?`<img src="${s.th}" alt="解析した人" style="display:block;height:96px;max-width:100%;object-fit:contain;margin:8px auto 4px;border-radius:8px">`:''}
+      <div class="sub" style="margin:4px 0 8px">${s?'読み取り済み（'+s.dur.toFixed(1)+'秒）'+(!i&&s.saved?'<br>この端末に保存してあるので、次からも使えます':''):i?'自分の射など':'先輩・師範・自分のいい時の射など'}</div>
+      ${s&&s.file?`<button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px;margin-bottom:5px" onclick="cmpRePick(${i})">人を選び直す</button>`:''}
+      <button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px" onclick="pick(false,${i})">${s?'別の動画にする':'動画を選ぶ'}</button>
       ${i&&recOK()?`<button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px;margin-top:5px" onclick="CMP.next=1;shootNow()">今撮る</button>`:''}`;});
   const go=$('cmpGo');if(go)go.disabled=!(CMP.slots[0]&&CMP.slots[1]);
 }
+function cmpRePick(i){const x=CMP.slots[i];if(!x||!x.file)return;CMP.next=i;analyze(x.file,{dur:x.dur});}
 function kaiStartIdx(a){
   if(a.hanare==null)return null;const v=a.series;let i=a.hanare-1;
   const th=0.12;while(i>(a.top||0)&&((v.vbWr[i]||0)+(v.vdWr[i]||0))<th)i--;
@@ -755,7 +760,7 @@ function cmpStore(){
   const a=A,fr=frames.filter(f=>f.lm),t0=fr.length?fr[0].t:0,t1=fr.length?fr[fr.length-1].t:0;
   const ks=kaiStartIdx(a);
   const ev={start:t0,top:a.top!=null?frames[a.top].t:null,kai:ks!=null?frames[ks].t:null,hanare:a.relT!=null?a.relT:(a.hanare!=null?frames[a.hanare].t:null),end:t1};
-  const si=CMP.next,sl=CMP.slots[si]={url,frames:frames.slice(),A:a,vidW,vidH,ev,dur:$('vid').duration||t1,view:viewMode};
+  const si=CMP.next,sl=CMP.slots[si]={url,frames:frames.slice(),A:a,vidW,vidH,ev,dur:$('vid').duration||t1,view:viewMode,file:lastFile,th:(PICK&&PICK.th)||''};
   url=null;
   if(si===0&&lastFile)idealPut(idealPack(sl,lastFile)).then(ok=>{if(ok&&CMP.slots[0]===sl){sl.saved=Date.now();cmpSlotsUI();}});
   $('busy').hidden=true;$('start').hidden=false;cmpSlotsUI();
@@ -865,47 +870,89 @@ function cmpMetrics(sl){
   if(a.tipD)m.tipD=a.tipD.ratio;if(a.tipB)m.tipB=a.tipB.ratio;
   m.kai_v=a.kai&&a.kai.v?a.kai.v:null;m.kai_sd=a.kai&&a.kai.sd?a.kai.sd:null;
   const x=a.ext||{};m.nobi=x.nobi;m.yurumi=x.yurumi;m.uchiH=x.uchiH;m.zanHold=x.zanEnd?null:x.zanHold;m.ashi=x.ashi;
+  // 離れの瞬間を取り違えていそうなとき（馬手が後ろへ動いていない・ありえない戻り）は、会と離れを比べない
+  if(e.hanare==null||(sl.view==='front'&&a.rel&&!a.rel.back)||(m.yurumi!=null&&m.yurumi>12)){m.badRel=true;['hiki','kai','relSpeed','relDown','relBow','nobi','yurumi','zanHold','restarts','share','tipD','tipB','kai_v'].forEach(k=>{m[k]=null;});}
   return m;
 }
+// 八節ごとに「何が・どれだけ違うか」と「近づけるには」を言葉にする
+const CPH=[['ashi','足踏み'],['dou','胴造り'],['uchi','打起し'],['hiki','引分け'],['kai','会'],['hanare','離れ'],['zan','残心']];
+function cmpPhT(sl,k){const e=sl.ev,m=(a,b,r)=>a!=null&&b!=null?a+(b-a)*r:null;
+  return k==='ashi'||k==='dou'?e.start:k==='uchi'?e.top:k==='hiki'?m(e.top,e.kai,.6):k==='kai'?m(e.kai,e.hanare,.7):k==='hanare'?e.hanare:e.hanare!=null?Math.min(e.end,e.hanare+.6):null;}
+function cmpItems(){
+  const S0=CMP.slots[0],S1=CMP.slots[1],a=cmpMetrics(S0),b=cmpMetrics(S1),out=[],same=S0.view===S1.view,front=S0.view==='front';
+  const lv=(v,p,n,z)=>Math.abs(v)<z?'ほぼ水平':(v>0?p:n)+Math.abs(v).toFixed(0)+'°';
+  const add=(ph,lb,x,y,unit,th,dig,sa,sb,say)=>{if(x==null||y==null||!isFinite(x)||!isFinite(y))return;const d=y-x,err=Math.hypot(sa||0,sb||0),r=Math.abs(d)/th,big=r>=1&&Math.abs(d)>1.5*err;
+    const w=say(d,Math.abs(d).toFixed(dig),x,y);out.push({ph,lb,x,y,unit,dig,d,err,r:big?r:0,big,t:w[0],how:w[1]||''});};
+  const f1=v=>v.toFixed(1),f0=v=>v.toFixed(0);
+  add('ashi','足踏みの幅',a.ashi,b.ashi,'cm',6,0,0,0,(d,x,p,q)=>[`足踏みが${x}cm${d>0?'広い':'狭い'}`,'足の幅は矢束（身長の半分くらい）が目安です']);
+  add('dou','腰の左右のブレ',a.swayHip,b.swayHip,'cm',2,1,0,0,(d,x)=>[d>0?`腰が${x}cm多く動いている`:`腰のゆれが${x}cm小さい（安定している）`,d>0?'打起しから離れまで、腰の位置を動かさないつもりで引く':'']);
+  add('dou','上体の左右のブレ',a.swaySh,b.swaySh,'cm',2,1,0,0,(d,x)=>[d>0?`上体が${x}cm多くゆれている`:`上体のゆれが${x}cm小さい（安定している）`,d>0?'背筋を上に伸ばしたまま引き分ける':'']);
+  add('dou','頭のブレ',a.swayHead,b.swayHead,'cm',2,1,0,0,(d,x)=>[d>0?`頭が${x}cm多く動いている`:`頭のゆれが${x}cm小さい（安定している）`,d>0?'物見を決めたら、頭を矢の方へ迎えに行かない':'']);
+  add('uchi','打起しまでの時間',a.uchi,b.uchi,'秒',0.7,1,.05,.05,(d,x)=>[`打起しが${x}秒${d>0?'ゆっくり':'速い'}`,'']);
+  add('uchi','打起しの高さ',a.uchiH,b.uchiH,'cm',5,0,0,0,(d,x)=>[`打起しが${x}cm${d>0?'高い':'低い'}`,d>0?'肩が上がらない高さで止める':'肩を上げずに、もう少し高く上げる']);
+  add('hiki','引分けの時間',a.hiki,b.hiki,'秒',0.4,1,.05,.05,(d,x,p,q)=>[`引分けが${x}秒${d>0?'ゆっくり':'速い'}（理想${f1(p)}秒・比較${f1(q)}秒）`,d>0?'途中で止まらず、同じ速さで引く':'急がず、左右同じ速さで引く']);
+  add('hiki','左右の開き方（弓手側）',a.share,b.share,'%',10,0,0,0,(d,x)=>[d>0?`弓手に${x}ポイントかたよって引いている（馬手の肘の開きが少ない）`:`馬手に${x}ポイントかたよって引いている（弓手の押し開きが少ない）`,d>0?'馬手の肘を後ろへ回す意識を足す':'弓手を的へ押す意識を足す']);
+  add('hiki','止まって動き直した回数',a.restarts,b.restarts,'回',2,0,0,0,(d,x)=>[d>0?`途中で${x}回多く止まっている`:`止まる回数が${x}回少ない`,d>0?'大三から会まで、流れを切らずに引く':'']);
+  add('hiki','馬手の手先の使い方',a.tipD,b.tipD,'倍',0.4,2,0,0,(d)=>[d>0?'馬手の手先で引いている（手首が肘より速く動いている）':'馬手の手先を使わず、肘で引けている',d>0?'手首の力を抜き、肘で引く':'']);
+  add('hiki','弓手の手先の使い方',a.tipB,b.tipB,'倍',0.4,2,0,0,(d)=>[d>0?'弓手の手先で押している':'弓手は腕全体で押せている',d>0?'肩から腕全体で押す':'']);
+  add('kai','会の長さ',a.kai,b.kai,'秒',0.5,1,.05,.05,(d,x,p,q)=>[`会が${x}秒${d>0?'長い':'短い'}（理想${f1(p)}秒・比較${f1(q)}秒）`,d>0?'':'詰合いを確かめてから、伸び続ける時間を取る']);
+  add('kai','伸び合い',a.nobi,b.nobi,'cm',1,1,0,0,(d,x,p,q)=>[d>0?`会で${x}cm多く伸びている`:q<-0.3?`会の間に${Math.abs(q).toFixed(1)}cm縮んでいる（理想は${p>=0?'+':''}${f1(p)}cm）`:`会の伸びが${x}cm少ない（止まっている）`,d>0?'':'会に入ってからも、左右に伸び続ける']);
+  if(a.kai_v&&b.kai_v){const A=a.kai_v,B=b.kai_v,sa=a.kai_sd||{},sb=b.kai_sd||{};
+    const an=(k,lb,th,say)=>add(k==='torso'||k==='hipTilt'||k==='neck'?'dou':'kai',lb,A[k],B[k],'°',th,1,sa[k],sb[k],say);
+    an('torso',front?'会での胴の傾き（左右）':'会での胴の傾き（前後）',3,(d,x,p,q)=>[`会で胴が${x}°${front?(d>0?'弓手側':'馬手側'):(d>0?'前':'後ろ')}に傾いている`,'腰の真上に頭がくるように、縦の線を立てる']);
+    if(front){
+      an('shTilt','会での肩の線',3,(d,x,p,q)=>[`${d>0?'弓手の肩が高い':'馬手の肩が高い'}（理想：${lv(p,'弓手が高い ','馬手が高い ',1)}・比較：${lv(q,'弓手が高い ','馬手が高い ',1)}）`,d>0?'弓手の肩を下げて、肩の線を足の線にそろえる':'馬手の肩を下げて、肩の線を足の線にそろえる']);
+      an('hipTilt','会での腰の線',3,(d)=>[`${d>0?'弓手側の腰が高い':'馬手側の腰が高い'}`,'両足に同じだけ体重をのせる']);
+      an('cross','胴と肩の十文字',4,(d,x,p,q)=>Math.abs(q)>Math.abs(p)?[`胴と肩の線が、直角から${Math.abs(q).toFixed(0)}°ずれている（理想は${Math.abs(p).toFixed(0)}°）`,'縦の線と肩の線が直角になるようにする']:[`胴と肩の線が、理想より直角に近い`,'']);
+      an('wrSh','両手首の線と肩の線',4,(d,x)=>[`両手首の線が、肩の線に対して${x}°${d>0?'弓手上がり':'弓手下がり'}`,'矢の線と肩の線を平行にそろえる']);
+      an('bowElbow','弓手の肘の伸び',12,(d,x)=>[`弓手の肘が${x}°${d>0?'よく伸びている':'曲がっている'}`,d>0?'':'肘を張りすぎず、肩から手の内まで一本にする']);
+    }else an('neck','首の傾き',5,(d,x)=>[`頭が${x}°${d>0?'前に出ている':'後ろに引けている'}`,'首すじを上に伸ばす']);
+  }
+  add('hanare','離れの直前の緩み',a.yurumi,b.yurumi,'cm',0.8,1,0,0,(d,x)=>[d>0?`離れの直前に、馬手が${x}cm多く戻っている（緩み）`:`離れの直前の緩みが${x}cm少ない`,d>0?'離そうとせず、伸びたまま離れを待つ':'']);
+  add('hanare','離れの速さ（馬手）',a.relSpeed,b.relSpeed,'m/秒',Math.max(0.6,(a.relSpeed||0)*0.2),1,0,0,(d,x,p,q)=>[`離れの馬手が${d>0?'速い':'遅い'}（理想${f1(p)}・比較${f1(q)} m/秒）`,d>0?'':'会で伸びきってから離れると、勢いが出やすい']);
+  if(same&&front)add('hanare','離れの向き（下向き）',a.relDown,b.relDown,'°',10,0,0,0,(d,x)=>[`離れで馬手が${x}°${d>0?'下':'上'}へ抜けている`,'馬手を矢の線の延長へ、まっすぐ後ろに開く']);
+  add('hanare','離れの弓手の動き',a.relBow,b.relBow,'m/秒',0.4,1,0,0,(d,x)=>[d>0?'離れの瞬間に弓手が大きく動いている':'離れの瞬間、弓手がよく止まっている',d>0?'弓手は的へ押し続け、振らない':'']);
+  add('zan','残心の長さ',a.zanHold,b.zanHold,'秒',0.7,1,0,0,(d,x,p,q)=>[`残心が${x}秒${d>0?'長い':'短い'}（理想${f1(p)}秒・比較${f1(q)}秒）`,d>0?'':'離れの形のまま、2〜3秒とどまる']);
+  return out;
+}
+function cmpFig(k){const S0=CMP.slots[0],S1=CMP.slots[1];if(S0.view!==S1.view)return false;const c=$('cf_'+k);if(!c)return false;
+  const ta=cmpPhT(S0,k),tb=cmpPhT(S1,k);if(ta==null||tb==null)return false;const fa=cmpFrameAt(S0,ta),fb=cmpFrameAt(S1,tb);if(!fa||!fa.lm||!fb||!fb.lm)return false;
+  const ra=cmpBodyRef(fa.lm),rb=cmpBodyRef(fb.lm);if(!ra||!rb)return false;
+  const W=c.clientWidth||100,H=c.clientHeight||130,d=devicePixelRatio||1;c.width=W*d;c.height=H*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  const fl=S0.view==='front'&&Math.sign(fa.lm[15].x-fa.lm[16].x)!==Math.sign(fb.lm[15].x-fb.lm[16].x)?-1:1;
+  const N=(lm,q,m)=>[0,11,12,13,14,15,16,23,24,25,26,27,28].map(i=>lm[i].v>0.3?[(lm[i].x-q.h.x)/q.L*m,(lm[i].y-q.h.y)/q.L]:null).filter(Boolean),all=N(fa.lm,ra,1).concat(N(fb.lm,rb,fl));
+  const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys)-.25,y1=Math.max(...ys),z=Math.min((W-14)/Math.max(.1,x1-x0),(H-10)/Math.max(.1,y1-y0));
+  const P=(q,m)=>p=>[W/2+((p.x-q.h.x)/q.L*m-(x0+x1)/2)*z,H/2+((p.y-q.h.y)/q.L-(y0+y1)/2)*z];
+  const dr=(lm,q,m,col,w)=>{const f=P(q,m);cmpSkel(g,lm.map((p,i)=>i===0?Object.assign({},p,{v:0}):p),f,col,w);if(lm[0].v>.3){const n=f(lm[0]);g.beginPath();g.arc(n[0],n[1],z*.2,0,7);g.stroke();}};
+  dr(fa.lm,ra,1,'#1d5fae',3);dr(fb.lm,rb,fl,'rgba(217,99,20,.9)',2.5);return true;
+}
 function cmpDiffHTML(){
-  const ma=cmpMetrics(CMP.slots[0]),mb=cmpMetrics(CMP.slots[1]),rows=[],bigs=[];
-  const add=(lb,a,b,unit,th,dig,sdA,sdB,say)=>{if(a==null||b==null||!isFinite(a)||!isFinite(b))return;
-    const d=b-a,err=Math.hypot(sdA||0,sdB||0),big=Math.abs(d)>=th&&Math.abs(d)>1.5*err;
-    rows.push(`<tr class="${big?'big':''}"><td>${lb}</td><td>${a.toFixed(dig)}${unit}</td><td>${b.toFixed(dig)}${unit}</td><td>${(+d.toFixed(dig))===0?'0':(d>0?'+':'')+d.toFixed(dig)}${err?` <span class="pm">±${err.toFixed(dig)}</span>`:''}</td></tr>`);
-    if(big&&say)bigs.push({sc:Math.abs(d)/th,txt:say(d,Math.abs(d).toFixed(dig))});};
-  const T=(lb,k,say)=>add(lb,ma[k],mb[k],'秒',k==='kai'?0.5:0.4,1,0.05,0.05,say);
-  T('打起しまで','uchi',(d,x)=>`打起しまでが理想より${x}秒${d>0?'長い':'短い'}`);
-  T('引分けの時間','hiki',(d,x)=>`引分けが理想より${x}秒${d>0?'ゆっくり':'速い'}`);
-  T('会の長さ','kai',(d,x)=>`会が理想より${x}秒${d>0?'長い':'短い'}`);
-  add('離れの速さ（馬手）',ma.relSpeed,mb.relSpeed,'m/秒',Math.max(0.6,(ma.relSpeed||0)*0.2),1,0,0,(d,x)=>`離れの馬手の速さが理想より${x}m/秒${d>0?'速い':'遅い（緩んでいる可能性）'}`);
-  add('離れの向き（下向き）',ma.relDown,mb.relDown,'°',10,0,0,0,(d,x)=>`離れで馬手が理想より${x}°${d>0?'下へ':'上へ'}抜けている`);
-  add('離れの弓手の動き',ma.relBow,mb.relBow,'m/秒',0.4,1,0,0,(d,x)=>`離れの弓手の動きが理想より${x}m/秒${d>0?'大きい（弓手がぶれている可能性）':'小さい'}`);
-  add('伸び合い',ma.nobi,mb.nobi,'cm',1,1,0,0,(d,x)=>`会の伸び合いが理想より${x}cm${d>0?'大きい':'小さい（会で止まっている・縮んでいる）'}`);
-  add('離れの直前の緩み',ma.yurumi,mb.yurumi,'cm',0.8,1,0,0,(d,x)=>d>0?`離れの直前に馬手が理想より${x}cm多く戻っている（緩み）`:'');
-  add('打起しの高さ',ma.uchiH,mb.uchiH,'cm',5,0,0,0,(d,x)=>`打起しが理想より${x}cm${d>0?'高い':'低い'}`);
-  add('残心の長さ',ma.zanHold,mb.zanHold,'秒',0.7,1,0,0,(d,x)=>`残心が理想より${x}秒${d>0?'長い':'短い'}`);
-  add('足踏みの幅',ma.ashi,mb.ashi,'cm',6,0,0,0,(d,x)=>`足踏みが理想より${x}cm${d>0?'広い':'狭い'}`);
-  add('腰の左右のブレ',ma.swayHip,mb.swayHip,'cm',2,1,0,0,(d,x)=>`腰の左右のブレが理想より${x}cm${d>0?'大きい':'小さい'}`);
-  add('肩の左右のブレ',ma.swaySh,mb.swaySh,'cm',2,1,0,0,(d,x)=>`肩の左右のブレが理想より${x}cm${d>0?'大きい':'小さい'}`);
-  add('頭の左右のブレ',ma.swayHead,mb.swayHead,'cm',2,1,0,0,(d,x)=>`頭の左右のブレが理想より${x}cm${d>0?'大きい':'小さい'}`);
-  add('引分けの止まり直し',ma.restarts,mb.restarts,'回',1,0,0,0,(d,x)=>`引分けで止まって動き直す回数が理想より${x}回${d>0?'多い':'少ない'}`);
-  add('引分けの弓手側の割合',ma.share,mb.share,'%',10,0,0,0,(d,x)=>`引分けで弓手側の開きの割合が理想より${x}ポイント${d>0?'大きい（弓手で押し開き過ぎ）':'小さい（馬手で引き過ぎ）'}`);
-  add('馬手の手先の使い方',ma.tipD,mb.tipD,'',0.2,2,0,0,(d,x)=>`馬手の手先が理想より${d>0?'よく動いている（手先で引いている可能性）':'動いていない'}`);
-  add('弓手の手先の使い方',ma.tipB,mb.tipB,'',0.2,2,0,0,(d,x)=>`弓手の手先が理想より${d>0?'よく動いている':'動いていない'}`);
-  const AL={torso:'胴の傾き',shTilt:'肩の線の傾き',hipTilt:'腰の線の傾き',cross:'胴と肩の十文字',wrTilt:'両手首の線の傾き',wrSh:'手首の線と肩の線の差',bowElbow:'弓手の肘の角度',bowArm:'弓手の腕の傾き',neck:'首の傾き'};
-  let angNote='';
-  if(ma.kai_v&&mb.kai_v){Object.keys(AL).forEach(k=>{const a=ma.kai_v[k],b=mb.kai_v[k];if(a==null||b==null)return;
-      add('会：'+AL[k],a,b,'°',k==='bowElbow'?6:3,1,(ma.kai_sd||{})[k],(mb.kai_sd||{})[k],(d,x)=>`会で${AL[k]}が理想と${x}°違う（${d>0?'大きい':'小さい'}）`);});}
-  else angNote='';
-  bigs.forEach(b=>{if(!b.txt)b.sc=-1;});bigs.sort((x,y)=>y.sc-x.sc);const bigsOk=bigs.filter(b=>b.txt);bigs.length=0;bigsOk.forEach(b=>bigs.push(b));
-  const ALN=CMP.AL,sameView=CMP.slots[0].view===CMP.slots[1].view;
-  const simHTML=ALN&&ALN.seg.length&&sameView?`<div class="card"><h2>形の近さ</h2>${ALN.seg.map(g=>`<div class="mrow"><span>${g.ph}</span><b>${g.score}<span class="pm"> / 100</span></b></div>`).join('')}
-    ${ALN.worst?`<button class="btn2" style="width:100%;margin-top:8px" onclick="cmpJumpT(${ALN.worst.ta.toFixed(2)})">いちばん形が違う瞬間を見る（${ALN.worst.ph}）</button>`:''}</div>`:'';
-  const top=bigs.slice(0,5);
-  return simHTML+`<div class="card"><h2>いちばん大きな違い</h2>${top.length?`<ol style="margin:4px 0 0 18px;padding:0;font-size:13.5px;line-height:1.8">${top.map(b=>`<li>${b.txt}</li>`).join('')}</ol>`:'<div class="sub">誤差の範囲を超える大きな違いは見つかりませんでした。</div>'}
-    </div>
-    <div class="card"><h2>すべての項目</h2><table class="dtab"><tr><th>項目</th><th style="color:#1d5fae">理想</th><th style="color:#c2410c">比較</th><th>差</th></tr>${rows.join('')}</table>${angNote}
-    ${CMP.slots[0].view!==CMP.slots[1].view?'<div class="sub" style="color:#b45309;margin-top:6px">2本の撮った向きが違うので、角度やブレは比べにくくなっています。</div>':''}</div>`;
+  const I=cmpItems(),S0=CMP.slots[0],S1=CMP.slots[1],same=S0.view===S1.view,AL=CMP.AL;
+  const by={};CPH.forEach(([k])=>{by[k]=I.filter(x=>x.ph===k).sort((p,q)=>q.r-p.r);});
+  const top=I.filter(x=>x.big).sort((p,q)=>q.r-p.r),ph=k=>CPH.find(c=>c[0]===k)[1];
+  const near=CPH.filter(([k])=>by[k].length&&!by[k].some(x=>x.big)).map(c=>c[1]);
+  const st=k=>{const m=by[k].length?by[k][0].r:-1;return m<0?['比べられない','#6b7280','#f3f4f6']:m>=2?['大きく違う','#b42318','#fdecea']:m>=1?['違う','#b45309','#fef3e2']:['ほぼ同じ','#1d5fae','#eaf2fc'];};
+  const jump=k=>{const t=cmpPhT(S0,k);return t==null?'':`<button class="btn2" style="padding:5px 10px;font-size:12px" onclick="cmpJumpT(${t.toFixed(2)})">この場面を見る</button>`;};
+  let h=`<div class="card"><h2>何が違うか</h2>`;
+  if(top.length){h+=`<div style="font-size:15px;line-height:1.75">比べる射で、理想といちばん違うのは<b>${ph(top[0].ph)}</b>です。<br>${top[0].t}。</div>`;
+    if(top.length>1)h+=`<div style="font-size:13.5px;line-height:1.75;margin-top:8px">次に違う所</div><ol style="margin:2px 0 0 20px;padding:0;font-size:13.5px;line-height:1.8">${top.slice(1,4).map(x=>`<li>${ph(x.ph)}：${x.t}</li>`).join('')}</ol>`;
+    const hw=top.find(x=>x.how);if(hw)h+=`<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#f3f5f4"><div class="sub">まず試すなら</div><div style="font-size:14px;line-height:1.7">${hw.how}</div></div>`;
+  }else h+=`<div style="font-size:14px;line-height:1.75">${I.length?'誤差を超える大きな違いはありませんでした。':'比べられる項目がありませんでした。全身が写った動画で試してください。'}</div>`;
+  {const bad=[S0,S1].map(x=>cmpMetrics(x).badRel);if(bad[0]||bad[1])h+=`<div class="sub" style="color:#b45309;margin-top:10px">${bad[0]&&bad[1]?'2本とも':bad[0]?'理想の射で':'比べる射で'}離れの瞬間をはっきり見つけられなかったので、引分けから残心までは比べていません。離れの前後まで写った動画で試してください。</div>`;}
+  if(near.length&&top.length)h+=`<div class="sub" style="margin-top:10px">ほぼ同じ所：${near.join('・')}</div>`;
+  h+=`<div class="sub" style="margin-top:6px">1射どうしの比較です。何射か試して、いつも出る違いを直してください。</div></div>`;
+  if(same)h+=`<div class="card" id="cmpFigs"><h2>重ねた形</h2><div class="sub"><span style="color:#1d5fae">━ 理想</span>　<span style="color:#d96314">━ 比較</span>　（腰と背丈をそろえています）</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${['uchi','hiki','kai','zan'].map(k=>`<div onclick="const t=${cmpPhT(S0,k)==null?'null':cmpPhT(S0,k).toFixed(2)};if(t!=null)cmpJumpT(t)" style="text-align:center;cursor:pointer"><canvas id="cf_${k}" style="width:100%;height:150px;display:block;background:#f8fafc;border-radius:10px"></canvas><div class="sub" style="margin-top:3px">${ph(k)}</div></div>`).join('')}</div></div>`;
+  h+=`<div class="card"><h2>場面ごとの違い</h2>${CPH.map(([k,n])=>{const [w,c,bg]=st(k),B=by[k].filter(x=>x.big);
+    return `<div style="border-top:1px solid #eceff1;padding:11px 0"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:14.5px;flex:1">${n}</b><span style="font-size:12px;color:${c};background:${bg};border-radius:7px;padding:3px 9px">${w}</span></div>
+      ${B.map(x=>`<div style="margin-top:7px;font-size:13.5px;line-height:1.7">${x.t}${x.how?`<div class="sub">近づけるには：${x.how}</div>`:''}</div>`).join('')}
+      ${B.length&&jump(k)?`<div style="margin-top:8px">${jump(k)}</div>`:''}</div>`;}).join('')}
+    ${same?'':'<div class="sub" style="color:#b45309;margin-top:6px">2本の撮った向きが違うので、角度やブレは比べにくくなっています。同じ向きの動画だと正確です。</div>'}</div>`;
+  h+=`<details class="card"><summary style="font-size:14px;cursor:pointer">すべての数字</summary>
+    ${AL&&AL.seg.length&&same?`<div style="margin-top:8px">${AL.seg.map(g=>`<div class="mrow"><span>形の近さ：${g.ph}</span><b>${g.score}<span class="pm"> / 100</span></b></div>`).join('')}${AL.worst?`<button class="btn2" style="width:100%;margin-top:8px" onclick="cmpJumpT(${AL.worst.ta.toFixed(2)})">いちばん形が違う瞬間を見る</button>`:''}</div>`:''}
+    <table class="dtab" style="margin-top:8px"><tr><th>項目</th><th style="color:#1d5fae">理想</th><th style="color:#c2410c">比較</th><th>差</th></tr>${I.map(x=>`<tr class="${x.big?'big':''}"><td>${x.lb}</td><td>${x.x.toFixed(x.dig)}${x.unit}</td><td>${x.y.toFixed(x.dig)}${x.unit}</td><td>${(+x.d.toFixed(x.dig))===0?'0':(x.d>0?'+':'')+x.d.toFixed(x.dig)}${x.err?` <span class="pm">±${x.err.toFixed(x.dig)}</span>`:''}</td></tr>`).join('')}</table></details>`;
+  setTimeout(()=>{let n=0;['uchi','hiki','kai','zan'].forEach(k=>{let ok=false;try{ok=cmpFig(k);}catch(e){}const c=$('cf_'+k);if(!ok&&c)c.parentElement.hidden=true;if(ok)n++;});const f=$('cmpFigs');if(f&&!n)f.hidden=true;},30);
+  return h;
 }
 if(window.__POSE_MODE==='compare'||location.hash==='#compare')setTimeout(()=>cmpMode(true),0);
 
