@@ -84,8 +84,8 @@ const CONFIG = {
 const SKEY = 'kyudo_session';
 const APFX = 'app:';
 const frame = document.getElementById('app');
-const SHELL_VER = '4.2.9';
-const APP_BUILD = '4.5.1';   // いっしょに出したアプリの番号（起動してすぐ出す）
+const SHELL_VER = '4.3.0';
+const APP_BUILD = '4.5.2';   // いっしょに出したアプリの番号（起動してすぐ出す）
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 const diag = { load: 0, got: [], ng: [], err: [] };
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -396,7 +396,7 @@ function uiKeep(m){
 }
 function send(m){ if(appWin) appWin.postMessage(Object.assign({ kyudo: 1 }, m), appOrigin); }
 
-const EXT_PAGES = { az: 'az.html', pose: 'pose.html', cmp: 'pose.html#compare' };
+const EXT_PAGES = { az: 'az.html', pose: 'pose.html', cmp: 'pose.html#compare', p3d: 'pose.html#3d' };
 function openAz(page){
   if(document.getElementById('azframe')) return;
   const src = EXT_PAGES[page || 'az']; if(!src) return;
@@ -410,11 +410,16 @@ function closeAz(){ const f = document.getElementById('azframe'); if(f) f.remove
 window.addEventListener('message', ev => {
   const m = ev.data;
   if(m && m.kyudo === 1 && m.type === 'az-close' && ev.origin === location.origin){ closeAz(); return; }
+  const az = document.getElementById('azframe'); // 射の処方箋の問い合わせを、アプリへ取り次ぐ
+  if(m && m.kyudo === 1 && az && ev.source === az.contentWindow && ev.origin === location.origin){
+    if(m.type === 'rx') send({ type: 'rx', rid: m.rid, items: m.items });
+    else if(m.type === 'rx-open'){ closeAz(); send({ type: 'rx-open', id: m.id }); }
+  }
 });
 window.addEventListener('message', ev => {
   const m = ev.data;
   if(!m || m.kyudo !== 1) return;
-  if(m.type === 'az-close') return;
+  if(m.type === 'az-close' || m.type === 'rx' || m.type === 'rx-open') return;
   if(!fromOurApp(ev)){ diag.ng.push(ev.origin); logDbg('拒否 ' + ev.origin); return; }
   diag.got.push(m.type);
   if(m.type !== 'store') logDbg('受信 ' + m.type + (m.message ? ' ' + m.message : ''));
@@ -431,6 +436,7 @@ window.addEventListener('message', ev => {
     case 'clear-session': if(!offMode) setSession(''); break;
     case 'login-error':   showLogin(m.message || 'ログインできませんでした'); break;
     case 'ui':            uiKeep(m); break;
+    case 'rx-res':        { const az = document.getElementById('azframe'); if(az && az.contentWindow) az.contentWindow.postMessage({ kyudo: 1, type: 'rx-res', rid: m.rid, items: m.items }, location.origin); } break;
     case 'badge':         setBadge(m.count); break;
     case 'push-status':   pushStatus(); break;
     case 'push-setup':    pushSetup(m); break;

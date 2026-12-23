@@ -52,6 +52,16 @@
 .cbox canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .dtab{width:100%;border-collapse:collapse;font-size:12px}.dtab td,.dtab th{padding:5px 4px;border-bottom:1px solid #eef0f3;text-align:right}.dtab th{font-size:10.5px;color:#6b7280;font-weight:600}.dtab td:first-child,.dtab th:first-child{text-align:left}
 .dtab tr.big td{background:#fff7ed}.dtab tr.big td:last-child{color:#c2410c;font-weight:800}
+
+#m3{position:fixed;inset:0;z-index:60;background:#eceeed;display:flex;flex-direction:column}#m3[hidden]{display:none}
+#m3 button{border:1px solid #d5dad8;background:#fff;color:#1c1f23;border-radius:10px;font-size:13px;min-height:38px;padding:0 12px}
+.m3h{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 4px;position:relative;z-index:2}.m3h b{font-size:16px;font-weight:600}
+#m3c{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:grab}
+.m3f{padding:4px 12px calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}.m3g{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#m3 .m3g button{white-space:nowrap;flex:1 1 0;padding:0 2px}#m3 .m3g button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.m3z{position:absolute;right:10px;top:calc(62px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px}#m3 .m3z button{padding:0 10px;height:34px;min-height:0;font-size:12.5px;background:rgba(255,255,255,.88)}#m3 .m3z button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#mvGo:disabled{opacity:.4}
+.m3q{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr) minmax(0,1.2fr) minmax(0,.95fr);gap:6px}@media(max-width:350px){#m3 .m3q b{font-size:11px;letter-spacing:-.03em}.m3q{gap:4px}}@media(max-height:480px){.m3x,.m3n{display:none!important}.m3z{flex-direction:row!important;top:calc(56px + env(safe-area-inset-top))!important}}.m3q div{background:#fff;border-radius:9px;padding:5px 4px;text-align:center}.m3q span{display:block;font-size:10.5px;color:#6b7280}.m3q b{font-size:12.5px;font-weight:600;white-space:nowrap}
+.m3x{display:flex;gap:14px;justify-content:center;font-size:11.5px;color:#4b5563}.m3x i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}.m3n{font-size:11px;color:#6b7280;text-align:center;line-height:1.5}
 </style>
 </head>
 <body>
@@ -69,7 +79,7 @@
       <div class="seg" id="lensSeg"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="3">3×</button></div>
       <div class="lab">身長（cm）</div>
       <input id="hIn" class="num" type="number" inputmode="numeric" min="120" max="220">
-      <details class="card" style="background:#f8fafc;margin:12px 0 0;padding:10px 12px">
+      <details class="card" id="tips1" style="background:#f8fafc;margin:12px 0 0;padding:10px 12px">
         <summary style="font-size:13px;font-weight:700;cursor:pointer">撮り方のコツ</summary>
         <div class="sub" style="color:#374151;margin-top:6px">
           ① <b>正面</b>（胸の前から、矢の線と直角）がいちばん正確。後ろからは左右を取り違えることがあり、横からは腕が体と重なるので苦手です<br>
@@ -81,6 +91,20 @@
           ⑦ できれば<b>60fps（スロー撮影も可）</b>で、足踏みから残心まで1本
         </div>
       </details>
+      <div id="mvPick" hidden style="margin-top:14px">
+        <div class="cmpSlot" id="mvS0" style="margin-bottom:8px;text-align:left"></div><div class="cmpSlot" id="mvS1" style="margin-bottom:8px;text-align:left"></div><div class="cmpSlot" id="mvS2" style="text-align:left"></div>
+        <button class="btn" id="mvGo" style="width:100%;margin-top:10px" onclick="mvGo()" disabled>3Dにする</button>
+        <details class="card" style="background:#f8fafc;margin:12px 0 0;padding:10px 12px" open>
+          <summary style="font-size:13px;font-weight:700;cursor:pointer">撮り方</summary>
+          <div class="sub" style="color:#374151;margin-top:6px;line-height:1.8">
+            ・スマホ2台で、<b>正面（または正面の斜め上）</b>と<b>横（馬手側の、少し正面寄り）</b>から同じ射を撮ります<br>
+            ・2台とも、打起しの前から離れの1秒後まで回しておけば大丈夫です。録画の開始はそろえなくてよく、音で時間を合わせます<br>
+            ・頭から足まで全部入れて、撮っている間はスマホを動かさない<br>
+            ・1台しかない時は、別の射を2本撮っても作れます（おおよその形になります）<br>
+            ・<b>的側や、矢が飛ぶ所には絶対に置かない・立たない</b>
+          </div>
+        </details>
+      </div>
       <div id="cmpPick" hidden style="margin-top:14px">
         <div class="lab" style="margin-top:0">比べる2本の動画</div>
         <div style="display:flex;gap:8px">
@@ -92,6 +116,7 @@
         <button class="btn" style="flex:1" onclick="pick(false)">動画を選ぶ</button>
         <button class="btn2" style="flex:1" onclick="shootNow()">今撮る</button>
       </div>
+      <button class="btn2" id="mvBtn" style="width:100%;margin-top:8px" onclick="mvMode(true)">射を3Dで見る（2本の動画から）</button>
       <div class="sub" id="recHint" style="margin-top:8px" hidden></div>
     </div>
   </div>
@@ -134,6 +159,7 @@
       <button class="btn2" id="rateBtn" onclick="cycleRate()">0.5×</button>
     </div>
     <div class="sub" style="margin:4px 2px 10px">骨格の線：<span style="color:#ca8a04;font-weight:700">黄＝弓手</span>・<span style="color:#2563eb;font-weight:700">青＝馬手</span>。赤い矢印＝見かけの力。</div>
+    <div id="rxS"></div>
     <div id="sum"></div>
     <div class="card"><h2>カメラの補正</h2><div id="camBox"></div></div>
     <div class="card"><h2>この瞬間（<span id="nowT">0.0</span>秒）</h2>
@@ -144,6 +170,20 @@
       <div class="sub" style="margin-bottom:6px"><span class="lg"><i style="background:#ca8a04"></i>弓手の手首</span><span class="lg"><i style="background:#2563eb"></i>馬手の手首</span><span class="lg"><i style="background:#16a34a"></i>馬手の肘</span><span class="lg"><i style="background:rgba(250,204,21,.35);height:10px"></i>引分け</span></div>
       <canvas id="chart"></canvas></div>
     <button class="btn2" style="width:100%" onclick="reset()">別の動画を解析する</button>
+  </div>
+</div>
+
+<div id="m3" hidden>
+  <div class="m3h"><button onclick="m3Close()" aria-label="閉じる">✕</button><b id="m3p"></b><button id="m3r" onclick="m3Rate()">0.5×</button></div>
+  <canvas id="m3c"></canvas>
+  <div class="m3z" id="m3f"><button data-f="kao" onclick="m3Foc('kao')">顔と矢</button><button data-f="kake" onclick="m3Foc('kake')">ゆがけ</button><button data-f="yumi" onclick="m3Foc('yumi')">弓手</button><button data-f="kata" onclick="m3Foc('kata')">肩</button></div>
+  <div class="m3f">
+    <div class="m3q" id="m3n"></div>
+    <div class="m3g" id="m3v"><button data-v="cam" onclick="m3View('cam')">撮影</button><button data-v="mae" onclick="m3View('mae')">正面</button><button data-v="ushiro" onclick="m3View('ushiro')">背面</button><button data-v="ue" onclick="m3View('ue')">真上</button><button data-v="mato" onclick="m3View('mato')">的側</button><button data-v="ura" onclick="m3View('ura')">馬手側</button></div>
+    <div class="m3x"><span><i style="background:#2663eb"></i>足</span><span><i style="background:#f2991a"></i>腰</span><span><i style="background:#db332e"></i>肩</span><span><i style="background:#1f7347"></i>的の方向</span><span><i style="background:#1a9e73;width:3px;height:12px"></i>中心</span></div>
+    <div style="display:flex;align-items:center;gap:10px"><button id="m3b" onclick="m3Play()">▶</button><input type="range" id="m3s" min="0" max="1000" value="0" style="flex:1"></div>
+    <div class="m3g" id="m3j"></div>
+    <div class="m3n" id="m3t" style="min-height:3em"></div>
   </div>
 </div>
 
@@ -288,7 +328,7 @@ async function analyze(file,opt){
   $('busyT').textContent='準備しています…';$('busyP').style.width='0%';
   const v=$('vid');
   try{
-    if(url&&!CMP.on)URL.revokeObjectURL(url);url=URL.createObjectURL(file);
+    if(url&&!CMP.on)URL.revokeObjectURL(url);ENV=null;url=URL.createObjectURL(file);
     v.src=url;v.muted=true;v.playsInline=true;
     await Promise.race([once(v,'loadeddata'),new Promise((_,j)=>setTimeout(()=>j(new Error('video')),15000))]);
     vidW=v.videoWidth;vidH=v.videoHeight;
@@ -297,7 +337,7 @@ async function analyze(file,opt){
     const fps=dur>20?10:dur>12?12:15;const N=Math.max(3,Math.floor(dur*fps));
     frames=[];REF=null;CAM=null;PREP.reset();
     $('busyT').textContent='骨格を読み取っています…';
-    let slowN=0,slowMs=0;RELA=null;
+    let slowN=0,slowMs=0;RELA=null;ONS=[];
     let MBI=null;try{MBI=await mbOpen(file);}catch(e){MBI=null;}
     TRIM=null;
     $('busyT').textContent='写っている人を探しています…';
@@ -331,6 +371,7 @@ async function analyze(file,opt){
         await extractFrames(xv,0,dur-0.001,1/fps,(t,src)=>onFrame(t,src,xv));
       }
       linkBack();
+      ONS=await audioOnsets(MBI,dur);
       let tH=roughHanare();
       if(tH!=null){
         $('busyT').textContent='離れの瞬間を探しています…';
@@ -350,7 +391,10 @@ async function analyze(file,opt){
     if(frames.filter(f=>f.lm).length<8)throw new Error('noperson');
     cleanFrames();
     trimToShot();
+    ARW=null;try{$('busyT').textContent='矢を探しています…';analyzeAll();await arrowScan(MBI);}catch(e){ARW=null;}
+    BOD=null;try{$('busyT').textContent='体格を測っています…';await bodyScan(MBI);}catch(e){BOD=null;}
     $('busyP').style.width='100%';
+    if(MV.on){analyzeAll();mvStore();return;}
     if(CMP.on){analyzeAll();cmpStore();return;}
     $('busy').hidden=true;$('view').hidden=false;
     v.currentTime=0;setupPlayer();analyzeAll();drawAt(0);
@@ -581,6 +625,7 @@ function trimToShot(){
   let s=top;while(s>0&&(R[s-1]==null||R[s-1]>=th))s--;
   let tH=null,vmax=0;for(let i=top+1;i<frames.length;i++){const a=frames[i-1],b=frames[i];if(!a.lm||!b.lm)continue;
     const v=Math.hypot(b.lm[16].x-a.lm[16].x,b.lm[16].y-a.lm[16].y)/Math.max(1e-3,b.t-a.t);if(v>vmax){vmax=v;tH=i;}}
+  {const q=findRelease();if(q){let bi=null,bd=1e9;frames.forEach((f,i)=>{const d=Math.abs(f.t-q.t);if(f.lm&&d<bd){bd=d;bi=i;}});if(bi!=null)tH=bi;}}
   let e=frames.length-1;
   if(tH!=null){let i=tH+1;while(i<frames.length&&(R[i]==null||R[i]>=th))i++;if(i<frames.length)e=i;}
   const tS=frames[s].t-0.4,tE=frames[e].t+0.3;
@@ -640,27 +685,34 @@ async function extractFrames(v,t0,t1,step,onFrame){
   if(!ok){const got=lastT;t0=Math.max(t0,got+step);if(t0<=t1)return seekMode();}
 }
 const LR=[[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
-const LR_GROUPS=[[[13,14],[15,16],[17,18],[19,20],[21,22]],[[25,26],[27,28],[29,30],[31,32]],[[11,12],[23,24]]];
+const LR_GROUPS=[[[11,12],[13,14],[15,16],[17,18],[19,20],[21,22]],[[23,24],[25,26],[27,28],[29,30],[31,32]]]; // 上半身は肩ごと、下半身は腰ごと入れ替わる
 function cleanFrames(){
   const F=frames.filter(f=>f.lm);if(F.length<3)return;
   const bh=pct(F.map(f=>Math.abs(f.lm[27].y+f.lm[28].y-f.lm[11].y-f.lm[12].y)/2),50)||vidH*0.5;
   F.forEach(f=>{f.raw=f.lm.map(p=>({...p}));});
-  // 1) 左右の取り違え
+  // 0) 腕の付け間違い：肘は近い方の肩に、手首は近い方の肘につながっているはず
+  const dd=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),swp=(f,g)=>g.forEach(([a,b])=>{const t=f.lm[a];f.lm[a]=f.lm[b];f.lm[b]=t;if(f.wl){const u=f.wl[a];f.wl[a]=f.wl[b];f.wl[b]=u;}});
+  F.forEach(f=>{const L=f.lm;if(L[11].v<.3||L[12].v<.3)return;
+    const s1=dd(L[11],L[13])+dd(L[12],L[14]),s2=dd(L[11],L[14])+dd(L[12],L[13]);
+    if(s2<s1*.72&&s1-s2>bh*.12)swp(f,[[13,14],[15,16],[17,18],[19,20],[21,22]]);
+    else{const w1=dd(L[13],L[15])+dd(L[14],L[16]),w2=dd(L[13],L[16])+dd(L[14],L[15]);if(w2<w1*.55&&w1-w2>bh*.25)swp(f,[[15,16],[17,18],[19,20],[21,22]]);}});
+  // 1) 左右の取り違え（後ろや斜めから撮ると、途中で左右が逆に読まれることがある）
   let prev=null;
   F.forEach(f=>{
-    if(prev){
-      LR_GROUPS.forEach(g=>{
-        let same=0,swap=0,sep=0,n=0;
-        g.forEach(([a,b])=>{const A=f.lm[a],B=f.lm[b],pA=prev.lm[a],pB=prev.lm[b];if(Math.min(A.v,B.v,pA.v,pB.v)<0.2)return;
-          same+=Math.hypot(A.x-pA.x,A.y-pA.y)+Math.hypot(B.x-pB.x,B.y-pB.y);swap+=Math.hypot(A.x-pB.x,A.y-pB.y)+Math.hypot(B.x-pA.x,B.y-pA.y);
-          sep+=Math.hypot(pA.x-pB.x,pA.y-pB.y);n++;});
-        if(n&&swap<same*0.55&&sep/n>bh*0.08){
-          g.forEach(([a,b])=>{const t=f.lm[a];f.lm[a]=f.lm[b];f.lm[b]=t;if(f.wl){const u=f.wl[a];f.wl[a]=f.wl[b];f.wl[b]=u;}});f.swapped=(f.swapped||0)+1;
-        }
-      });
-    }
+    if(prev)LR_GROUPS.forEach(g=>{let same=0,swap=0,sep=0,n=0;
+      g.forEach(([a,b])=>{if(a>15&&a<23||a>28)return;const A=f.lm[a],B=f.lm[b],pA=prev.lm[a],pB=prev.lm[b],w=Math.min(1,.15+Math.min(A.v,B.v,pA.v,pB.v));same+=w*(dd(A,pA)+dd(B,pB));swap+=w*(dd(A,pB)+dd(B,pA));sep+=w*dd(pA,pB);n+=w;});
+      if(n&&swap<same*.6&&sep/n>bh*.06){swp(f,g);f.swapped=(f.swapped||0)+1;}});
     prev=f;
   });
+  // 胴がねじれて見える（肩と腰の左右が食い違う）時は、腰から下を肩に合わせる
+  F.forEach(f=>{const L=f.lm,a=dd(L[11],L[23])+dd(L[12],L[24]),b=dd(L[11],L[24])+dd(L[12],L[23]);if(b<a-bh*.01&&dd(L[11],L[12])>bh*.1)swp(f,LR_GROUPS[1]);});
+  // 会では弓手の肘が伸び、馬手の肘は曲がっている。逆なら、全体の左右を入れ替える
+  {const an=(L,a,b,c)=>{const u=[L[a].x-L[b].x,L[a].y-L[b].y],w=[L[c].x-L[b].x,L[c].y-L[b].y];return Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/((Math.hypot(...u)*Math.hypot(...w))||1))))*180/Math.PI;};
+    const q=findRelease(1);if(q){const K=F.filter(f=>f.t>q.t-1.6&&f.t<q.t-.1),d=pct(K.map(f=>an(f.lm,11,13,15)-an(f.lm,12,14,16)),.5);if(d!=null&&d<-35)F.forEach(f=>LR_GROUPS.forEach(g=>swp(f,g)));}}
+  // 射の途中で体の向きは変わらない：離れの前と左右が逆に読まれているコマは、全体の左右を入れ替える
+  {const q=findRelease();if(q&&q.v>=1){const sx=(f,a,b)=>f.lm[a].x-f.lm[b].x,K=F.filter(f=>f.t>q.t-2.5&&f.t<q.t+.2),w=pct(K.map(f=>sx(f,11,12)),.5),a=pct(K.map(f=>sx(f,15,16)),.5);if(w!=null&&Math.abs(w)>bh*.08&&w*a>0)F.forEach(f=>{const u=sx(f,11,12),v=sx(f,23,24);if(u*w<0&&Math.abs(u)>Math.abs(w)*.3&&v*w<0)LR_GROUPS.forEach(g=>swp(f,g));});
+    // 離れたあと、弓手は離れの前の場所の近くに残る。馬手の方が近ければ、腕の左右が逆
+    const B={x:pct(K.filter(f=>f.t<q.t-.1).map(f=>f.lm[15].x),.5),y:pct(K.filter(f=>f.t<q.t-.1).map(f=>f.lm[15].y),.5)};if(B.x!=null)F.forEach(f=>{if(f.t<=q.t+.05||f.t>q.t+3)return;const d1=dd(f.lm[15],B),d2=dd(f.lm[16],B);if(d2<bh*.3&&d2<d1*.45)swp(f,LR_GROUPS[0]);});}}
   // 2) 飛び値
   for(let k=0;k<33;k++){
     const idx=F.map((f,i)=>i);
@@ -682,11 +734,11 @@ function cleanFrames(){
       for(let i=0;i<n;i++){
         const f=F[i],m=f.lm[k],dt=i?Math.max(1e-3,F[i].t-F[i-1].t):0;
         const qa=(fast.has(k)?40:12)*bh*(f.dense?3:1);
-        if(x==null){if(m.v>0.15){x=m[ax];vel=0;p00=(bh*0.02)**2;p01=0;p11=(bh*2)**2;}Xpr[i]=null;Xf[i]=x==null?null:[x,vel];Pf[i]=[p00,p01,p11];Ppr[i]=Pf[i];continue;}
+        if(x==null){if(m.v>0.03){x=m[ax];vel=0;p00=(bh*0.02)**2;p01=0;p11=(bh*2)**2;}Xpr[i]=null;Xf[i]=x==null?null:[x,vel];Pf[i]=[p00,p01,p11];Ppr[i]=Pf[i];continue;}
         x=x+vel*dt;const q=qa*qa,dt2=dt*dt;
         p00=p00+dt*(2*p01+dt*p11)+q*dt2*dt2/4;p01=p01+dt*p11+q*dt2*dt/2;p11=p11+q*dt2;
         Xpr[i]=[x,vel];Ppr[i]=[p00,p01,p11];
-        if(m.v>0.15&&!m.out){
+        if(m.v>0.03&&!m.out){
           const r=(bh*0.012/Math.max(0.15,m.v))**2,S=p00+r,k0=p00/S,k1=p01/S,y=m[ax]-x;
           x+=k0*y;vel+=k1*y;const n00=(1-k0)*p00,n01=(1-k0)*p01,n11=p11-k1*p01;p00=n00;p01=n01;p11=n11;
         }
@@ -709,6 +761,11 @@ function cleanFrames(){
         F[i].lm[k][ax]=sx[0];
       }
     });
+    const good=F.map(f=>f.lm[k].v>0.03&&!f.lm[k].out);
+    for(let i=0;i<F.length;i++){if(good[i])continue;let a=i-1,b=i;while(b<F.length&&!good[b])b++;
+      const A=a>=0?F[a].lm[k]:null,B=b<F.length?F[b].lm[k]:null,long=!A||!B||F[b].t-F[a].t>0.8;
+      for(let j=i;j<b;j++){const q=F[j].lm[k],u=A&&B?(F[j].t-F[a].t)/Math.max(1e-3,F[b].t-F[a].t):0;q.x=A&&B?A.x+(B.x-A.x)*u:(A||B||q).x;q.y=A&&B?A.y+(B.y-A.y)*u:(A||B||q).y;q.v=long?Math.min(q.v,.05):Math.max(q.v,.31);}
+      i=b;}
   }
 }
 const CMP={on:false,slots:[null,null],next:0,playing:false,raf:0,rate:0.5};
@@ -735,7 +792,7 @@ async function idealLoad(){
 }
 function cmpMode(on){
   CMP.on=!!on;document.querySelector('.top h1').textContent=on?'射の比較':'骨格解析';
-  $('cmpPick').hidden=!on;$('singleBtns').hidden=!!on;cmpSlotsUI();
+  $('cmpPick').hidden=!on;$('singleBtns').hidden=!!on;$('mvBtn').hidden=!!on;cmpSlotsUI();
   if(on)idealLoad();
 }
 function cmpSlotsUI(){
@@ -750,11 +807,15 @@ function cmpSlotsUI(){
 }
 function cmpRePick(i){const x=CMP.slots[i];if(!x||!x.file)return;CMP.next=i;analyze(x.file,{dur:x.dur});}
 function kaiStartIdx(a){
-  if(a.hanare==null)return null;const v=a.series;let i=a.hanare-1;
-  const th=0.12;while(i>(a.top||0)&&((v.vbWr[i]||0)+(v.vdWr[i]||0))<th)i--;
-  let j=a.hanare-1;while(j>(a.top||0)&&((v.vbWr[j]||0)+(v.vdWr[j]||0))>=th)j--;
-  while(j>(a.top||0)&&((v.vbWr[j]||0)+(v.vdWr[j]||0))<th)j--;
-  return Math.min(a.hanare-1,j+1);
+  if(a.hanare==null)return null;const tR=a.relT!=null?a.relT:frames[a.hanare].t,i0=a.top||0,I=[];
+  for(let i=i0;i<a.hanare;i++){const f=frames[i];if(f.lm&&f.lm[11].v>.2&&f.lm[12].v>.2)I.push(i);}if(I.length<4)return null;
+  const g=(i,k)=>{const L=frames[i].lm;return L[k].v>.05?{x:L[k].x-(L[11].x+L[12].x)/2,y:L[k].y-(L[11].y+L[12].y)/2}:null;};
+  const T=pct(I.map(i=>{const L=frames[i].lm;return Math.hypot((L[11].x+L[12].x-L[23].x-L[24].x)/2,(L[11].y+L[12].y-L[23].y-L[24].y)/2);}),.5)||1;
+  const M=(k,t0,t1)=>{const p=I.filter(i=>frames[i].t>=t0&&frames[i].t<=t1).map(i=>g(i,k)).filter(Boolean);return p.length<2?null:{x:pct(p.map(q=>q.x),.5),y:pct(p.map(q=>q.y),.5)};};
+  const kb=M(15,tR-1,tR-.12),kd=M(16,tR-1,tR-.12);if(!kb&&!kd)return Math.max(i0,a.hanare-1);
+  const near=t=>{const q=[[15,kb],[16,kd]].map(([k,m])=>{const p=m&&M(k,t-.3,t+.3);return p?Math.hypot(p.x-m.x,p.y-m.y)/T:null;}).filter(v=>v!=null);return !q.length?null:Math.max(...q)<.05;};
+  let st=a.hanare-1,bad=0;for(let j=I.length-1;j>=0;j--){const i=I[j],t=frames[i].t;if(t>tR-.5){st=i;continue;}const n=near(t);if(n===false){bad+=j<I.length-1?frames[I[j+1]].t-t:0;if(bad>.35)break;}else if(n){bad=0;st=i;}}
+  return Math.min(a.hanare-1,st);
 }
 function cmpStore(){
   const a=A,fr=frames.filter(f=>f.lm),t0=fr.length?fr[0].t:0,t1=fr.length?fr[fr.length-1].t:0;
@@ -821,7 +882,7 @@ function cmpShow(){
   va.onloadeddata=()=>{cmpSeek(0);};
   va.onended=()=>{cmpPause();};
   window.onresize=()=>cmpDraw();
-  $('cmpDiff').innerHTML=cmpDiffHTML();
+  $('cmpDiff').innerHTML=cmpDiffHTML();try{rxAsk('rxC',rxCmp(cmpItems()));}catch(e){}
 }
 function cmpSeek(x){cmpPause();const va=$('cvA'),vb=$('cvB');const A0=CMP.slots[0],t0=A0.ev.start,t1=A0.ev.end;
   const t=t0+(t1-t0)*x;va.currentTime=Math.max(0,t);vb.currentTime=Math.max(0,Math.min((vb.duration||1e9)-0.02,cmpWarp(t)));}
@@ -941,6 +1002,7 @@ function cmpDiffHTML(){
   {const bad=[S0,S1].map(x=>cmpMetrics(x).badRel);if(bad[0]||bad[1])h+=`<div class="sub" style="color:#b45309;margin-top:10px">${bad[0]&&bad[1]?'2本とも':bad[0]?'理想の射で':'比べる射で'}離れの瞬間をはっきり見つけられなかったので、引分けから残心までは比べていません。離れの前後まで写った動画で試してください。</div>`;}
   if(near.length&&top.length)h+=`<div class="sub" style="margin-top:10px">ほぼ同じ所：${near.join('・')}</div>`;
   h+=`<div class="sub" style="margin-top:6px">1射どうしの比較です。何射か試して、いつも出る違いを直してください。</div></div>`;
+  h+='<div id="rxC"></div>';
   if(same)h+=`<div class="card" id="cmpFigs"><h2>重ねた形</h2><div class="sub"><span style="color:#15803d">━ 理想</span>　<span style="color:#d96314">━ 比較</span>　（腰と背丈をそろえています）</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${['uchi','hiki','kai','zan'].map(k=>`<div onclick="const t=${cmpPhT(S0,k)==null?'null':cmpPhT(S0,k).toFixed(2)};if(t!=null)cmpJumpT(t)" style="text-align:center;cursor:pointer"><canvas id="cf_${k}" style="width:100%;height:150px;display:block;background:#f8fafc;border-radius:10px"></canvas><div class="sub" style="margin-top:3px">${ph(k)}</div></div>`).join('')}</div></div>`;
   h+=`<div class="card"><h2>場面ごとの違い</h2>${CPH.map(([k,n])=>{const [w,c,bg]=st(k),B=by[k].filter(x=>x.big);
@@ -954,9 +1016,36 @@ function cmpDiffHTML(){
   setTimeout(()=>{let n=0;['uchi','hiki','kai','zan'].forEach(k=>{let ok=false;try{ok=cmpFig(k);}catch(e){}const c=$('cf_'+k);if(!ok&&c)c.parentElement.hidden=true;if(ok)n++;});const f=$('cmpFigs');if(f&&!n)f.hidden=true;},30);
   return h;
 }
+if(window.__POSE_MODE==='3d'||location.hash==='#3d')setTimeout(()=>mvMode(true),0);
 if(window.__POSE_MODE==='compare'||location.hash==='#compare')setTimeout(()=>cmpMode(true),0);
 
+// 離れを探す：両手が上がったまま「止まっている→急に動く→止まっている」になる瞬間。読み違いで一瞬飛んだ所は選ばない
+let ONS=[];
+// 動画全体で、音が急に大きくなった所（弦音の候補）
+async function audioOnsets(MBI,dur){if(!MBI||dur>150)return [];try{const at=await MBI.input.getPrimaryAudioTrack();if(!at)return [];const sink=new MBI.MB.AudioBufferSink(at),L=[];let sr=48000,hop=240,e=0,c=0,pv=0,t0=null;
+    for await(const w of sink.buffers(0,dur)){const b=w.buffer;sr=b.sampleRate;hop=Math.round(sr/200);if(t0==null)t0=w.timestamp;const x=b.getChannelData(0);for(let i=0;i<x.length;i++){const d=x[i]-pv;pv=x[i];e+=d*d;if(++c>=hop){L.push(Math.log10(e+1e-10));e=0;c=0;}}}
+    ENV={L:Float32Array.from(L),dt:hop/sr,t0:t0||0};
+    const o=[];for(let i=48;i<L.length-1;i++){let m=0;for(let k=i-40;k<i-8;k++)m+=L[k];o.push([Math.max(L[i],L[i+1])-m/32,i]);}o.sort((a,b)=>b[0]-a[0]);const r=[];for(const [v,i] of o){if(v<1||r.length>=12)break;const t=(t0||0)+i*hop/sr;if(!r.some(q=>Math.abs(q.t-t)<.3))r.push({t,on:v});}return r;}catch(e){return [];}}
+function findRelease(either){
+  const F=frames.filter(f=>f.lm&&f.lm[11].v>.2&&f.lm[12].v>.2&&f.lm[23].v>.1&&f.lm[24].v>.1);if(F.length<12)return null;
+  const sc=F.map(f=>({x:(f.lm[11].x+f.lm[12].x)/2,y:(f.lm[11].y+f.lm[12].y)/2})),hc=F.map(f=>({x:(f.lm[23].x+f.lm[24].x)/2,y:(f.lm[23].y+f.lm[24].y)/2}));
+  const T=pct(F.map((f,i)=>Math.hypot(sc[i].x-hc[i].x,sc[i].y-hc[i].y)),.5);if(!(T>0))return null;
+  const P=k=>F.map((f,i)=>f.lm[k].v>.05?{x:(f.lm[k].x-sc[i].x)/T,y:(f.lm[k].y-sc[i].y)/T}:null),R=P(16),B=P(15),W=F.map((f,i)=>R[i]&&B[i]?Math.hypot(R[i].x-B[i].x,R[i].y-B[i].y):null),wM=pct(W,.85)||1;
+  const med=(a,i0,i1)=>{const xs=[],ys=[];for(let i=i0;i<=i1;i++)if(a[i]){xs.push(a[i].x);ys.push(a[i].y);}if(xs.length<3)return null;const m={x:pct(xs,.5),y:pct(ys,.5)},d=[];for(let i=i0;i<=i1;i++)if(a[i])d.push(Math.hypot(a[i].x-m.x,a[i].y-m.y));m.d=pct(d,.6);m.n=xs.length;return m;};
+  const EA=(s0,e,w)=>F.map(f=>{const L=f.lm;if(L[e].v<.05||L[w].v<.05)return null;const u=[L[s0].x-L[e].x,L[s0].y-L[e].y],q=[L[w].x-L[e].x,L[w].y-L[e].y];return Math.acos(Math.max(-1,Math.min(1,(u[0]*q[0]+u[1]*q[1])/((Math.hypot(...u)*Math.hypot(...q))||1))))*180/Math.PI;});
+  let best=null;const run=(R,B,E,k)=>{
+  for(let i=1;i<F.length;i++){const t=(F[i-1].t+F[i].t)/2;if(F[i].t-F[i-1].t>.5)continue;
+    let a=i-1;while(a>0&&F[a-1].t>=t-.7)a--;let a1=i-1;while(a1>a&&F[a1].t>t-.06)a1--;let b=i;while(b<F.length-1&&F[b+1].t<=t+.75)b++;let b0=i;while(b0<b&&F[b0].t<t+.12)b0++;
+    const p=med(R,a,a1),q=med(R,b0,b),pl=med(B,a,a1),ql=med(B,b0,b);if(!p||!q||!pl||!ql)continue;
+    if(p.y>.45||pl.y>.45||q.y>.75||ql.y>.75)continue; // 両手が上がっている間だけ
+    const J=Math.hypot(q.x-p.x,q.y-p.y);if(J<.12)continue;const w0=pct(W.slice(a,a1+1),.5)||0,w1=pct(W.slice(b0,b+1),.5)||0;
+    const v=J/(.07+1.5*p.d+1.5*q.d+.7*pl.d)*(.35+.65*Math.min(1,w0/wM))*(w1>w0?1:.5)*(.25+.75*Math.max(0,Math.min(1,((pct(E.slice(b0,b+1),.5)||0)-(pct(E.slice(a,a1+1),.5)||0))/30)))*(.2+.8*Math.min(1,(pct(F.slice(b0,b+1).map(f=>f.lm[k].v),.5)||0)/.5))*(1+.4*Math.max(0,...ONS.map(o=>Math.abs(o.t-t)<.22?Math.min(1,(o.on-.8)/2.5):0))); // 離れると馬手の肘が開き、手がはっきり見える
+    if(!best||v>best.v)best={v,t,J};}};
+  run(R,B,EA(12,14,16),16);if(either)run(B,R,EA(11,13,15),15);
+  return best&&best.v>=.75?best:null;
+}
 function roughHanare(){
+  const r=findRelease();if(r)return r.t;
   let top=null,best=1e9;frames.forEach((f,i)=>{if(!f.lm)return;const y=(f.lm[15].y+f.lm[16].y)/2;if(y<best){best=y;top=i;}});
   let tH=null,vmax=0;
   for(let i=Math.max(1,top||1);i<frames.length;i++){const a=frames[i-1],b=frames[i];if(!a.lm||!b.lm)continue;
@@ -1215,9 +1304,12 @@ function analyzeAll(){
   const toM=a=>a.map(v=>v==null?null:v/100);
   const vbWr=toM(speedSeries(bWr)),vdWr=toM(speedSeries(dWr)),vdEl=toM(speedSeries(dEl)),vbEl=toM(speedSeries(bEl));
   const abWr=accSeries(bWr),adWr=accSeries(dWr),abEl=accSeries(bEl),adEl=accSeries(dEl);
-  let hanare=null;{let best=0;vdWr.forEach((v,i)=>{if(v!=null&&(top==null||i>top)&&v>best){best=v;hanare=i;}});}
+  let relT=null,hanare=null;{let best=0;vdWr.forEach((v,i)=>{if(v!=null&&(top==null||i>top)&&v>best){best=v;hanare=i;}});}
+  let lost=false;{const q=findRelease();if(!q||q.v<(ONS.length?2:1.5)){lost=true;hanare=null;relT=null;}}
+  if(!lost){const q=findRelease();if(q){let bi=null,bv=-1;frames.forEach((f,i)=>{if(Math.abs(f.t-q.t)>.25||vdWr[i]==null)return;const v=vdWr[i]*(1-Math.abs(f.t-q.t));if(v>bv){bv=v;bi=i;}});if(bi!=null){hanare=bi;
+    let by=1e9,ti=null;frames.forEach((f,i)=>{if(!f.lm||f.t>q.t-.8||f.lm[J.bWr].v<.3||f.lm[J.dWr].v<.3)return;const y=(f.lm[J.bWr].y+f.lm[J.dWr].y)/2;if(y<by){by=y;ti=i;}});if(ti!=null)top=A0top=ti;}}}
   if(hanare!=null&&top!=null&&hanare-top<3)hanare=null;
-  let relT=hanare!=null?frames[hanare].t:null,relSrc='motion';
+  relT=hanare!=null?frames[hanare].t:null;let relSrc='motion';
   if(RELA!=null&&hanare!=null&&Math.abs(RELA-relT)<0.25){relT=RELA;relSrc='audio';let bi=hanare,bd=1e9;frames.forEach((f,i)=>{const d=Math.abs(f.t-RELA);if(d<bd){bd=d;bi=i;}});hanare=bi;}
   let hEnd=null;
   if(top!=null&&hanare!=null){const back=Math.max(1,Math.round(0.2/Math.max(1e-3,frames[1].t-frames[0].t)));hEnd=Math.max(top+2,hanare-back);}
@@ -1249,7 +1341,7 @@ function analyzeAll(){
   if(hanare!=null){const vd=velAt(dWr,hanare),vb=velAt(bWr,hanare);
     if(vd){rel={speed:Math.hypot(vd.x,vd.y)/100,down:Math.atan2(-vd.y,Math.abs(vd.x))*R2D,back:vd.x<0,vx:vd.x/100,vy:vd.y/100};}
     if(vb&&rel)rel.bow={speed:Math.hypot(vb.x,vb.y)/100,x:vb.x/100,y:vb.y/100};}
-  A={top,hanare,hEnd,share,restarts,kai,rel,angOK,cam:CAM,R,relT,relSrc,
+  A={top,hanare,hEnd,lost,share,restarts,kai,rel,angOK,cam:CAM,R,relT,relSrc,
     sway:{hip:rng(hipC,'x')||0,shoulder:rng(relX(shC,hipC),'x')||0,head:rng(relX(nose,hipC),'x')||0,hipY:rng(hipC,'y')||0},
     torsoRange:angOK?pct(torso,0.95)-pct(torso,0.05):null,
     speed:{bWr:Math.max(0,...vbWr.filter(x=>x!=null)),dWr:Math.max(0,...vdWr.filter(x=>x!=null)),dEl:Math.max(0,...vdEl.filter(x=>x!=null)),
@@ -1261,7 +1353,7 @@ function analyzeAll(){
   [J.bWr,J.dWr,J.bEl,J.dEl].forEach(k=>{A.acc2[k]=accSeries(P2(k));});
   try{A.check=shootCheck();}catch(e){A.check=null;}
   try{A.ext=extMetrics({bWr,dWr,nose,hipC});}catch(e){A.ext=null;}
-  renderSummary();renderCam();drawChart();
+  renderSummary();renderCam();drawChart();try{rxAsk('rxS',CMP.on?[]:rxIssues());}catch(e){}
 }
 
 // ===== 弓道で知りたいこと：会の長さ・伸び合い・離れ前の緩み・打起しの高さ・残心・足踏み =====
@@ -1307,6 +1399,129 @@ function extHTML(){
   if(r2.length)q.push(`<div class="card"><h2>打起し・残心・足踏み</h2>${r2.join('')}</div>`);
   return q.join('');
 }
+// ===== 射の処方箋：出た課題を、部の知見共有のテーマに結び付ける =====
+const RX={rid:0,to:'',items:[]};
+function rxEsc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function rxIssues(){
+  if(A&&A.lost)return [];
+  const a=A,e=(a&&a.ext)||{},o=[],front=viewMode==='front',add=(r,k,...ids)=>{if(isFinite(r))o.push({r,k,ids});};
+  const lost=a.lost||a.hanare==null||(front&&a.rel&&!a.rel.back)||(e.yurumi!=null&&e.yurumi>12); // 離れを見つけられていない時は、会と離れの話をしない
+  if(!lost){
+    if(e.kaiLen!=null&&e.kaiLen<2)add(2.2-e.kaiLen/2,'会が短い（'+fx(e.kaiLen,1)+'秒）','hayake','tsumeai','kaihanare');
+    if(e.yurumi!=null&&e.yurumi>=0.8)add(e.yurumi/0.8,'離れの直前に緩んでいる','yurumi','nobiai','kaihanare');
+    else if(e.nobi!=null&&e.nobi<-0.3)add(-e.nobi/0.6+.5,'会の間に縮んでいる','nobiai','yurumi','kaihanare');
+    if(e.zanHold!=null&&!e.zanEnd&&e.zanHold<1)add(1.2,'残心がすぐにくずれている','zanshin','kaihanare');
+    if(a.share){const p=a.share.bow*100;if(p<35)add((50-p)/12,'弓手の押し開きが少ない','yu_kata','yu_hiji','hikiwake');else if(p>65)add((p-50)/12,'馬手の肘の開きが少ない','me_hiji','me_kata','hikiwake');}
+    if(a.restarts>=2)add(a.restarts/2,'引分けが途中で止まっている','hikiwake','daisan');
+    if(a.tipD&&a.tipD.ratio>=1.3)add(a.tipD.ratio/1.2,'馬手の手先で引いている','me_tekubi','torikake','me_hiji');
+    if(front&&a.tipB&&a.tipB.ratio>=1.3)add(a.tipB.ratio/1.2,'弓手の手先で押している','yu_tekubi','tenouchi','yu_kata');
+    if(front&&a.angOK&&a.rel&&Math.abs(a.rel.down)>=15)add(Math.abs(a.rel.down)/13,a.rel.down>0?'離れで馬手が下へ落ちている':'離れで馬手がはね上がっている','kaihanare','me_hiji');
+    if(a.rel&&a.rel.bow&&a.rel.bow.speed>=0.6)add(a.rel.bow.speed/0.5,'離れで弓手が動いている','tenouchi','yu_kata','kaihanare');
+    if(a.angOK&&a.kai&&a.kai.v){const v=a.kai.v,s=a.kai.sd||{},g=(k,th,t,...ids)=>{const x=k==='bowElbow'?180-v[k]:v[k];if(x!=null&&isFinite(x)&&Math.abs(x)-(s[k]||0)>th)add(Math.abs(x)/th*.8,t(x),...ids);};
+      g('torso',2,x=>front?(x>0?'胴が弓手側へ傾いている':'胴が馬手側へ傾いている'):(x>0?'胴が前へかがんでいる':'胴が後ろへ反っている'),'dozukuri','koshi');
+      if(front){g('shTilt',2,x=>x>0?'弓手の肩が上がっている':'馬手の肩が上がっている',v.shTilt>0?'yu_kata':'me_kata','tsumeai');g('hipTilt',2,()=>'腰の線が傾いている','koshi','dozukuri');g('cross',3,()=>'縦横十文字がくずれている','dozukuri','mune','tsumeai');g('bowElbow',10,()=>'弓手の肘が曲がっている','yu_hiji','yu_kata');}
+      else g('neck',20,x=>x>0?'頭が前に出ている':'頭が後ろに引けている','metsuke','dozukuri');}
+  }
+  if(e.uchiH!=null&&e.uchiH<5)add(1+(5-e.uchiH)/10,'打起しが低い','uchiokoshi');
+  if(e.ashiR!=null&&(e.ashiR<0.43||e.ashiR>0.57))add(Math.abs(e.ashiR-.5)/.07,e.ashiR<.5?'足踏みが狭い':'足踏みが広い','ashibumi');
+  if(a.sway.hip>=3)add(a.sway.hip/3,'腰が動いている','koshi','dozukuri');else if(a.sway.shoulder>=3)add(a.sway.shoulder/3,'上体がゆれている','dozukuri','koshi');
+  if(a.sway.head>=6)add(a.sway.head/6,'頭が動いている','metsuke','dozukuri');
+  return rxPick(o);
+}
+function rxPick(o){const seen=new Set();return o.sort((x,y)=>y.r-x.r).filter(x=>{if(seen.has(x.ids[0]))return false;seen.add(x.ids[0]);return true;}).slice(0,3).map(x=>({k:x.k,ids:x.ids}));}
+const RX_CMP={'足踏みの幅':['ashibumi'],'腰の左右のブレ':['koshi','dozukuri'],'上体の左右のブレ':['dozukuri','koshi'],'頭のブレ':['metsuke','dozukuri'],'打起しの高さ':['uchiokoshi'],'引分けの時間':['hikiwake','daisan'],'左右の開き方（弓手側）':['hikiwake','me_hiji','yu_kata'],'止まって動き直した回数':['hikiwake','daisan'],'馬手の手先の使い方':['me_tekubi','torikake','me_hiji'],'弓手の手先の使い方':['yu_tekubi','tenouchi','yu_kata'],'会の長さ':['hayake','tsumeai','kaihanare'],'伸び合い':['nobiai','yurumi','kaihanare'],'会での胴の傾き（左右）':['dozukuri','koshi'],'会での胴の傾き（前後）':['dozukuri','koshi'],'会での肩の線':['yu_kata','me_kata','tsumeai'],'会での腰の線':['koshi','dozukuri'],'胴と肩の十文字':['dozukuri','mune'],'両手首の線と肩の線':['tsumeai','hikiwake'],'弓手の肘の伸び':['yu_hiji','yu_kata'],'首の傾き':['metsuke','dozukuri'],'離れの直前の緩み':['yurumi','nobiai','kaihanare'],'離れの速さ（馬手）':['kaihanare','nobiai'],'離れの向き（下向き）':['kaihanare','me_hiji'],'離れの弓手の動き':['tenouchi','yu_kata','kaihanare'],'残心の長さ':['zanshin']};
+function rxCmp(I){return rxPick(I.filter(x=>x.big&&x.how&&RX_CMP[x.lb]).map(x=>({r:x.r,k:x.t,ids:RX_CMP[x.lb]})));}
+function rxAsk(to,items){const el=$(to);if(el)el.innerHTML='';RX.rid++;RX.to=to;RX.items=items;if(!items.length||window.parent===window)return;try{window.parent.postMessage({kyudo:1,type:'rx',rid:RX.rid,items},'*');}catch(e){}}
+function rxOpen(id){try{window.parent.postMessage({kyudo:1,type:'rx-open',id},'*');}catch(e){}}
+window.addEventListener('message',ev=>{const m=ev.data;if(ev.source!==window.parent||!m||m.kyudo!==1||m.type!=='rx-res'||m.rid!==RX.rid)return;const el=$(RX.to);if(!el)return;
+  const L=(Array.isArray(m.items)?m.items:[]);if(!L.length)return;
+  el.innerHTML=`<div class="card"><h2>部の知見から</h2>${L.map(x=>`<div style="border-top:1px solid #eceff1;padding:11px 0"><b style="font-size:14px;line-height:1.6">${rxEsc(x.k)}</b>
+    ${(x.posts||[]).length?x.posts.map(p=>`<div onclick="rxOpen('${rxEsc(p.id).replace(/[^\w-]/g,'')}')" style="cursor:pointer;margin-top:8px;padding:10px 12px;border-radius:10px;background:#f3f5f4"><div style="font-size:13.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word">${rxEsc(p.body)}</div><div class="sub" style="margin-top:5px">${rxEsc(p.by)}・${rxEsc(String(p.at).replace(/-/g,'/'))}${p.th?'・'+rxEsc(p.th):''}${p.lk?'・♥ '+(+p.lk):''}　<span style="color:#2563eb">部室で読む</span></div></div>`).join(''):`<div class="sub" style="margin-top:4px">「${rxEsc(x.th)}」の投稿は、まだありません。</div>`}</div>`).join('')}</div>`;});
+// ===== 矢を画像から見つける：弓手を基準に、馬手の方へ伸びる細い線を探す（会は数コマを重ねて確かめる） =====
+let ARW=null;
+function arHands(f){const L=f.lm,m=(a,b,c)=>({x:(L[a].x+L[b].x+L[c].x)/3,y:(L[a].y+L[b].y+L[c].y)/3});return {R:m(18,20,22),B:m(17,19,21)};}
+function arMap(cv,H,k){ // 手と手を結ぶ帯を切り出し、細い線の出やすさにする
+  const N=420,M=161,R={x:H.R.x*k,y:H.R.y*k},B={x:H.B.x*k,y:H.B.y*k},D=Math.hypot(B.x-R.x,B.y-R.y);if(D<60)return null;const ux=(B.x-R.x)/D,uy=(B.y-R.y)/D,cs=[[-.12,-.3],[1.02,-.3],[-.12,.3],[1.02,.3]].map(([a,b])=>[R.x+a*D*ux-b*D*uy,R.y+a*D*uy+b*D*ux]);
+  const x0=Math.max(0,Math.floor(Math.min(...cs.map(c=>c[0])))-2),y0=Math.max(0,Math.floor(Math.min(...cs.map(c=>c[1])))-2),x1=Math.min(cv.width,Math.ceil(Math.max(...cs.map(c=>c[0])))+2),y1=Math.min(cv.height,Math.ceil(Math.max(...cs.map(c=>c[1])))+2),w=x1-x0,h=y1-y0;if(w<20||h<10)return null;
+  const sc=Math.min(1,900/w),t=document.createElement('canvas');t.width=Math.max(2,Math.round(w*sc));t.height=Math.max(2,Math.round(h*sc));const g=t.getContext('2d',{willReadFrequently:true});g.drawImage(cv,x0,y0,w,h,0,0,t.width,t.height);const I=g.getImageData(0,0,t.width,t.height).data,W=t.width,Hh=t.height;
+  const G=new Float32Array(W*Hh);for(let i=0;i<W*Hh;i++)G[i]=.3*I[i*4]+.59*I[i*4+1]+.11*I[i*4+2];
+  const P=new Float32Array(N*M);for(let j=0;j<M;j++){const b=(-.3+.6*j/(M-1))*D;for(let i=0;i<N;i++){const a=(-.12+1.14*i/(N-1))*D,x=(R.x+a*ux-b*uy-x0)*sc,y=(R.y+a*uy+b*ux-y0)*sc,xi=Math.max(0,Math.min(W-2,Math.floor(x))),yi=Math.max(0,Math.min(Hh-2,Math.floor(y))),fx=Math.max(0,Math.min(1,x-xi)),fy=Math.max(0,Math.min(1,y-yi)),o=yi*W+xi;P[j*N+i]=(G[o]*(1-fx)+G[o+1]*fx)*(1-fy)+(G[o+W]*(1-fx)+G[o+W+1]*fx)*fy;}}
+  const Q=new Float32Array(N*M);for(let j=1;j<M-1;j++)for(let i=2;i<N-2;i++){let v=0;for(let e=-2;e<=2;e++)v+=P[(j-1)*N+i+e]*.25+P[j*N+i+e]*.5+P[(j+1)*N+i+e]*.25;Q[j*N+i]=v/5;}
+  const out=[];[[-1,3],[-1,5],[1,3],[1,5]].forEach(([pol,ww])=>{const r=new Float32Array(N*M);for(let j=ww+1;j<M-ww-1;j++)for(let i=0;i<N;i++){const c=Q[j*N+i],a=(c-Q[(j-ww)*N+i])*pol,b=(c-Q[(j+ww)*N+i])*pol,m=a<b?a:b;r[j*N+i]=m<=0?0:m>14?1:m/14;}out.push(r);});
+  return {out,N,M,D:D/k,H};
+}
+function arFit(maps){
+  if(!maps.length)return null;const {N,M}=maps[0],c0=Math.floor(N*.42),c1=Math.floor(N*.93),mid=M>>1,h1=Math.floor(M*.17);let best=null;
+  for(let v=0;v<4;v++){const S=new Float32Array(N*M);maps.forEach(m=>{const o=m.out[v];for(let i=0;i<S.length;i++)S[i]+=o[i]/maps.length;});
+    for(let y1=mid-h1;y1<mid+(h1>>1);y1++){const pr=Math.exp(-.5*((y1-(mid-h1*.35))/(h1*.9))**2);for(let y0=8;y0<M-8;y0++){let q=0,n=0;const dy=(y1-y0)/(N-1);for(let i=c0;i<c1;i+=2){q+=S[Math.round(y0+dy*i)*N+i];n++;}const z=q/n*pr;if(!best||z>best.s)best={s:z,y0,y1};}}}
+  const H=maps[maps.length>>1].H,R=H.R,B=H.B,ux=B.x-R.x,uy=B.y-R.y,at=(i,j)=>{const a=-.12+1.14*i/(N-1),b=-.3+.6*j/(M-1);return {x:R.x+a*ux-b*uy,y:R.y+a*uy+b*ux};};
+  return {s:best.s,p:at(0,best.y0),q:at(N-1,best.y1)};
+}
+async function arrowScan(MBI){
+  ARW=null;const ks=kaiStartIdx(A),tr=A.relT,tk=ks!=null?frames[ks].t:null;if(!MBI||tr==null||tk==null||A.top==null)return;const tt=frames[A.top].t,F=frames.filter(f=>f.lm);
+  const near=t=>{let b=null,d=1e9;F.forEach(f=>{const e=Math.abs(f.t-t);if(e<d){d=e;b=f;}});return d<.2?b:null;},K0=Math.max(tk,tr-2.4),K=[],T=[];for(let i=0;i<8;i++)K.push(K0+(tr-.15-K0)*i/7);for(let t=tt+1;t<K0-.1;t+=.35)T.push(t);
+  const HK=K.map(near).filter(Boolean).map(arHands);if(HK.length<3)return;const md=(k,a)=>pct(HK.map(h=>h[k][a]),.5),HM={R:{x:md('R','x'),y:md('R','y')},B:{x:md('B','x'),y:md('B','y')}};
+  const mk=[],tr2=[],all=[...T.map(t=>[t,0]),...K.map(t=>[t,1])].sort((a,b)=>a[0]-b[0]);let n=0;
+  for await(const w of MBI.sink.canvasesAtTimestamps(all.map(x=>x[0]))){const [t,kd]=all[n++]||[];if(!w||t==null)continue;const cv=w.canvas,k=cv.width/vidW;
+    if(kd){const m=arMap(cv,HM,k);if(m)mk.push(m);}else{const f=near(t);if(f){const m=arMap(cv,arHands(f),k),z=m&&arFit([m]);if(z&&z.s>.55)tr2.push({t,...z});}}
+    $('busyS').textContent='矢を探しています '+Math.round(n/all.length*100)+'%';}
+  const z=arFit(mk);if(z&&z.s>.33)ARW={k:z,tr:tr2,t0:K0,t1:tr,ok:z.s>=.55};
+}
+// ===== 体格を本人の輪郭から測る：残心（腕が開いて首・胴が隠れない）の数コマで、人の輪郭を取り出す =====
+let BOD=null;
+function bodyMeasure(M,W,H,L,s){ // M＝輪郭（0〜1、W×H）、L＝同じ座標の骨格、s＝1点が何mか
+  const at=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<W&&y<H&&M[y*W+x]>.5;},mid=(a,b)=>({x:(L[a].x+L[b].x)/2,y:(L[a].y+L[b].y)/2}),S=mid(11,12),P=mid(23,24),A=mid(27,28),E=mid(7,8),Mo=mid(9,10),o={};
+  const run=(x,y)=>{if(!at(x,y))return null;let a=x,b=x;while(at(a-1,y))a--;while(at(b+1,y))b++;return {a,b,w:(b-a)*s,c:(a+b)/2};};
+  const hx=(E.x+L[0].x)/2;let y=E.y;if(!at(hx,y))return null;while(at(hx,y-1))y--;o.top=y;o.hh=(Mo.y-y)*s; // 頭のてっぺんから口まで
+  let hw=0,nw=9,ny=0;for(let q=y+2;q<E.y+.02/s;q++){const u=run(hx,q);if(u&&u.w>hw)hw=u.w;}o.hw=hw;
+  const nx=q=>E.x+(S.x-E.x)*(q-E.y)/Math.max(1,S.y-E.y);for(let q=Math.round(Mo.y);q<S.y-.02/s;q++){const u=run(nx(q),q);if(u&&u.w<nw){nw=u.w;ny=q;}}if(nw<9){o.nw=nw;o.ny=(S.y-ny)*s;} // 首のいちばん細い所
+  const topAt=x=>{let q=S.y+.02/s;if(!at(x,q))return null;while(at(x,q-1))q--;return (S.y-q)*s;};o.s1=[11,12].map(k=>topAt(L[k].x));o.s2=[11,12].map(k=>topAt((L[k].x+S.x)/2)); // 肩の線から、着物の上の縁まで
+  const T=u=>run(S.x+(P.x-S.x)*u,S.y+(P.y-S.y)*u),K=u=>run(P.x+(A.x-P.x)*u,P.y+(A.y-P.y)*u);o.tw=[.35,.55,.75,.92].map(u=>{const q=T(u);return q?q.w:null;});o.kw=[.05,.35,.7,.93].map(u=>{const q=K(u);return q?q.w:null;});
+  const arm=(a,b,u)=>{const x=L[a].x+(L[b].x-L[a].x)*u,yy=L[a].y+(L[b].y-L[a].y)*u,d=Math.hypot(L[b].x-L[a].x,L[b].y-L[a].y)||1,px=-(L[b].y-L[a].y)/d,py=(L[b].x-L[a].x)/d;if(d*s<.12||!at(x,yy))return null;let n=0,m=0;while(at(x+px*(n+1),yy+py*(n+1)))n++;while(at(x-px*(m+1),yy-py*(m+1)))m++;return (n+m)*s;};
+  o.ua=[arm(11,13,.6),arm(12,14,.6)];o.fa=[arm(13,15,.45),arm(14,16,.45)];return o;}
+async function bodyMask(cv,f,k){ // 人のまわりだけを切り出して読む（後ろの人が混ざりにくく、輪郭も細かくなる）
+  const X=f.lm.map(p=>p.x*k),Y=f.lm.map(p=>p.y*k),bz=Math.max(...Y)-Math.min(...Y),b=bz*.12,x0=Math.max(0,Math.min(...X)-b),y0=Math.max(0,Math.min(...Y)-b*1.6),x1=Math.min(cv.width,Math.max(...X)+b),y1=Math.min(cv.height,Math.max(...Y)+b),q=Math.min(1,1100/Math.max(x1-x0,y1-y0)),c=document.createElement('canvas');c.width=Math.round((x1-x0)*q);c.height=Math.round((y1-y0)*q);c.getContext('2d').drawImage(cv,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);
+  const r=TV.pl.detect(c);let out=null;const L0=f.lm.map(p=>({x:(p.x*k-x0)*q,y:(p.y*k-y0)*q}));let bi=-1,bd=1e9;(r.landmarks||[]).forEach((l,i)=>{const d=[11,12,23,24].reduce((a,j)=>a+Math.hypot(l[j].x*c.width-L0[j].x,l[j].y*c.height-L0[j].y),0)/4;if(d<bd){bd=d;bi=i;}});
+  if(bi>=0&&bd<bz*q*.08&&r.segmentationMasks&&r.segmentationMasks[bi]){const m=r.segmentationMasks[bi],W=m.width,H=m.height,D=m.getAsFloat32Array().slice(),a=W/c.width,L=r.landmarks[bi].map(p=>({x:p.x*W,y:p.y*H}));out={D,W,H,L,px:1/(k*q*a)};}
+  (r.segmentationMasks||[]).forEach(m=>{try{m.close();}catch(e){}});return out;}
+async function bodyScan(MBI){
+  BOD=null;if(ENGINE!=='tv'||!TV.pl||!MBI||!A||A.lost||A.relT==null)return;const F=frames.filter(f=>f.lm),s=m3Scale(F),tr=A.relT,te=F[F.length-1].t,T=[];for(let i=0;i<7;i++){const t=tr+.2+i*.12;if(t<te+.02)T.push(t);}const zn=T.length;if(zn<3)for(let i=0;i<5;i++)T.unshift(tr-.25-i*.2); // 残心が短い時は会も使う（頭の高さと腕の太さだけ）
+  const R=[];await TV.pl.setOptions({runningMode:'IMAGE',outputSegmentationMasks:true});
+  try{let n=0;for await(const w of MBI.sink.canvasesAtTimestamps(T)){const t=T[n++];if(!w)continue;const f=F.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a);if(Math.abs(f.t-t)>.15)continue;const z=await bodyMask(w.canvas,f,w.canvas.width/vidW);if(z){const m=bodyMeasure(z.D,z.W,z.H,z.L,s*z.px);if(m){if(t<tr)['hw','nw','ny'].forEach(q=>m[q]=null),['s1','s2','tw','kw'].forEach(q=>m[q]=m[q].map(()=>null));R.push(m);}}$('busyS').textContent='体格を測っています '+n+'/'+T.length;}}
+  finally{try{await TV.pl.setOptions({runningMode:'VIDEO',outputSegmentationMasks:false});}catch(e){try{TV.pl.close();}catch(_){}TV.pl=null;TV.kind=null;}}
+  BOD=bodyMerge(R);}
+function bodyMerge(R){if(R.length<3)return null;const o={n:R.length},v=(g)=>{const a=R.map(g).filter(x=>x!=null&&isFinite(x));return a.length>=Math.max(2,R.length/2)?pct(a,.5):null;};
+  ['hh','hw','nw','ny'].forEach(k=>o[k]=v(r=>r[k]));['s1','s2','tw','kw','ua','fa'].forEach(k=>o[k]=R[0][k].map((_,i)=>v(r=>r[k][i])));return o;}
+// 矢の線の上で、横位置 x のときの高さ
+function arY(z,x){const d=z.q.x-z.p.x;return Math.abs(d)<1?(z.p.y+z.q.y)/2:z.p.y+(z.q.y-z.p.y)*(x-z.p.x)/d;}
+// 会の形を数字に：矢の高さ・手首の折れ・肩の上がり・体の寄り・左右の開き（撮った向きが正面に近い時だけ）
+function leanBase(F){const c=A&&A.cam;if(c&&c.g&&(c.src==='sensor'||c.src==='lines')&&isFinite(c.roll))return {abs:true,k:-Math.tan(c.roll/R2D),roll:c.roll}; // k＝1上がるごとに、真上の線が右へずれる量
+  const tp=A&&A.top!=null&&frames[A.top]?frames[A.top].t:null;let X=F.filter(f=>tp!=null&&f.t<tp+.6&&f.lm[15].v>.3);if(X.length<6)X=F;const v=X.map(f=>{const L=f.lm,a=(L[27].x+L[28].x)/2,b=(L[11].x+L[12].x)/2,h=(L[27].y+L[28].y)/2-(L[11].y+L[12].y)/2;return (b-a)/Math.max(1e-6,h);});return {abs:false,k:pct(v,.5),roll:0};}
+function kaiForm(){
+  const ks=kaiStartIdx(A),tr=A.relT;if(ks==null||tr==null)return null;const F=frames.filter(f=>f.lm),K=F.filter(f=>f.t>=Math.max(frames[ks].t,tr-2.4)&&f.t<=tr-.12);if(K.length<3)return null;
+  const M=k=>({x:pct(K.map(f=>f.lm[k].x),.5),y:pct(K.map(f=>f.lm[k].y),.5),v:pct(K.map(f=>f.lm[k].v),.5)}),P={};[0,7,8,9,10,11,12,13,14,15,16,23,24,27,28].forEach(k=>{P[k]=M(k);});
+  const s=m3Scale(F)*100,sg=Math.sign(P[15].x-P[16].x)||1,LB=leanBase(F),o={P,s,sg},wd=Math.abs(P[11].x-P[12].x)*s;o.front=wd>bodyH*.13&&Math.abs(P[15].x-P[16].x)*s>bodyH*.45; // 肩幅と両手の間が十分に写っている＝正面か背面に近い
+  if(ARW){const z=ARW.k,mx=(P[9].x+P[10].x)/2,my=(P[9].y+P[10].y)/2;o.arMouth=(my-arY(z,mx))*s;o.arNose=(P[0].y-arY(z,P[0].x))*s;o.arTilt=Math.atan2(z.p.y-z.q.y,Math.abs(z.q.x-z.p.x))*R2D-sg*LB.roll; // ＋＝矢先が上
+    const u={x:z.q.x-z.p.x,y:z.q.y-z.p.y},n=Math.hypot(u.x,u.y);u.x/=n;u.y/=n;const w=P[16],t=(w.x-z.p.x)*u.x+(w.y-z.p.y)*u.y,ft={x:z.p.x+u.x*t,y:z.p.y+u.y*t},pd=Math.hypot(w.x-ft.x,w.y-ft.y)*s,ln=bodyH*.095,fw=Math.sqrt(Math.max(9,ln*ln-pd*pd))/s;o.nock={x:ft.x+u.x*fw,y:ft.y+u.y*fw};
+    const a1=Math.atan2(w.y-P[14].y,w.x-P[14].x),a2=Math.atan2(o.nock.y-w.y,o.nock.x-w.x);let d=(a2-a1)*R2D;while(d>180)d-=360;while(d<-180)d+=360;o.wrist=d*sg;}
+  const cx=(P[27].x+P[28].x)/2,sm=(P[11].x+P[12].x)/2,hm=(P[23].x+P[24].x)/2;{const cy=(P[27].y+P[28].y)/2,at=q=>cx+LB.k*(cy-(q[0].y+q[1].y)/2);o.lean=(sm-at([P[11],P[12]]))*s*sg;o.hipL=(hm-at([P[23],P[24]]))*s*sg;o.abs=LB.abs;}o.bow=Math.abs(P[15].x-sm)*s;o.elb=Math.abs(P[14].x-sm)*s;
+  // 肩の上がり：打起しの前（腕を下ろしている間）の、腰からの高さと比べる
+  const base=F.filter(f=>A.top!=null&&f.t<frames[A.top].t-.7&&f.lm[15].y>f.lm[11].y+(f.lm[23].y-f.lm[11].y)*.35),hg=(f,k)=>((f.lm[23].y+f.lm[24].y)/2-f.lm[k].y)*s;
+  o.shD=(P[12].y-P[11].y)*s;if(base.length>=4){const b11=pct(base.map(f=>hg(f,11)),.5),b12=pct(base.map(f=>hg(f,12)),.5);o.upB=pct(K.map(f=>hg(f,11)),.5)-b11;o.upD=pct(K.map(f=>hg(f,12)),.5)-b12;if(Math.abs(o.upB)>15||Math.abs(o.upD)>15){o.upB=o.upD=null;}}
+  return o;
+}
+function m3Scale(F){const m=(L,a,b)=>({x:(L[a].x+L[b].x)/2,y:(L[a].y+L[b].y)/2}),d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),tor=pct(F.map(f=>d(m(f.lm,11,12),m(f.lm,23,24))),.6),ful=pct(F.map(f=>d(m(f.lm,7,8),m(f.lm,27,28))),.6),H=bodyH/100;return ((.27*H)/tor+(.885*H)/ful)/2;}
+function kaiFormHTML(){
+  let o=null;try{o=kaiForm();}catch(e){}if(!o||!o.front)return ARW||!o?'':'';const r=[],pm=(v,p,n)=>v>=0?p:n;
+  if(o.arMouth!=null){const c=o.arMouth,ok=c>=-.8&&c<=2.2;r.push(row('矢の高さ（口の線から）'+(ARW.ok?'':'・矢が見えにくくおおよそ'),ok?'口の高さ（口割り）に収まっている':c>2.2?'口割りより高い':'口割りより低い',ok,(c>=0?'上 ':'下 ')+fx(Math.abs(c),1)+' cm'));
+    r.push(row('矢の傾き',Math.abs(o.arTilt)<2?'ほぼ水平':o.arTilt>0?'矢先が上がっている':'矢先が下がっている',Math.abs(o.arTilt)<2,fx(Math.abs(o.arTilt),1)+'°'));
+    if(o.wrist!=null&&Math.abs(o.wrist)<80)r.push(row('馬手の手首（前腕とゆがけの角度）',Math.abs(o.wrist)<12?'まっすぐに近い':'前腕に対して曲がっている',null,fx(Math.abs(o.wrist),0)+'°'));}
+  if(o.upB!=null){const f=v=>(v>=0?'＋':'−')+fx(Math.abs(v),1);r.push(row('肩の上がり（腕を下ろしている時と比べて）',Math.max(o.upB,o.upD)<3?'大きくは上がっていない':o.upB>o.upD+1?'弓手の肩が上がっている':o.upD>o.upB+1?'馬手の肩が上がっている':'両肩が上がっている',Math.max(o.upB,o.upD)<3,`弓手 ${f(o.upB)}／馬手 ${f(o.upD)} cm`));}
+  r.push(row('左右の肩の高さ',Math.abs(o.shD)<1.5?'ほぼ同じ':o.shD>0?'弓手の肩が高い':'馬手の肩が高い',Math.abs(o.shD)<1.5,fx(Math.abs(o.shD),1)+' cm'));
+  r.push(row(o.abs?'体の寄り（両足の真ん中から、肩の真ん中まで）':'体の寄り（打起しまでの姿勢と比べて）',Math.abs(o.lean)<3?'真ん中に立っている':o.lean>0?'弓手（的）の方へ寄っている':'馬手の方へ寄っている',Math.abs(o.lean)<3,fx(Math.abs(o.lean),1)+' cm'));
+  r.push(row('左右の開き（肩の真ん中から）','弓手は手首まで、馬手は肘まで',true,`弓手 ${fx(o.bow,0)}／馬手 ${fx(o.elb,0)} cm`));
+  return `<div class="card"><h2>会の形</h2>${r.join('')}</div>`;
+}
 function row(name,judge,ok,val){return `<div class="mrow"><span>${name}<br><span class="sub ${ok===true?'good':ok===false?'warn':'unk'}">${judge}</span></span><b>${val}</b></div>`;}
 function jg(v,sd,th){if(v==null||!isFinite(v))return null;const a=Math.abs(v);if(a+sd<=th)return true;if(a-sd>th)return false;return 'u';}
 function angRow(name,v,sd,th,goodTxt,badTxt){
@@ -1329,6 +1544,8 @@ function renderSummary(){
     const sl={sensor:'傾きセンサー',lines:'背景の縦の線',body:'立ち姿勢'}[a.cam.src]||'';
     r.push(row('カメラの傾き・向きの補正',a.angOK?`できた（${sl}で補正）`:'できなかった（角度は出していません）',a.angOK,a.angOK?'補正済み':'—'));
     h.push(`<div class="card"><h2>撮り方のチェック</h2>${r.join('')}</div>`);}
+  if(a.lost){h.push('<div class="card" style="border-color:#fcd34d;background:#fffbeb"><h2>射を読み取れませんでした</h2><div class="sub" style="color:#92400e">離れの瞬間をはっきり見つけられなかったので、数字は出していません。腕が隠れているか、すぐ後ろに同じ服の人が重なっている可能性があります。1人だけが大きく写る向きで、離れてから1秒くらい後まで撮ると出せます。</div></div>');$('sum').innerHTML=h.join('');return;}
+  try{h.push(kaiFormHTML());}catch(e){}
   h.push(extHTML());
   if(!a.angOK){
     h.push(`<div class="card" style="border-color:#fcd34d;background:#fffbeb"><h2>角度は出していません</h2><div class="sub" style="color:#92400e">${a.cam.why||'カメラの傾きが分かりません'}。<br>カメラが傾いていたり、体に対して斜めだったりすると、画面の上の角度は本当の角度とずれるので、補正できない時は角度を出しません。下の「カメラの補正」の写真で、<b>柱・壁の角などまっすぐ立っている物の縁</b>を2本以上タップすると、角度が出せるようになります。</div></div>`);
@@ -1483,6 +1700,363 @@ function drawTop(i){
   [[11,23],[12,24],[23,25],[25,27],[24,26],[26,28],[0,11],[0,12]].forEach(([a,b])=>seg(a,b,'#9ca3af',2));
   seg(11,12,'#2563eb',3);seg(23,24,'#16a34a',3);seg(11,13,'#ca8a04',3);seg(13,15,'#ca8a04',3);seg(12,14,'#60a5fa',3);seg(14,16,'#60a5fa',3);
 }
+// ===== 3Dの人形：1本の動画から奥行きを推定して、好きな向きから見る =====
+const M3={on:false,F:null,yaw:0,pit:.12,zoom:1,t:0,play:false,rate:.5,lines:true};
+const v3=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],vs=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vm=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],vl=a=>Math.hypot(a[0],a[1],a[2]),vn=a=>{const l=vl(a)||1;return [a[0]/l,a[1]/l,a[2]/l];},vc=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],vd=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],vx=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
+// 画面の位置（正確）と、骨の長さ・モデルの奥行きの向き（おおよそ）から、立体の位置を組み立てる
+const DK=new Set(['n','dL','dR','xL','xR','rw']);
+function m3Build(){
+  const Fr=frames.filter(f=>f.lm);if(Fr.length<8)return null;const H=bodyH/100;let last=null;Fr.forEach(f=>{if(f.wl)last=f.wl;f._w=f.wl||last;});last=null;for(let i=Fr.length-1;i>=0;i--){if(Fr[i]._w)last=Fr[i]._w;else Fr[i]._w=last;}if(!last)return null;
+  const d2=(L,a,b)=>Math.hypot(L[a].x-L[b].x,L[a].y-L[b].y),mid2=(L,a,b)=>({x:(L[a].x+L[b].x)/2,y:(L[a].y+L[b].y)/2});
+  const tor=pct(Fr.map(f=>{const s=mid2(f.lm,11,12),h=mid2(f.lm,23,24);return Math.hypot(s.x-h.x,s.y-h.y);}),.6),ful=pct(Fr.map(f=>{const s=mid2(f.lm,7,8),h=mid2(f.lm,27,28);return Math.hypot(s.x-h.x,s.y-h.y);}),.6);
+  const s=m3Scale(Fr);
+  const LN=(a,b,k,q)=>Math.max(k*H*.94,Math.min(k*H*1.12,(pct(Fr.map(f=>d2(f.lm,a,b)),q||.92)||0)*s));
+  const Ls=Math.max(.2*H,Math.min(.245*H,(pct(Fr.map(f=>d2(f.lm,11,12)),.92)||0)*s)),Lh=.115*H,ua=Math.max(LN(11,13,.172),LN(12,14,.172)),fa=Math.max(LN(13,15,.15),LN(14,16,.15)),th=LN(23,25,.235),sh=LN(25,27,.235);
+  const dz=(f,a,b,L,soft)=>{const p=f.lm[a],q=f.lm[b],dx=(q.x-p.x)*s,dy=(q.y-p.y)*s,w=f._w,z=w[b].z-w[a].z,lw=Math.hypot(w[b].x-w[a].x,w[b].y-w[a].y,z)||1,zz=z/lw*L,m=Math.sqrt(Math.max(0,L*L-dx*dx-dy*dy));return zz*(1-soft)+Math.sign(zz||1)*Math.min(m,Math.abs(zz)*2.2+.02)*soft;};
+  // おおよその的の向き（会の弓手の腕の向き。z は手前が＋）。斜めや横から撮った時は、体の奥行きをこれで決める
+  let D1=[1,0,0];{const tR=A.relT,X=Fr.filter(f=>tR!=null&&f.t<tR-.1&&f.t>tR-1.8),U=(X.length>2?X:Fr).map(f=>{const L=f.lm;return [(L[15].x-L[11].x)*s,0,-(dz(f,11,13,ua,.7)+dz(f,13,15,fa,.7))];}),m=[0,1,2].map(a=>pct(U.map(u=>u[a]),.5));if(Math.hypot(m[0],m[2])>.12)D1=vn(m);}
+  let OB=null;{const tR=A.relT,X=Fr.filter(f=>tR!=null&&f.t<tR-.12&&f.t>tR-1.5&&f.lm[15].v>.3);if(X.length>2){const ax=pct(X.map(f=>f.lm[15].x-f.lm[16].x),.5)*s,ay=-pct(X.map(f=>f.lm[15].y-f.lm[16].y),.5)*s,dz2=(.52*H)**2-ax*ax-ay*ay;
+    // 馬手が隠れている時は、口（矢の高さ）から弓手までで測る
+    let hx=ax,hy=ay,D0=.52*H;if(pct(X.map(f=>f.lm[16].v),.5)<.35){hx=pct(X.map(f=>f.lm[15].x-(f.lm[9].x+f.lm[10].x)/2),.5)*s;hy=-pct(X.map(f=>f.lm[15].y-(f.lm[9].y+f.lm[10].y)/2),.5)*s+.02*H;D0=.36*H;}
+    if(dz2>(.27*H)**2){const z=Math.sqrt(Math.max((.2*H)**2,D0*D0-hx*hx-hy*hy)),wz=pct(Fr.map(f=>f._w[15].z-f._w[16].z+f._w[11].z-f._w[12].z),.5),up=Math.abs(ay)>.035*H,away=up?ay>0:wz>0;OB={th:Math.max(0,Math.min(.6,(away?hy:-hy)/z))};D1=vn([hx,0,away?-z:z]);
+      Fr.forEach(f=>{const w=f._w,q=w[15].z-w[16].z+w[11].z-w[12].z;if(q*(away?1:-1)<0)f._w=w.map(v=>({x:v.x,y:v.y,z:-v.z}));});}}}
+  const qs=Math.max(0,Math.min(1,(Math.abs(D1[2])-.3)/.3)),sg0=Math.sign(D1[2]),px=(f,a,b,L)=>{const p=f.lm[a],q=f.lm[b];return Math.sqrt(Math.max(0,L*L-((q.x-p.x)*s)**2-((q.y-p.y)*s)**2*.5));};
+  const dlx=f=>Math.hypot(f.lm[15].x-f.lm[16].x,f.lm[15].y-f.lm[16].y);
+  let O=Fr.map(f=>{const L=f.lm,h=mid2(L,23,24),P=k=>[(L[k].x-h.x)*s,-(L[k].y-h.y)*s,0],o={t:f.t,dense:!!f.dense,p:{},lv:L[15].v,rv:L[16].v};
+    const mixz=(z,a,b,L)=>z*(1-qs)+sg0*px(f,a,b,L)*qs,hz=mixz(dz(f,23,24,Lh,.5),23,24,Lh),sz=mixz(dz(f,11,12,Ls,.55),11,12,Ls),w=f._w,sm=((w[11].z+w[12].z)-(w[23].z+w[24].z))/2*.45,q=o.p;
+    const fit=(a,b,D)=>{const v=vs(b,a),l=vl(v);return l>D?v3(a,v,D/l):b;};
+    q[23]=P(23);q[23][2]=-hz/2;q[24]=P(24);q[24][2]=hz/2;q[11]=P(11);q[11][2]=sm-sz/2;q[12]=P(12);q[12][2]=sm+sz/2;
+    [[11,13,15],[12,14,16]].forEach(([a,b,c])=>{q[b]=P(b);q[b][2]=q[a][2]+(a===12&&A.top!=null&&f.t>frames[A.top].t+1&&qs>0?dz(f,a,b,ua,.6)*(1-qs)+sg0*px(f,a,b,ua)*.9*qs:dz(f,a,b,ua,.6));q[b]=fit(q[a],q[b],ua*1.08);q[c]=P(c);q[c][2]=q[b][2]+dz(f,b,c,fa,.6);q[c]=fit(q[b],q[c],fa*1.08);});
+    [[23,25,27],[24,26,28]].forEach(([a,b,c])=>{q[b]=P(b);q[b][2]=q[a][2]+dz(f,a,b,th,.35);q[c]=P(c);q[c][2]=q[b][2]+dz(f,b,c,sh,.35);});
+    if(qs>0){const z=sg0*Math.sqrt(Math.max(0,(.46*H)**2-((L[28].x-L[27].x)*s)**2))/2,zm=(q[27][2]+q[28][2])/2;q[27][2]=q[27][2]*(1-qs)+(zm-z)*qs;q[28][2]=q[28][2]*(1-qs)+(zm+z)*qs;q[25][2]=q[25][2]*(1-qs)+(zm*.5-z*.55)*qs;q[26][2]=q[26][2]*(1-qs)+(zm*.5+z*.55)*qs;}
+    const e=mid2(L,7,8);q.h=[(e.x-h.x)*s,-(e.y-h.y)*s,sm+((w[7].z+w[8].z)-(w[11].z+w[12].z))/2*.6];const nz=vs([w[0].x,-w[0].y,w[0].z],[(w[7].x+w[8].x)/2,-(w[7].y+w[8].y)/2,(w[7].z+w[8].z)/2]);q.n=vn([nz[0],nz[1],-nz[2]]);
+    // 手：ひとさし指・小指・親指の点（手の向き）。頭：鼻の位置と、耳から鼻までの横の長さ（物見の角度）
+    const wv=(a,b)=>[w[b].x-w[a].x,-(w[b].y-w[a].y),w[b].z-w[a].z];[[15,19,17,21,'L'],[16,20,18,22,'R']].forEach(([a,i,k,t,n])=>{q['d'+n]=vn(vx(wv(a,i),wv(a,k),.5));q['x'+n]=vn(wv(k,i));});
+    {const y=Math.max(-.95,Math.min(.95,(L[18].y-L[20].y)*s/(.07*H/1.7)));q.rw=[y,Math.sqrt(1-y*y),0];}
+    {const nx=(L[0].x-h.x)*s,ny=-(L[0].y-h.y)*s,kk=H/1.7,cy=Math.max(-1,Math.min(1,(L[7].x-L[8].x)*s/(.145*kk))),sn=Math.max(-1,Math.min(1,(L[0].x-(L[7].x+L[8].x)/2)*s/(.1*kk))),yl=Math.hypot(cy,sn)||1,sy=sn/yl,fz=cy/yl,py=Math.max(-.35,Math.min(.35,((L[7].y+L[8].y)/2-L[0].y)*s/(.12*H/1.7)+.12));
+      q.n=vn([sy,py,fz]);q.h=[nx-q.n[0]*.08*H/1.7,ny+.004*H/1.7,q.h[2]];}
+    return o;});
+  // カメラの奥＝＋z なので、手前が＋になるように裏返す（右手系）
+  O.forEach(o=>Object.keys(o.p).forEach(k=>{if(k!=='n')o.p[k]=[o.p[k][0],o.p[k][1],-o.p[k][2]];}));
+  // 時間方向になめらかに（離れの瞬間はなまらせない）
+  const K=Object.keys(O[0].p),S0=O.map((o,i)=>{const r={t:o.t,lv:o.lv,rv:o.rv,p:{}};K.forEach(k=>{const near=[];for(let j=Math.max(0,i-9);j<Math.min(O.length,i+10);j++)if(Math.abs(O[j].t-o.t)<.42)near.push(O[j]);
+      const fast=(k==='13'||k==='14'||k==='15'||k==='16'),rel=A&&A.relT!=null?Math.abs(o.t-A.relT):9,sg=fast&&rel<.25?.025:fast?.1:.17;
+      const md=[0,1,2].map(ax=>pct(near.map(x=>x.p[k][ax]),.5));let w=0,v=[0,0,0];near.forEach(x=>{const e=Math.hypot(...vs(x.p[k],md)),g=Math.exp(-((x.t-o.t)**2)/(2*sg*sg))*(rel<.35&&fast?1:1/(1+(e/.08)**2));w+=g;v=v3(v,x.p[k],g);});r.p[k]=w>1e-6?[v[0]/w,v[1]/w,v[2]/w]:o.p[k].slice();});return r;});S0.forEach(o=>DK.forEach(k=>{if(o.p[k])o.p[k]=vn(o.p[k]);}));
+  // 立っている向き（足首の真ん中→肩の真ん中）を真上に直す
+  const u0=S0.map(o=>vn(vs(vm(o.p[11],o.p[12]),vm(o.p[27],o.p[28])))),LB=leanBase(Fr),uz=pct(u0.map(u=>u[2]/Math.max(.2,u[1])),.5),ux=pct(S0.map((o,i)=>[o,u0[i]]).filter(x=>A.relT==null||x[0].t>A.relT-4).map(x=>x[1][0]/Math.max(.2,x[1][1])),.5)||0,up=vn([OB?ux:LB.k,1,OB?OB.th:uz]),ax=vc(up,[0,1,0]),sn=vl(ax),cs=up[1];
+  if(OB)S0.forEach(o=>{const p=o.p,e=OB.th-uz,y=k=>k===13||k===15?p[11][1]:k===14||k===16?p[12][1]:k==='h'?p.h[1]:p[k][1],Z={};[11,12,13,14,15,16,23,24,25,26,27,28,'h'].forEach(k=>{Z[k]=y(k)*e;});Object.keys(Z).forEach(k=>{p[k][2]+=Z[k];});});
+  let cd=[0,0,1];if(sn>1e-3){const a=vn(ax);{const v=cd,c=vc(a,v),d=vd(a,v);cd=[0,1,2].map(i=>v[i]*cs+c[i]*sn+a[i]*d*(1-cs));}S0.forEach(o=>Object.keys(o.p).forEach(k=>{const v=o.p[k],c=vc(a,v),d=vd(a,v);o.p[k]=[0,1,2].map(i=>v[i]*cs+c[i]*sn+a[i]*d*(1-cs));}));}
+  // 斜めの動画では左右の高さの差は測れないので、足・腰・肩の左右は同じ高さとして置く（腕は肩に付いて動く）
+  if(OB)S0.forEach(o=>{const p=o.p;[[27,28,[25,26]],[23,24,[]],[11,12,[]]].forEach(([a,b,c])=>{const d=(p[a][1]-p[b][1])/2;p[a][1]-=d;p[b][1]+=d;if(c[0]){p[c[0]][1]-=d*.5;p[c[1]][1]+=d*.5;}if(a===11){p[13][1]-=d*.5;p[14][1]+=d*.5;}});});
+  if(OB)S0.forEach(o=>{const p=o.p,h=vm(p[23],p[24]),a=vm(p[27],p[28]),d=[h[0]-a[0],0,h[2]-a[2]];[27,28].forEach(k=>{p[k]=v3(p[k],d,.9);});[25,26].forEach(k=>{p[k]=v3(p[k],d,.45);});});
+  // 足は床に置く
+  const fy=pct(S0.map(o=>(o.p[27][1]+o.p[28][1])/2),.5),fx0=pct(S0.map(o=>(o.p[27][0]+o.p[28][0])/2),.5),fz=pct(S0.map(o=>(o.p[27][2]+o.p[28][2])/2),.5);
+  S0.forEach(o=>Object.keys(o.p).forEach(k=>{if(!DK.has(k))o.p[k]=[o.p[k][0]-fx0,o.p[k][1]-fy+.07,o.p[k][2]-fz];}));S0.forEach(o=>{o.p[27][1]=o.p[28][1]=.07;});
+  // 的の向き：会の間の、馬手→弓手の向き
+  const D0top=A.top!=null?frames[A.top].t:null,ks=kaiStartIdx(A),tk=ks!=null?frames[ks].t:null,tr=A.relT,Q=S0.filter(o=>tr!=null&&o.t<tr-.1&&o.t>Math.max(tk==null?0:tk,tr-3));let dir=[1,0,0];
+  {const U=(Q.length>2?Q:S0).map(o=>vs(o.p[15],Q.length>2?vm(o.p[12],o.p[16]):o.p[12])),m=[0,1,2].map(a=>pct(U.map(u=>u[a]),.5));if(Math.hypot(m[0],m[2])>.1)dir=vn([m[0],0,m[2]]);}
+  // 会で馬手が体に隠れている時は、頬の横にあるものとして置く
+  if(tr!=null){const fr=vc(dir,[0,1,0]),k=H/1.7,t0=(D0top!=null?D0top:S0[0].t);S0.forEach(o=>{const p=o.p,w=Math.max(0,Math.min(1,(.35-o.rv)/.2))*Math.max(0,Math.min(1,(o.t-t0-2)/1.5))*(o.t<tr-.03?1:0);if(w<=0)return;
+    const g=[p.h[0]-dir[0]*.13*k+fr[0]*.085*k,p.h[1]-.02*k,p.h[2]-dir[2]*.13*k+fr[2]*.085*k];p[16]=vx(p[16],g,w);p.dR=vn(vx(p.dR,vn([dir[0],-.05,dir[2]]),w));p.rw=vn(vx(p.rw,[.25,.97,0],w));});}
+  // 前後の位置は1台のカメラでは測れないので、会では矢が頬の横を通るものとして両手の奥行きだけを合わせる。高さと左右は測ったまま
+  {const dl=S0.map(o=>vl(vs(o.p[15],o.p[16]))),mx=pct(Q.length>2?Q.map(o=>vl(vs(o.p[15],o.p[16]))):dl,.5)||1;
+    for(let it=0;it<2;it++){const fr=vc(dir,[0,1,0]),g=vd(cd,fr);if(Math.abs(g)<.5||tr==null)break;
+      S0.forEach((o,i)=>{const p=o.p,e=Math.max(0,Math.min(1,(dl[i]/mx-.62)/.3)),w=e*e*(3-2*e)*(o.t<tr-.02?1:Math.max(0,1-(o.t-tr+.02)/.08));if(w<=0||(D0top!=null&&o.t<D0top))return;const al=vd(vs(p[15],p[16]),dir);if(al<.3)return;
+        const a=Math.max(0,Math.min(1,vd(vs(p.h,p[16]),dir)/al)),q=vx(p[16],p[15],a),dt=(vd(vs(p.h,q),fr)+.085*H/1.7)*w/g,m=(1-a)*(1-a)+a*a,sR=(1-a)*dt/m,sL=a*dt/m;p[16]=v3(p[16],cd,sR);p[14]=v3(p[14],cd,sR*.45);p[15]=v3(p[15],cd,sL);p[13]=v3(p[13],cd,sL*.5);});
+      if(Q.length>2){const m=[0,1,2].map(a=>pct(Q.map(o=>vs(o.p[15],o.p[16])[a]),.5));if(Math.hypot(m[0],m[2])>.1)dir=vn([m[0],0,m[2]]);}}}
+  // 画像で見つけた矢の線を、立体の中へ。奥行きは両手から
+  let AR=null;if(ARW&&!OB){const F0=Fr.find(f=>Math.abs(f.t-(ARW.t0+ARW.t1)/2)<.3)||Fr[0],toY=(z,f,kx)=>arY(z,f.lm[kx].x);AR=S0.map(o=>{const f=Fr.reduce((a,b)=>Math.abs(b.t-o.t)<Math.abs(a.t-o.t)?b:a);let z=null;if(o.t>=ARW.t0-.05&&o.t<=(tr||0)-.02)z=ARW.k;else{const c=ARW.tr.filter(x=>Math.abs(x.t-o.t)<.36).sort((a,b)=>Math.abs(a.t-o.t)-Math.abs(b.t-o.t))[0];if(c&&o.t<(tr||0))z=c;}
+      return z?{r:(f.lm[16].y-toY(z,f,16))*s,l:(f.lm[15].y-toY(z,f,15))*s,m:((f.lm[9].y+f.lm[10].y)/2-arY(z,(f.lm[9].x+f.lm[10].x)/2))*s,ok:ARW.ok}:null;});} // 手首の高さから見た、矢の高さ
+  if(!OB){const A0=AR||S0.map(()=>null),pre=S0.map(o=>tr==null||o.t<=tr-.02),kp=o=>ARW&&o.t>=ARW.t0-.05;
+    const B=S0.map((o,i)=>{const N=A0.filter((x,j)=>x&&Math.abs(S0[j].t-o.t)<.6);if(!A0[i]&&!N.length)return null;if(kp(o)&&A0[i])return {...A0[i],r:pct(N.map(x=>x.r),.5),l:pct(N.map(x=>x.l),.5)};return N.length>1?{r:pct(N.map(x=>x.r),.5),l:pct(N.map(x=>x.l),.5),m:pct(N.map(x=>x.m),.5),ok:N[0].ok}:A0[i];});
+    const f1=B.filter(Boolean).slice(0,12),dr=f1.length?pct(f1.map(x=>x.r),.5):.025,dl=f1.length?pct(f1.map(x=>x.l),.5):.05;
+    AR=B.map((x,i)=>{if(x||!pre[i])return x;const p=S0[i].p,h=Math.hypot(p[15][0]-p[16][0],p[15][2]-p[16][2]),lm=.07*h,dy=p[15][1]+dl-p[16][1]-dr,e=dy>lm?dy-lm:dy<-lm?dy+lm:0;return {r:dr+e/2,l:dl-e/2,m:null};});}
+  S0.forEach((o,i)=>{o.ar=AR&&AR[i];});
+  return {S:S0,dir,H,body:m3Dim(BOD,S0,H,!!OB,tr),ob:!!OB,form:(()=>{try{return kaiForm();}catch(e){return null;}})(),s,t0:S0[0].t,t1:S0[S0.length-1].t,top:A.top!=null?frames[A.top].t:null,kai:tk,rel:tr};
+}
+function m3Ar(t){const S=M3.D.S;let b=null,d=1e9;for(const o of S){const e=Math.abs(o.t-t);if(o.ar&&e<d){d=e;b=o.ar;}}return d<.4?b:null;}
+function m3At(t){const S=M3.D.S;let i=1;while(i<S.length-1&&S[i].t<t)i++;const a=S[i-1],b=S[i],u=Math.max(0,Math.min(1,(t-a.t)/Math.max(1e-3,b.t-a.t))),p={};Object.keys(a.p).forEach(k=>{p[k]=vx(a.p[k],b.p[k],u);});DK.forEach(k=>{if(p[k])p[k]=vn(p[k]);});return p;}
+// --- 形を作る（毎コマ作り直す） ---
+let _vb=null,_vn=0;
+function m3V(p,n,c){const o=_vn*9;_vb[o]=p[0];_vb[o+1]=p[1];_vb[o+2]=p[2];_vb[o+3]=n[0];_vb[o+4]=n[1];_vb[o+5]=n[2];_vb[o+6]=c[0];_vb[o+7]=c[1];_vb[o+8]=c[2];_vn++;}
+function m3Loft(R,c,N){N=N||14;const P=R.map(r=>{const a=[];for(let i=0;i<=N;i++){const h=i/N*Math.PI*2;a.push([0,1,2].map(k=>r.c[k]+r.u[k]*Math.cos(h)+r.v[k]*Math.sin(h)));}return a;});
+  const nr=(j,i)=>{const a=P[Math.max(0,j-1)][i],b=P[Math.min(P.length-1,j+1)][i],p=P[j][(i+1)%N],q=P[j][(i-1+N)%N],n=vn(vc(vs(p,q),vs(b,a)));const o=vs(P[j][i],R[j].c);return vd(n,o)<0?[-n[0],-n[1],-n[2]]:n;};
+  for(let j=0;j<R.length-1;j++)for(let i=0;i<N;i++){const C0=R[j].col||c,C1=R[j+1].col||c,a=P[j][i],b=P[j][i+1],d=P[j+1][i],e=P[j+1][i+1],na=nr(j,i),nb=nr(j,(i+1)%N),nd=nr(j+1,i),ne=nr(j+1,(i+1)%N);m3V(a,na,C0);m3V(b,nb,C0);m3V(d,nd,C1);m3V(b,nb,C0);m3V(e,ne,C1);m3V(d,nd,C1);}
+  [[0,-1],[R.length-1,1]].forEach(([j])=>{const o=R[j===0?1:j-1].c,n=vn(vs(R[j].c,o));for(let i=0;i<N;i++){m3V(R[j].c,n,R[j].col||c);m3V(P[j][i],n,R[j].col||c);m3V(P[j][i+1],n,R[j].col||c);}});}
+function m3Ball(c,r,col,sq,ax){const N=ax||12,M=ax?Math.round(ax*.6):8,P=(i,j)=>{const a=i/N*Math.PI*2,b=j/M*Math.PI;return [Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)];};const T=p=>{let q=[p[0]*r,p[1]*r*(sq||1),p[2]*r];return [c[0]+q[0],c[1]+q[1],c[2]+q[2]];};
+  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=P(i,j),b=P(i+1,j),d=P(i,j+1),e=P(i+1,j+1);m3V(T(a),a,col);m3V(T(b),b,col);m3V(T(d),d,col);m3V(T(b),b,col);m3V(T(e),e,col);m3V(T(d),d,col);}}
+function m3Tube(a,b,r0,r1,col,N){const d=vn(vs(b,a)),h=Math.abs(d[1])<.9?[0,1,0]:[1,0,0],u=vn(vc(d,h)),v=vc(d,u),R=(p,r)=>({c:p,u:[u[0]*r,u[1]*r,u[2]*r],v:[v[0]*r,v[1]*r,v[2]*r]});m3Loft([R(a,r0),R(vx(a,b,.5),(r0+r1)/2*1.03),R(b,r1)],col,N||12);}
+const MC={gi:[.95,.955,.97],gi2:[.86,.87,.9],hk:[.17,.18,.21],sk:[.88,.72,.6],hr:[.13,.12,.12],kk:[.72,.5,.24],tb:[.97,.97,.97],bw:[.66,.45,.22],ar:[.25,.25,.27],st:[.85,.82,.75]};
+function m3Cap(a,b,r0,r1,c,N){m3Tube(a,b,r0,r1,c,N||10);m3Ball(a,r0,c,1,10);m3Ball(b,r1,c,1,10);}
+function m3Fr(d,x){const f=vn(d);let w=v3(x,f,-vd(x,f));if(vl(w)<.05)w=vc(f,[0,1,0]);w=vn(w);return {f,w,n:vc(w,f)};} // f＝指先の向き w＝小指→ひとさし指 n＝手の甲と手のひらの向き
+const m3P=(o,F,a,b,c)=>v3(v3(v3(o,F.f,a),F.w,b),F.n,c);
+// ゆがけ（三つがけ）：控え・紐・手の甲・ひとさし指と中指・帽子（親指）
+function m3Kake(w,el,F,k,pal){const g=MC.kk,dk=[.45,.29,.13],o=w,q=(a,b,c)=>m3P(o,F,a*k,b*k,c*pal*k);
+  m3Loft([{c:q(-.005,0,0),u:[0,1,2].map(i=>F.w[i]*.036*k),v:[0,1,2].map(i=>F.n[i]*.03*k)},{c:q(.035,0,0),u:[0,1,2].map(i=>F.w[i]*.046*k),v:[0,1,2].map(i=>F.n[i]*.029*k)},{c:q(.08,.002,0),u:[0,1,2].map(i=>F.w[i]*.046*k),v:[0,1,2].map(i=>F.n[i]*.024*k)},{c:q(.093,.002,0),u:[0,1,2].map(i=>F.w[i]*.04*k),v:[0,1,2].map(i=>F.n[i]*.018*k)}],g,16);
+  // 帽子：ひとさし指側から、指先の方へまっすぐ出る
+  m3Cap(q(.03,.04,.022),q(.075,.036,.036),.019*k,.0175*k,dk);m3Cap(q(.075,.036,.036),q(.128,.024,.04),.0175*k,.0135*k,dk);
+  // 中指・ひとさし指は帽子の頭に掛かる
+  [[.022,.02],[.002,.018]].forEach(([b,z])=>{m3Cap(q(.088,b,0),q(.122,b,.006),.0118*k,.0112*k,g);m3Cap(q(.122,b,.006),q(.128,b+.004,.032),.0112*k,.0105*k,g);});
+  [[-.017],[-.034]].forEach(([b])=>{m3Cap(q(.085,b,.002),q(.106,b,.014),.0108*k,.0102*k,MC.sk);m3Cap(q(.106,b,.014),q(.085,b,.034),.0102*k,.0095*k,MC.sk);});
+  const ed=vn(vs(w,el)),r0=v3(w,ed,-.095*k),r1=v3(w,ed,-.005*k);m3Tube(r0,r1,.043*k,.039*k,g,14);m3Tube(v3(w,ed,-.062*k),v3(w,ed,-.03*k),.0455*k,.044*k,[.93,.92,.88],14);return q(.112,.02,.03);}
+// 弓手：握りを包む手（親指は的の方）
+function m3Yunde(w,F,k,pal,up){const g=MC.sk,q=(a,b,c)=>m3P(w,F,a*k,b*k,c*pal*k);
+  m3Loft([{c:q(0,0,0),u:[0,1,2].map(i=>F.w[i]*.03*k),v:[0,1,2].map(i=>F.n[i]*.022*k)},{c:q(.04,0,0),u:[0,1,2].map(i=>F.w[i]*.04*k),v:[0,1,2].map(i=>F.n[i]*.02*k)},{c:q(.078,0,0),u:[0,1,2].map(i=>F.w[i]*.038*k),v:[0,1,2].map(i=>F.n[i]*.016*k)}],g,14);
+  [.03,.012,-.008,-.027].forEach(b=>{m3Cap(q(.078,b,0),q(.1,b,.018),.0105*k,.0098*k,g);m3Cap(q(.1,b,.018),q(.082,b,.04),.0098*k,.009*k,g);});m3Cap(q(.03,.034,.012),q(.105,.04,.03),.0125*k,.0105*k,g);return q(.1,.016,.026);}
+function m3Hand(p,n){ // 手の向き：点から出した向きを使い、前腕と離れすぎない範囲に収める
+  const L=n==='L',w=p[L?15:16],e=p[L?13:14],fa=vn(vs(w,e));let d=p['d'+n]||fa;if(vd(d,fa)<.35)d=vn(vx(d,fa,.7));return {w,e,d,x:p['x'+n]||[0,1,0]};}
+function m3Body(p,t){
+  const D0=M3.D,k=D0.H/1.7,hd=vn(vs(p[23],p[24])),sd=vn(vs(p[11],p[12])),sm=vm(p[11],p[12]),hm=vm(p[23],p[24]),up=vn(vs(sm,hm)),fw=(d)=>vn(vc(d,up)),el=(c,d,a,b,col,tw)=>{const f=fw(d);return {c,u:[d[0]*a*k,d[1]*a*k,d[2]*a*k],v:[f[0]*b*k,f[1]*b*k,f[2]*b*k],col};};
+  const B=M3.D.body,D=u=>vn(vx(hd,sd,u)),C=u=>vx(hm,sm,u),neck=v3(C(1.12),fw(sd),-.012*k),tl=B.t;
+  m3Loft([el(C(.06),D(0),tl[3],.1*B.dz),el(C(.25),D(.25),tl[2],.106*B.dz),el(C(.45),D(.5),tl[1],.114*B.dz),el(C(.65),D(.7),tl[0],.116*B.dz),el(C(.85),D(.95),Math.min(tl[0],.15),.104*B.dz),el(C(.97),D(1),.118,.084),el(C(1.06),D(1),.08,.066),el(C(1.14),D(1),.056,.056)],MC.gi,22);
+  // 肩：首の付け根から左右それぞれの肩へ。上がっていれば、そのまま上がって見える
+  const sr=.056*k;[[11,13,0],[12,14,1]].forEach(([a,b,n])=>{const nb=v3(v3(neck,vn(vs(p[a],sm)),.03*k),up,-.014*k),sh=v3(p[a],up,(B.s[n]-.056)*k);m3Tube(nb,sh,.044*k,sr,MC.gi,14);m3Ball(sh,sr,MC.gi,1,16);});
+  // 袴
+  const am=vm(p[27],p[28]),fd=vn([p[27][0]-p[28][0],0,p[27][2]-p[28][2]]),hw=Math.hypot(p[27][0]-p[28][0],p[27][2]-p[28][2])/2/k,W=[C(.05),vx(hm,am,.35),vx(hm,am,.72),vx(hm,am,.985)],hz=u=>vn(vx(hd,fd,u)),fl=d=>vn(vc(d,[0,1,0])),kw=B.k||[.158,.19+hw*.3,.13+hw*.68,.1+hw*.86];
+  const E=(c,d,a,b,col)=>{const f=fl(d);return {c,u:[d[0]*a*k,0,d[2]*a*k],v:[f[0]*b*k,0,f[2]*b*k],col};};
+  m3Loft([E(C(.2),hz(0),tl[2]+.004,.112*B.dz),E(W[0],hz(0),kw[0],.121*B.dz),E(W[1],hz(.45),kw[1],.155),E(W[2],hz(.85),kw[2],.165),E(W[3],hz(1),kw[3],.17)],MC.hk,24);
+  [27,28].forEach(a=>{const f=vn(vx(fl(fd),vn(vs(p[a],am)),.55)),h=[p[a][0]-f[0]*.05*k,.035*k,p[a][2]-f[2]*.05*k],e=[p[a][0]+f[0]*.17*k,.03*k,p[a][2]+f[2]*.17*k];m3Tube(h,e,.042*k,.034*k,MC.tb);m3Ball(e,.034*k,MC.tb,.8);m3Ball(h,.042*k,MC.tb,.8);});
+  // 腕（袖は上腕の途中まで）
+  [[11,13,15,0],[12,14,16,1]].forEach(([a,b,c,n])=>{const sh=v3(p[a],up,(B.s[n]-.056)*k),m=vx(sh,p[b],.72),u=B.u*k,g=B.f;m3Tube(sh,vx(sh,m,.3),.05*k,u,MC.gi,16);m3Tube(vx(sh,m,.3),m,u,u*1.02,MC.gi,16);m3Tube(m,v3(m,vn(vs(p[b],sh)),.004*k),u*1.02,.05*k,MC.gi2,16);m3Tube(vx(sh,p[b],.7),p[b],.045*g*k,.04*g*k,MC.sk,14);m3Ball(p[b],.041*g*k,MC.sk,1,14);m3Tube(p[b],p[c],.041*g*k,.028*g*k,MC.sk,14);});
+  // 手
+  const R=m3Hand(p,'R'),L=m3Hand(p,'L'),ar=m3Ar(t),bf=D0.rel!=null&&t<D0.rel;let nock=null,grip=null,Rd=R.d,Ld=L.d;const len=.112*k;
+  { // 矢の後ろの端（筈）が、見つけた矢の線の高さにぴったり来るように、手の向きを決める
+    const kg=k*1.15,Y=ar&&bf?p[16][1]+ar.r:null,T=D0.dir,hh=vn(vx(vn([Rd[0],0,Rd[2]]),T,.6)),fr=vc(T,[0,1,0]);let xw=R.x;
+    if(bf&&p.rw&&p[16][1]>p[12][1]-.12*k){const wy=p.rw[0]/Math.hypot(p.rw[0],p.rw[1]);xw=vn([-fr[0]*Math.sqrt(1-wy*wy),wy,-fr[2]*Math.sqrt(1-wy*wy)]);}
+    let F=m3Fr(Rd,xw),pal=vd(F.n,[0,1,0])>0?-1:1;const tip=()=>m3P(p[16],F,.122*kg,.02*kg,.03*pal*kg);
+    if(Y!=null){let a=0;for(let i=0;i<8;i++){const c=Math.cos(a);Rd=[hh[0]*c,Math.sin(a),hh[2]*c];F=m3Fr(Rd,xw);pal=vd(F.n,[0,1,0])>0?-1:1;const e=Y-tip()[1];if(Math.abs(e)<.001)break;a=Math.max(-1,Math.min(1,a+e/(.122*kg)*.9));}}
+    m3Kake(p[16],p[14],F,kg,pal);nock=tip();}
+  {const F=m3Fr(Ld,bf?vn(vx(L.x,[0,1,0],.6)):L.x),fc=vc(D0.dir,[0,1,0]);const pal=vd(F.n,fc)>0?1:-1;grip=m3Yunde(p[15],F,k*1.12,pal);if(ar&&bf)grip=[grip[0],p[15][1]+ar.l-.0*k,grip[2]];}
+  M3.nock=nock;M3.grip=grip;
+  // 首・頭：鼻・口・耳・あごの位置が分かる形に
+  const n=p.n,rt=vn(vc([0,1,0],n)),u=vc(n,rt),hx=B.hw*k,hc=B.hh*k,H=(a,b,c)=>v3(v3(v3(p.h,n,a*hx),rt,b*hx),u,c*hc);
+  m3Tube(neck,H(-.022,0,-.02),.053*k,.05*k,MC.sk,18);
+  m3Loft([[-.012,.15,.02,.02],[-.012,.14,.05,.055],[-.008,.115,.069,.082],[0,.075,.076,.094],[.004,.035,.075,.093],[.008,.003,.07,.088],[.013,-.022,.062,.08],[.021,-.042,.051,.068],[.031,-.058,.037,.05],[.041,-.069,.02,.027],[.045,-.073,.008,.01]].map(([a,c,x,z])=>({c:H(a,0,c),u:[0,1,2].map(i=>rt[i]*x*hx),v:[0,1,2].map(i=>n[i]*z*hx)})),MC.sk,26);
+  m3Loft([[-.02,.16,.018,.018],[-.02,.151,.055,.06],[-.022,.122,.077,.087],[-.027,.08,.084,.09],[-.04,.035,.083,.078],[-.054,-.002,.075,.06],[-.064,-.03,.056,.038]].map(([a,c,x,z])=>({c:H(a,0,c),u:[0,1,2].map(i=>rt[i]*x*hx),v:[0,1,2].map(i=>n[i]*z*hx)})),MC.hr,26);
+  m3Cap(H(.088,0,.034),H(.105,0,.002),.0068*hx,.0105*hx,MC.sk,8);m3Cap(H(.0915,-.017,-.03),H(.0915,.017,-.03),.0034*hx,.0034*hx,[.7,.36,.33],8);
+  [1,-1].forEach(q=>{m3Ball(H(.083,q*.031,.036),.0075*hx,MC.hr,.8,10);m3Cap(H(.0875,q*.018,.054),H(.078,q*.046,.054),.0028*hx,.0024*hx,MC.hr,6);m3Loft([[.0,.034,.004],[-.004,.02,.012],[-.004,.0,.012],[.002,-.018,.005]].map(([a,c,z])=>({c:H(a-.008,q*.079,c+.002),u:[0,1,2].map(i=>rt[i]*.0075*hx),v:[0,1,2].map(i=>n[i]*z*1.25*hx)})),MC.sk,8);});
+}
+// 人形の寸法（身長1.7mの時の値）。測れていない所は標準の体格
+function m3Dim(b,S,H,ob,tr){const k=H/1.7,cl=(v,d,a,z)=>v==null||!isFinite(v)?d:Math.max(d*a,Math.min(d*z,v)),o={t:[.158,.152,.144,.15],k:null,s:[.064,.064],u:.066,f:1,hh:1,hw:1,dz:1};if(!b)return o;
+  o.hh=cl(b.hh==null?null:b.hh/k/.19,1,.86,1.16);const u=(b.ua||[]).filter(x=>x!=null).map(x=>x/2/k),f=(b.fa||[]).filter(x=>x!=null).map(x=>x/2/k/.0365);if(u.length)o.u=cl(Math.min(...u),.066,.75,1.3);if(f.length)o.f=cl(Math.min(...f),1,.8,1.3);
+  if(ob){o.hh=o.hw=Math.min(1.03,o.hh);return o;} // 斜め上からだと頭が大きめに写る
+  const R=S.filter(x=>tr!=null&&x.t>tr+.1&&x.t<tr+1.1),nx=R.length?pct(R.map(x=>Math.abs(x.p.n[0])),.5):null;if(nx!=null&&b.hw!=null)o.hw=cl(b.hw/k/(nx*.2335+Math.sqrt(1-nx*nx)*.168),1,.88,1.14);
+  if(b.tw&&b.tw.every(x=>x!=null)){const d=[.158,.152,.144,.15];o.t=b.tw.map((x,i)=>cl(x/2/k,d[i],.75,1.4));o.dz=Math.sqrt(Math.max(.75,Math.min(1.4,(o.t[1]+o.t[2])/(d[1]+d[2]))));o.t[3]=Math.min(o.t[3],o.t[2]*1.12);}
+  if(b.kw&&b.kw.every(x=>x!=null))o.k=b.kw.map((x,i)=>cl(x/2/k,[.2,.27,.33,.35][i],.6,1.4));
+  if(b.s1)o.s=b.s1.map(x=>cl(x==null?null:x/k,.064,.75,1.3));return o;}
+function m3Str(a,b,p,k){const sm=vm(p[11],p[12]),hm=vm(p[23],p[24]),h=vl(vs(sm,hm)),up=vn(vs(sm,hm)),sd=vn(vs(p[11],p[12])),fw=vn(vc(sd,up)),sw=Math.min(.17,Math.max(.13,vl(vs(p[11],p[12]))/2/k)),Q=[];
+  for(let i=0;i<=18;i++){let q=vx(a,b,i/18);const d=vs(q,hm),u=vd(d,up)/h,x=vd(d,sd),z=vd(d,fw);if(u>-.05&&u<1.12){const e=u<.78?1:Math.max(.35,1-(u-.78)*1.9),A1=(.132+(sw-.132)*Math.min(1,Math.max(0,u)/.78))*e*k,B=(.107+.012*Math.min(1,Math.max(0,u)))*e*k,c=1-(x/A1)**2;if(c>0){const m=B*Math.sqrt(c)+.004*k;if(z<m&&z>-m)q=v3(q,fw,m-z);}}Q.push(q);}
+  for(let i=1;i<17;i++)Q[i]=vx(Q[i],vm(Q[i-1],Q[i+1]),.3);for(let i=0;i<18;i++)m3Tube(Q[i],Q[i+1],.0028*k,.0028*k,MC.st,4);}
+const BWT=[[0.22,[[140,-793],[114,-696],[85,-599],[58,-501],[35,-403],[19,-303],[8,-202],[2,-101],[0,0],[-4,101],[-9,204],[-11,306],[-7,408],[6,509],[27,609],[57,706],[92,802],[132,896],[172,989],[212,1083],[248,1178],[278,1277]]],[0.46,[[208,-776],[171,-681],[133,-588],[96,-493],[63,-398],[35,-300],[13,-202],[0,-102],[0,0],[4,101],[0,204],[-2,307],[4,409],[20,509],[48,606],[84,701],[128,794],[174,886],[221,976],[265,1068],[304,1161],[341,1257]]],[0.83,[[427,-678],[366,-597],[301,-519],[236,-441],[173,-362],[115,-279],[65,-191],[26,-97],[0,0],[-7,99],[-22,202],[-32,307],[-30,409],[-11,508],[24,602],[72,691],[129,776],[190,860],[250,942],[304,1027],[350,1116],[390,1213]]]];
+function m3Bow(p,t){
+  const D=M3.D,k=D.H/1.7,L=M3.grip,R=M3.nock,bf=D.rel==null||t<D.rel-.01,aim=[D.dir[0],0,D.dir[2]];
+  if(p[15][1]<p[23][1]+.12)return; // 弓を下ろしている間は描かない
+  let d=vs(L,R);const dl=vl(d);d=bf&&dl>.12?vn(d):vn([aim[0],0,aim[2]]);let up=vn(vs([0,1,0],[d[0]*d[1],d[1]*d[1],d[2]*d[1]])),P=[];
+  if(!bf){const a=.12*Math.min(1,(t-D.rel)/.3),e=vn(v3(up,d,a));d=vn(v3(d,up,-a));up=e;} // 離れのあとは、上が少し前へ倒れる（目安）
+  const q=bf?Math.max(.15,Math.min(.95,dl)):.15,b=q<BWT[1][0]?0:1,u=Math.max(-.35,Math.min(1.25,(q-BWT[b][0])/(BWT[b+1][0]-BWT[b][0])));
+  BWT[b][1].forEach((a,i)=>{const c=BWT[b+1][1][i];P.push(v3(v3(L,up,(a[1]+(c[1]-a[1])*u)/1000),d,-(a[0]+(c[0]-a[0])*u)/1000));});
+  // 節の角を丸めてから描く
+  {const Z=[];for(let i=0;i<21;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],e=P[Math.min(21,i+2)];for(let h=0;h<2;h++){const u=h/2,w=[0,1,2].map(n=>.5*(2*b[n]+(c[n]-a[n])*u+(2*a[n]-5*b[n]+4*c[n]-e[n])*u*u+(3*b[n]-a[n]-3*c[n]+e[n])*u*u*u));Z.push(w);}}Z.push(P[21]);
+    for(let i=0;i<Z.length-1;i++){const r0=.0135-.004*Math.abs(i/42-.4)/.6,g=i>=15&&i<=16;const x=vn(vs(Z[i+1],Z[i]));m3Tube(v3(Z[i],x,-.0015),v3(Z[i+1],x,.0015),r0,r0,g?[.86,.84,.78]:MC.bw,8);}}
+  const S=bf?R:null;if(S){m3Str(P[0],S,p,k);m3Tube(S,P[21],.0028*k,.0028*k,MC.st,4);const tip=v3(R,d,Math.max(vl(vs(L,R))+.04*k,.98*k));m3Tube(R,tip,.005*k,.005*k,MC.ar,6);}else m3Tube(P[0],P[21],.0028*k,.0028*k,MC.st,4);
+}
+function m3Bar(a,b,y,w,c){const d=vn([b[0]-a[0],0,b[2]-a[2]]),n=[d[2]*w,0,-d[0]*w],A0=v3([a[0],y,a[2]],d,-.12),B0=v3([b[0],y,b[2]],d,.12),q=[v3(A0,n,1),v3(B0,n,1),v3(A0,n,-1),v3(B0,n,-1)],u=[0,9,0];[0,1,2,1,3,2].forEach(i=>m3V(q[i],u,c));}
+function m3Num(p,t){const T=M3.D.dir,sm=vm(p[11],p[12]),am=vm(p[27],p[28]),c=v=>v*100,ln=c(vd(vs(sm,am),T)),bw=c(vd(vs(p[15],sm),T)),el=c(vd(vs(sm,p[14]),T)),sh=c(p[11][1]-p[12][1]),ar=m3Ar(t),D=M3.D,pre=D.rel==null||t<D.rel,f=(v,a,b,z)=>Math.abs(v)<z?'ほぼ同じ':(v>0?a:b)+' '+Math.abs(v).toFixed(1);
+  const L=[['体の寄り',Math.abs(ln)<3?'ほぼ真ん中':(ln>0?'弓手へ ':'馬手へ ')+Math.abs(ln).toFixed(1)+'cm'],['開き',D.top!=null&&t<D.top+.4?'—':`${Math.max(0,bw).toFixed(0)}：${Math.max(0,el).toFixed(0)}cm`],['肩の高さ',f(sh,'弓手＋','馬手＋',D.mv?2.5:.7)+(Math.abs(sh)<(D.mv?2.5:.7)?'':'cm')],['矢と口',ar&&pre&&ar.m!=null?(ar.m>=0?'上 ':'下 ')+Math.abs(c(ar.m)).toFixed(1)+'cm'+(ar.ok?'':'？'):'—']];
+  if(D.ob)L.forEach(x=>{x[1]='—';});const h=L.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');if(M3.nh!==h){M3.nh=h;$('m3n').innerHTML=h;}}
+const M3C={foot:[.15,.39,.92],hip:[.95,.6,.1],sho:[.86,.2,.18]};
+function m3GL(){
+  if(M3.gl)return M3.gl;const c=$('m3c'),g=c.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false});if(!g)return null;
+  const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o;},p=g.createProgram();
+  g.attachShader(p,sh(g.VERTEX_SHADER,'attribute vec3 a,n,c;uniform mat4 m;uniform vec3 e;uniform mediump float s;varying vec3 N,C,V;void main(){vec3 q=a;if(s>.5){q=vec3(a.x+a.y*.28,.004,a.z+a.y*.22);}N=n;C=c;V=e-a;gl_Position=m*vec4(q,1.);}'));
+  g.attachShader(p,sh(g.FRAGMENT_SHADER,'precision mediump float;varying vec3 N,C,V;uniform float s;void main(){if(s>.5){gl_FragColor=vec4(.76,.78,.77,1.);return;}if(N.y>5.){gl_FragColor=vec4(C,1.);return;}vec3 n=normalize(N),v=normalize(V);if(dot(n,v)<0.)n=-n;float d=max(0.,dot(n,normalize(vec3(-.45,.8,.45)))),f=max(0.,dot(n,normalize(vec3(.6,.25,-.5))));float r=pow(1.-max(0.,dot(n,v)),3.);vec3 k=C*(.46+.16*n.y+.5*d+.14*f)+vec3(.10)*r;gl_FragColor=vec4(k,1.);}'));
+  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))return null;g.useProgram(p);const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);['a','n','c'].forEach((n,i)=>{const l=g.getAttribLocation(p,n);g.enableVertexAttribArray(l);g.vertexAttribPointer(l,3,g.FLOAT,false,36,i*12);});
+  M3.u={m:g.getUniformLocation(p,'m'),e:g.getUniformLocation(p,'e'),s:g.getUniformLocation(p,'s')};g.enable(g.DEPTH_TEST);c.addEventListener('webglcontextlost',e=>{e.preventDefault();M3.gl=null;});return M3.gl=g;
+}
+function m3Draw(){
+  if(!M3.on||!M3.D)return;const g=m3GL(),c=$('m3c');if(!g)return;const w=c.clientWidth,h=c.clientHeight,d=Math.min(2.5,devicePixelRatio||1);if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d);}
+  if(!_vb)_vb=new Float32Array(9*110000);_vn=0;const p=m3At(M3.t),k=M3.D.H/1.7;m3Body(p,M3.t);m3Bow(p,M3.t);const nb=_vn;
+  // 床の升目・的の方向・三つの線
+  const gr=[.82,.835,.83];for(let i=-4;i<=4;i++){m3Bar([i*.5,0,-1.88],[i*.5,0,1.88],.001,.003,gr);m3Bar([-1.88,0,i*.5],[1.88,0,i*.5],.001,.003,gr);}
+  const T=M3.D.dir,q=v3([0,0,0],T,1.12),r=v3([0,0,0],T,.72);m3Bar(r,q,.006,.012,[.12,.45,.28]);{const n=[T[2]*.09,0,-T[0]*.09],e=v3(q,T,.28),s=v3(q,T,.1);[v3(s,n,1),v3(s,n,-1),e].forEach(z=>m3V([z[0],.006,z[2]],[0,9,0],[.12,.45,.28]));}
+  const nl=_vn,LS1=M3.lines&&(!M3.foc||M3.foc==='kata');if(LS1){m3Bar(p[28],p[27],.012,.018,M3C.foot);m3Bar(v3(p[24],vs(p[24],p[23]),.7),v3(p[23],vs(p[23],p[24]),.7),.018,.015,M3C.hip);m3Bar(p[12],p[11],.024,.013,M3C.sho);}
+  if(LS1)m3Tube([0,.01,0],[0,1.02*M3.D.H,0],.0035,.0035,[.1,.62,.45],6); // 体の中心線（両足の真ん中）
+  m3Num(p,M3.t);
+  const cy=Math.cos(M3.yaw),sy=Math.sin(M3.yaw),cp=Math.cos(M3.pit),sp=Math.sin(M3.pit),asp=w/h,fv=.62,fit=Math.max(1.54*k/Math.tan(fv/2),1.02*k/Math.tan(fv/2)/asp),R=fit*1.02/M3.zoom,fc=M3.foc==='kao'?v3(p.h,[0,-1,0],.045*k):M3.foc==='kake'?vx(M3.nock,p[16],.55):M3.foc==='yumi'?vx(M3.grip,p[15],.5):M3.foc==='kata'?v3(vm(p[11],p[12]),[0,1,0],.03*k):null,c0=[0,(1.36-.32*Math.max(0,sp))*k,0],ct=(M3.ct=fc?(M3.ct?vx(M3.ct,fc,M3.play?.35:1):fc):c0),eye=[ct[0]+R*cp*sy,ct[1]+R*sp,ct[2]+R*cp*cy];
+  const z=vn(vs(eye,ct)),x=[cy,0,-sy],y=vc(z,x),f=1/Math.tan(fv/2),n0=.05,f0=40,V=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-vd(x,eye),-vd(y,eye),-vd(z,eye),1],Pm=[f/asp,0,0,0,0,f,0,0,0,0,(f0+n0)/(n0-f0),-1,0,0,2*f0*n0/(n0-f0),0],m=new Float32Array(16);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let q2=0;q2<4;q2++)s+=Pm[q2*4+j]*V[i*4+q2];m[i*4+j]=s;}
+  g.viewport(0,0,c.width,c.height);g.clearColor(.925,.935,.93,1);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.bufferData(g.ARRAY_BUFFER,_vb.subarray(0,_vn*9),g.DYNAMIC_DRAW);g.uniformMatrix4fv(M3.u.m,false,m);g.uniform3f(M3.u.e,eye[0],eye[1],eye[2]);
+  g.uniform1f(M3.u.s,0);g.drawArrays(g.TRIANGLES,nb,_vn-nb);const top=M3.pit>.95;if(M3.pit>.02){g.uniform1f(M3.u.s,1);g.drawArrays(g.TRIANGLES,0,nb);}g.uniform1f(M3.u.s,0);g.drawArrays(g.TRIANGLES,0,nb);if(top&&_vn>nl){g.disable(g.DEPTH_TEST);g.drawArrays(g.TRIANGLES,nl,_vn-nl);g.enable(g.DEPTH_TEST);}
+  const D=M3.D,t=M3.t,ph=D.top!=null&&t<D.top-.4?'':D.top!=null&&t<D.top+.4?'打起し':D.kai!=null&&t<D.kai?'引分け':D.rel!=null&&t<D.rel?'会':D.rel!=null&&t<D.rel+.15?'離れ':D.rel!=null?'残心':'';$('m3p').textContent=ph;$('m3s').value=Math.round((t-D.t0)/Math.max(.01,D.t1-D.t0)*1000);
+}
+// --- 操作 ---
+const M3Z={kata:2.3,kao:4.6,kake:6,yumi:6},M3N={'':'1台のカメラからの推定で、奥行きは十数cmずれることがあります。体格は写っている輪郭から測っています。「開き」は肩の真ん中から、弓手の手首：馬手の肘まで。',kao:'矢の高さは動画の矢を測った位置です。頬との前後のすき間は1台では測れないので、付いているものとして描いています。',kake:'手首の曲がりと向きは動画から、指の形は決まった形です。',yumi:'手首の向きは動画から、握りの形は決まった形です。離れのあとの弓の傾きは目安です。',kata:'左右の肩の高さは動画から測っています。肩の前後は推定です。'};
+function m3Foc(v){M3.foc=M3.foc===v?'':v;M3.zoom=M3Z[M3.foc]||1;[...$('m3f').children].forEach(b=>b.classList.toggle('on',b.dataset.f===M3.foc));$('m3t').textContent=M3.D&&M3.D.mv?mvNote(M3.foc):M3.D&&M3.D.ob?'斜めから撮った動画なので、奥行きと左右の高さの差はおおよそです。数字は正面から撮った動画で出ます。':M3N[M3.foc]||M3N[''];if(!M3.play)m3Draw();}
+function m3Yaw(v){const d=M3.D.dir,a=Math.atan2(d[0],d[2]); // 的の方向の角度
+  return v==='mato'?a:v==='ura'?a+Math.PI:v==='mae'?a-Math.PI/2:a+Math.PI/2;}
+function m3View(v){let y=M3.yaw,p=.1;if(v==='ue'){y=m3Yaw('mae');p=1.5;}else if(v==='cam'){y=0;p=.12;}else y=m3Yaw(v);while(y-M3.yaw>Math.PI)y-=2*Math.PI;while(y-M3.yaw<-Math.PI)y+=2*Math.PI;const y0=M3.yaw,p0=M3.pit,t0=performance.now();cancelAnimationFrame(M3.an);
+  [...$('m3v').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));const st=n=>{const u=Math.min(1,(n-t0)/420),e=1-(1-u)**3;M3.yaw=y0+(y-y0)*e;M3.pit=p0+(p-p0)*e;if(!M3.play)m3Draw();if(u<1&&M3.on)M3.an=requestAnimationFrame(st);};M3.an=requestAnimationFrame(st);}
+function m3Seek(t,stop){if(stop)m3Play(false);M3.t=Math.max(M3.D.t0,Math.min(M3.D.t1,t));m3Draw();}
+function m3Play(on){M3.play=on==null?!M3.play:on;$('m3b').textContent=M3.play?'❚❚':'▶';if(!M3.play)return;if(M3.t>=M3.D.t1-.03)M3.t=M3.D.t0;let last=performance.now();const st=n=>{if(!M3.play||!M3.on)return;M3.t+=(n-last)/1000*M3.rate;last=n;if(M3.t>=M3.D.t1){M3.t=M3.D.t1;m3Draw();m3Play(false);return;}m3Draw();requestAnimationFrame(st);};requestAnimationFrame(st);}
+function m3Rate(){M3.rate=M3.rate===.5?1:M3.rate===1?.25:.5;$('m3r').textContent=M3.rate+'×';}
+// ===== 同時に撮った2〜4本から立体を作る：各カメラの位置・向きを体の動きから求め、点を三角測量する =====
+const MVJ=[0,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32],MVB=[[11,13,12,14],[13,15,14,16],[23,25,24,26],[25,27,26,28]];
+const MVYAW={front:0,diag:-45,side:-90,back:180},MVG=[[[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32],[7,8],[9,10]],[[13,14],[15,16],[17,18],[19,20],[21,22]],[[15,16],[17,18],[19,20],[21,22]],[[23,24],[25,26],[27,28],[29,30],[31,32]],[[25,26],[27,28],[29,30],[31,32]],[[7,8],[9,10]]];
+function mvObs(F,t){ // 時刻 t の点（前後のコマから補間）
+  let a=0,b=F.length-1;if(t<F[0].t-.04||t>F[b].t+.04)return null;while(b-a>1){const m=(a+b)>>1;if(F[m].t<=t)a=m;else b=m;}const A=F[a],B=F[b],g=B.t-A.t;if(g>.35)return null;const u=g>1e-6?Math.max(0,Math.min(1,(t-A.t)/g)):0;return {A:A.lm,B:B.lm,u};}
+function mvSolve(V,T,opt){
+  opt=opt||{};const nV=V.length,nJ=MVJ.length,nT=T.length,ref=0,NP=8,R2=Math.PI/180;
+  // 観測：U[v][t][j]=[x,y,w]
+  const sw=V.map(()=>T.map(()=>-1)); // 左右の入れ替え
+  const mp=MVG.map(g=>{const m=MVJ.map((_,i)=>i);g.forEach(([a,b])=>{const i=MVJ.indexOf(a),j=MVJ.indexOf(b);m[i]=j;m[j]=i;});return m;});
+  const obs=(v,off)=>{const vw=V[v],o=new Float64Array(nT*nJ*3);for(let t=0;t<nT;t++){const q=mvObs(vw.F,T[t]+off);if(!q)continue;const m=sw[v][t]>=0?mp[sw[v][t]]:null;for(let j=0;j<nJ;j++){const k=MVJ[m?m[j]:j],a=q.A[k],b=q.B[k],i=(t*nJ+j)*3,vis=Math.min(a.v,b.v);o[i]=a.x+(b.x-a.x)*q.u;o[i+1]=a.y+(b.y-a.y)*q.u;o[i+2]=vis<.12?0:Math.min(1,.15+vis*vis)*(k>28?.4:k>16&&k<23?.5:1);}}return o;};
+  let O=V.map((v,i)=>obs(i,v.off)),Wr=V.map(()=>new Float64Array(nT*nJ).fill(1));
+  // カメラ：[yaw,pitch,roll,tx,ty,log tz,log f,dt]
+  const cam=p=>{const [a,b,c]=p,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cc=Math.cos(c),sc=Math.sin(c),Y=[[ca,0,sa],[0,1,0],[-sa,0,ca]],X=[[1,0,0],[0,cb,-sb],[0,sb,cb]],Z=[[cc,-sc,0],[sc,cc,0],[0,0,1]],mm=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));return {R:mm(Z,mm(X,Y)),t:[p[3],p[4],Math.exp(p[5])],f:Math.exp(p[6])};};
+  const init=(v,yw)=>{const vw=V[v],o=O[v],H=[],Y=[],X=[];for(let t=0;t<nT;t++){const g=k=>{const i=(t*nJ+MVJ.indexOf(k))*3;return [o[i],o[i+1],o[i+2]];},e=g(7),e2=g(8),a=g(27),b=g(28),h=g(23),h2=g(24);if(e[2]&&a[2]&&b[2]){H.push(Math.abs((a[1]+b[1]-e[1]-e2[1])/2));}if(h[2]||h2[2]){X.push((h[0]+h2[0])/2);Y.push((h[1]+h2[1])/2);}}const md=a=>{a.sort((x,y)=>x-y);return a[a.length>>1];};const hp=md(H)||vw.h*.6,z=vw.f*.86*opt.H/hp;return [yw,(vw.pitch0||0),(vw.roll0||0),(md(X)-vw.w/2)/vw.f*z,(md(Y)-vw.h/2)/vw.f*z,Math.log(z),Math.log(vw.f),0];};
+  const P3=new Float64Array(nT*nJ*4),Z0=V.map(()=>1),T0=V.map(()=>[0,0,0,0,0]),iz=V.map(()=>new Float64Array(nT*nJ));
+  // 誤差は「画面の上のずれ」で測る（奥行きで割る）。奥行きは1回目の答えを使って解き直す
+  const tri=(C,ob)=>{C.forEach((K,v)=>iz[v].fill(1/K.t[2]));tri1(C,ob);for(let v=0;v<nV;v++){const K=C[v],R=K.R[2];for(let q=0;q<nT*nJ;q++){const o=q*4;if(P3[o+3]<2)continue;const z=R[0]*P3[o]+R[1]*P3[o+1]+R[2]*P3[o+2]+K.t[2];iz[v][q]=1/Math.max(K.t[2]*.5,Math.min(K.t[2]*2,z));}}tri1(C,ob);};
+  const tri1=(C,ob)=>{for(let q=0;q<nT*nJ;q++){let a=1e-5,b=0,c=0,d=1e-5,e=0,f=1e-5,x=0,y=0,z=0,n=0;for(let v=0;v<nV;v++){const i=q*3,w0=ob[v][i+2];if(!w0)continue;const w=w0*Wr[v][q]*(Z0[v]*iz[v][q])**2,K=C[v],R=K.R,u=(V[v].w/2-ob[v][i])/K.f,s=(V[v].h/2-ob[v][i+1])/K.f;n++;for(let r=0;r<2;r++){const k=r?s:u,R0=R[r],R3=R[2],A=R0[0]+k*R3[0],B=R0[1]+k*R3[1],D=R0[2]+k*R3[2],g=-(K.t[r]+k*K.t[2]);a+=w*A*A;b+=w*A*B;c+=w*A*D;d+=w*B*B;e+=w*B*D;f+=w*D*D;x+=w*A*g;y+=w*B*g;z+=w*D*g;}}
+      const A1=d*f-e*e,B1=c*e-b*f,C1=b*e-c*d,det=a*A1+b*B1+c*C1,o=q*4;if(n<1||Math.abs(det)<1e-12){P3[o+3]=0;continue;}P3[o]=(A1*x+B1*y+C1*z)/det;P3[o+1]=(B1*x+(a*f-c*c)*y+(b*c-a*e)*z)/det;P3[o+2]=(C1*x+(b*c-a*e)*y+(a*d-b*b)*z)/det;P3[o+3]=n;}};
+  const res=(C,ob,out)=>{let k=0;for(let v=0;v<nV;v++){const K=C[v],R=K.R;for(let q=0;q<nT*nJ;q++){const i=q*3,o=q*4,w0=ob[v][i+2];if(!w0||P3[o+3]<2){out[k++]=0;out[k++]=0;continue;}const w=Math.sqrt(w0*Wr[v][q]),X=P3[o],Y=P3[o+1],Z=P3[o+2],zc=R[2][0]*X+R[2][1]*Y+R[2][2]*Z+K.t[2];for(let r=0;r<2;r++){const c=((r?V[v].h:V[v].w)/2-ob[v][i+r])/K.f;out[k++]=w*Z0[v]/Math.max(.3,zc)*(R[r][0]*X+R[r][1]*Y+R[r][2]*Z+K.t[r]+c*zc);}}}return k;};
+  const ix=k=>MVJ.indexOf(k),bn=MVB.map(b=>b.map(ix)),nR=nV*nT*nJ*2+MVB.length*(2*nT+1)+nT*4+nV*NP,BL=[.172,.152,.236,.236].map(x=>x*opt.H),i11=ix(11),i12=ix(12),i23=ix(23),i24=ix(24),i27=ix(27),i28=ix(28);
+  const full=(p,ob)=>{const pw=Math.sqrt(nT*8)*.03;const C=p.map(cam);tri(C,ob);const r=new Float64Array(nR);let k=res(C,ob,r);const ln=(t,a,b)=>{const i=(t*nJ+a)*4,j=(t*nJ+b)*4;return P3[i+3]>1&&P3[j+3]>1?Math.hypot(P3[i]-P3[j],P3[i+1]-P3[j+1],P3[i+2]-P3[j+2]):-1;};
+    // 体はまっすぐ立ち、両足は同じ高さの床にある（カメラの上下の傾きを決める手がかり）
+    for(let t=0;t<nT;t++){const g=j=>(t*nJ+j)*4,a=g(i11),b=g(i12),c=g(i23),d=g(i24),e=g(i27),f=g(i28);if(P3[a+3]>1&&P3[b+3]>1&&P3[c+3]>1&&P3[d+3]>1){r[k]=.12*(P3[a]+P3[b]-P3[c]-P3[d])/2;r[k+1]=.12*(P3[a+2]+P3[b+2]-P3[c+2]-P3[d+2])/2;}if(P3[e+3]>1&&P3[f+3]>1)r[k+2]=.2*(P3[e+1]-P3[f+1]);if(P3[a+3]>1&&P3[b+3]>1)r[k+3]=.12*(P3[a+1]-P3[b+1]);k+=4;}
+    bn.forEach((b,bi)=>{const L=[];for(let t=0;t<nT;t++)L.push(ln(t,b[0],b[1]),ln(t,b[2],b[3]));const g=L.filter(x=>x>0).sort((x,y)=>x-y),m=g.length?g[g.length>>1]:0;r[k++]=m?pw*Math.max(-.4,Math.min(.4,m/BL[bi]-1))/.12*.6:0;L.forEach(x=>{const d=x>0?x-m:0;r[k++]=.25*Math.max(-.12,Math.min(.12,d));});});
+    p.forEach((q,v)=>{const vw=V[v];r[k++]=v===ref?(q[0]-vw.yaw0)*1e3:pw*(q[0]-vw.yaw0)/.6*.3;r[k++]=pw*(q[1]-(vw.pitch0||0))/.3*.3;r[k++]=v===ref?(q[2]-(vw.roll0||0))*1e3:pw*(q[2]-(vw.roll0||0))/.06*.5;[3,4].forEach(j=>{r[k++]=v===ref?0:pw*(q[j]-T0[v][j])/.2;});r[k++]=v===ref?(q[5]-vw.lz)*1e3:pw*(q[5]-q[6]+Math.log(vw.f)-Math.log(Z0[v]))/.06;r[k++]=pw*(q[6]-Math.log(vw.f))/.12;r[k++]=pw*q[7]/(vw.sdt||.05);});return r;};
+  const upd=(p)=>V.map((v,i)=>obs(i,v.off+p[i][7]));
+  const cost=r=>{let s=0;for(let i=0;i<r.length;i++)s+=r[i]*r[i];return s;};
+  const active=[];for(let v=0;v<nV;v++)for(let k=0;k<NP;k++){if(v===ref&&k!==6&&k!==1)continue;active.push([v,k]);}
+  const st=[.002,.002,.002,.002,.002,.002,.002,.004];
+  const lm=(p,it)=>{let mu=1e-3,ob=O,r=full(p,ob),c=cost(r);for(let n=0;n<it;n++){const nA=active.length,J=active.map(([v,k])=>{const q=p.map(x=>x.slice());q[v][k]+=st[k];let o2=ob;if(k===7){o2=ob.slice();o2[v]=obs(v,V[v].off+q[v][7]);}const a=full(q,o2);for(let i=0;i<a.length;i++)a[i]=(a[i]-r[i])/st[k];return a;});
+      const N=active.map((_,i)=>active.map((_,j)=>{let s=0;const a=J[i],b=J[j];for(let k=0;k<a.length;k++)s+=a[k]*b[k];return s;})),g=J.map(a=>{let s=0;for(let k=0;k<a.length;k++)s+=a[k]*r[k];return s;});let ok=false;
+      for(let tr=0;tr<6;tr++){const M=N.map((q,i)=>q.map((x,j)=>i===j?x*(1+mu)+1e-9:x).concat(-g[i]));for(let i=0;i<nA;i++){let m=i;for(let k=i+1;k<nA;k++)if(Math.abs(M[k][i])>Math.abs(M[m][i]))m=k;[M[i],M[m]]=[M[m],M[i]];const d=M[i][i]||1e-12;for(let k=i+1;k<nA;k++){const e=M[k][i]/d;if(e)for(let j=i;j<=nA;j++)M[k][j]-=e*M[i][j];}}const x=Array(nA).fill(0);for(let i=nA-1;i>=0;i--){let s=M[i][nA];for(let j=i+1;j<nA;j++)s-=M[i][j]*x[j];x[i]=s/(M[i][i]||1e-12);}
+        const q=p.map(z=>z.slice());active.forEach(([v,k],i)=>{q[v][k]+=Math.max(-.35,Math.min(.35,x[i]));});const o2=upd(q),r2=full(q,o2),c2=cost(r2);if(c2<c){const dn=(c-c2)/c;p=q;ob=o2;r=r2;c=c2;mu=Math.max(1e-7,mu*.3);ok=true;if(dn<1e-5)n=it;break;}mu*=8;}
+      if(!ok)break;}O=ob;full(p,ob);return {p,c};};
+  const perr=(p)=>{const C=p.map(cam),e=V.map(()=>new Float64Array(nT*nJ));for(let v=0;v<nV;v++){const K=C[v],R=K.R;for(let q=0;q<nT*nJ;q++){const i=q*3,o=q*4;if(!O[v][i+2]||P3[o+3]<2){e[v][q]=-1;continue;}const X=P3[o],Y=P3[o+1],Z=P3[o+2],zc=R[2][0]*X+R[2][1]*Y+R[2][2]*Z+K.t[2];e[v][q]=Z0[v]/Math.max(.3,zc)*Math.hypot(...[0,1].map(r=>R[r][0]*X+R[r][1]*Y+R[r][2]*Z+K.t[r]+((r?V[v].h:V[v].w)/2-O[v][i+r])/K.f*zc));}}return e;};
+  const rew=(p,s)=>{const e=perr(p);e.forEach((a,v)=>a.forEach((x,q)=>{Wr[v][q]=x<0?1:1/(1+(x/s)**2);}));};
+  // 左右の読み違いを、ほかのカメラと合う方に直す
+  const flips=(p)=>{let n=0;const C=p.map(cam);const cst=(t)=>{let s=0;for(let j=0;j<nJ;j++){const q=t*nJ+j;let a=1e-5,b=0,c=0,d=1e-5,e=0,f=1e-5,x=0,y=0,z=0,m=0;const E=[];for(let v=0;v<nV;v++){const i=q*3,w0=O[v][i+2];if(!w0)continue;m++;const K=C[v],R=K.R,w=w0*(Z0[v]/K.t[2])**2;for(let r=0;r<2;r++){const k=((r?V[v].h:V[v].w)/2-O[v][i+r])/K.f,A=R[r][0]+k*R[2][0],B=R[r][1]+k*R[2][1],D=R[r][2]+k*R[2][2],g=-(K.t[r]+k*K.t[2]);E.push([A,B,D,g,w]);a+=w*A*A;b+=w*A*B;c+=w*A*D;d+=w*B*B;e+=w*B*D;f+=w*D*D;x+=w*A*g;y+=w*B*g;z+=w*D*g;}}if(m<2)continue;const A1=d*f-e*e,B1=c*e-b*f,C1=b*e-c*d,det=a*A1+b*B1+c*C1;if(Math.abs(det)<1e-12)continue;const X=(A1*x+B1*y+C1*z)/det,Y=(B1*x+(a*f-c*c)*y+(b*c-a*e)*z)/det,Z=(C1*x+(b*c-a*e)*y+(a*d-b*b)*z)/det;let u=0;E.forEach(([A,B,D,g,w])=>{u+=w*(A*X+B*Y+D*Z-g)**2;});s+=u/(u+.01)*.02;}return s;};
+    const one=(v,t)=>{const vw=V[v],q=mvObs(vw.F,T[t]+vw.off+p[v][7]);if(!q)return;const m=sw[v][t]>=0?mp[sw[v][t]]:null;for(let j=0;j<nJ;j++){const k=MVJ[m?m[j]:j],a=q.A[k],b=q.B[k],i=(t*nJ+j)*3,vis=Math.min(a.v,b.v);O[v][i]=a.x+(b.x-a.x)*q.u;O[v][i+1]=a.y+(b.y-a.y)*q.u;O[v][i+2]=vis<.12?0:Math.min(1,.15+vis*vis)*(k>28?.4:k>16&&k<23?.5:1);}};
+    for(let t=0;t<nT;t++)for(let v=0;v<nV;v++){if(v===ref)continue;const s0=sw[v][t];let bs=s0,bc=cst(t)*(1);for(let g=-1;g<MVG.length;g++){if(g===s0)continue;sw[v][t]=g;one(v,t);const c=cst(t);if(c<bc*.8-.004){bc=c;bs=g;}}if(bs!==s0)n++;sw[v][t]=bs;one(v,t);}
+    return n;};
+  const done=p=>{
+    const e=perr(p),rms=e.map(a=>{const g=Array.from(a).filter(x=>x>=0).sort((x,y)=>x-y);return g.length?g[g.length>>1]:null;});
+  const out=T.map((t,i)=>{const o={};MVJ.forEach((k,j)=>{const q=(i*nJ+j)*4;if(P3[q+3]>=2){let ee=0,m=0;e.forEach(a=>{const x=a[i*nJ+j];if(x>=0){ee=Math.max(ee,x);m++;}});o[k]=[P3[q],-P3[q+1],-P3[q+2],ee];}});return o;});
+  return {T,P:out,cams:p.map((q,v)=>({yaw:q[0]/R2,pitch:q[1]/R2,roll:q[2]/R2,z:Math.exp(q[5]),f:Math.exp(q[6]),dt:q[7]})),rms,sw,s:best.s,raw:{p,Z:Z0.slice(),T0:T0.map(x=>x.slice()),s:best.s}};};
+  let best=null;if(opt.fix){best=opt.fix.raw;best.Z.forEach((z,i)=>{Z0[i]=z;T0[i]=best.T0[i];});const p=best.p;for(let k=0;k<3;k++){const n=flips(p);full(p,O);rew(p,.08);full(p,O);rew(p,.06);if(!n)break;}full(p,O);return done(p);}
+  const ys=opt.starts||[-.4,.4],combos=[V.map(()=>0)];V.forEach((_,i)=>{if(i!==ref)ys.forEach(y=>combos.push(V.map((_,k)=>k===i?y:0)));});
+  const O0=O.map(o=>o.slice());
+  for(const cb of combos){O=O0.map(o=>o.slice());Wr.forEach(w=>w.fill(1));let p=V.map((v,i)=>init(i,v.yaw0+cb[i]));V[ref].lz=p[ref][5];p.forEach((q,v)=>{Z0[v]=Math.exp(q[5]);T0[v]=q.slice(0,5);});let r=lm(p,8);rew(r.p,.12);r=lm(r.p,5);const e=perr(r.p);let s=0,n=0;e.forEach(a=>a.forEach(x=>{if(x>=0){s+=x*x/(x*x+.0225);n++;}}));s/=n||1;if(!best||s<best.s)best={s,p:r.p,Z:Z0.slice(),T0:T0.map(x=>x.slice()),W:Wr.map(w=>w.slice()),O:O.map(o=>o.slice())};}
+  let p=best.p;O=best.O;best.Z.forEach((z,i)=>{Z0[i]=z;T0[i]=best.T0[i];});Wr=best.W;
+  for(let k=0;k<5;k++){const n=flips(p);rew(p,.08);full(p,O);rew(p,.08);const r=lm(p,14);p=r.p;if(!n&&k>1)break;}
+  rew(p,.06);full(p,O);return done(p);
+}
+// ===== 射を3Dで見る：2本以上の動画をまとめて立体にする =====
+const MV={on:false,slots:[null,null,null],cur:0},MVN=['正面、または正面の斜め上','横（馬手側の、少し正面寄り）','背面（なくても作れます）'];
+let ENV=null;
+function mvMode(on){MV.on=!!on;document.querySelector('.top h1').textContent=on?'射を3Dで見る':'骨格解析';$('mvPick').hidden=!on;$('mvBtn').hidden=!!on;$('singleBtns').hidden=!!on;const v=$('viewSeg');if(v){v.hidden=!!on;v.previousElementSibling.hidden=!!on;}$('tips1').hidden=!!on;mvUI();}
+function mvUI(){MVN.forEach((n,i)=>{const e=$('mvS'+i),s=MV.slots[i];if(!e)return;e.classList.toggle('done',!!s);
+    e.innerHTML=`<div style="display:flex;gap:10px;align-items:center">${s&&s.th?`<img src="${s.th}" alt="" style="height:64px;border-radius:8px;flex-shrink:0">`:''}<div style="flex:1;min-width:0"><b style="font-size:13.5px">${n}</b><div class="sub" style="margin-top:2px">${s?(s.rel==null?'離れの瞬間を見つけられませんでした':'読み取り済み（'+s.dur.toFixed(1)+'秒）'):'まだ選んでいません'}</div></div>
+      <button class="btn2" style="padding:8px 12px;font-size:12.5px;flex-shrink:0" onclick="mvPickFile(${i})">${s?'選び直す':'動画を選ぶ'}</button></div>`;});
+  const n=MV.slots.filter(Boolean).length,g=$('mvGo');if(g)g.disabled=n<2||!(MV.slots[0]||MV.slots[2])||!MV.slots.some((s,i)=>s&&i!==0&&i!==2)&&!(MV.slots[0]&&MV.slots[2]);}
+// 切り抜いた動画は、もとの大きさから画角を求める（短い辺が2160なら、もとの長い辺は3840）
+function mvFocal(){const a=Math.min(vidW,vidH),b=Math.max(vidW,vidH),q=b/a,st=[2160,1440,1080,720].find(x=>Math.abs(x-a)<=x*.01),L=st&&Math.abs(q-16/9)>.03&&Math.abs(q-4/3)>.03?st*16/9:b;return fVid()*L/b;}
+function mvPickFile(i){MV.cur=i;const inp=document.createElement('input');inp.type='file';inp.accept='video/*';inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;MV.vm=viewMode;viewMode=i===1?'side':'front';analyze(f);};pickFile(inp);}
+function mvStore(){ // 1本分の読み取り結果をしまう
+  const a=A||{},q=(()=>{try{return findRelease();}catch(e){return null;}})(),fr=frames.filter(f=>f.lm),side=MV.cur===1;let rel=q&&q.v>=(ONS.length?1.2:1)?(a.relT!=null&&Math.abs(a.relT-q.t)<.4?a.relT:q.t):null;
+  if(rel==null&&side)rel=mvSideRel(fr);
+  // 打起しのいちばん高い所（両手の高さ）
+  let top=null;if(rel!=null){let b=1e9;fr.forEach(f=>{if(f.t>rel-1.5||f.t<rel-40)return;const y=(f.lm[15].y+f.lm[16].y)/2-(f.lm[11].y+f.lm[12].y)/2;if(y<b-2){b=y;top=f.t;}});}
+  let kai=null;try{const k=kaiStartIdx(a);if(k!=null)kai=frames[k].t;}catch(e){}if(side||kai==null||top==null||kai<=top+.5||rel==null||kai>=rel)kai=null;
+  if(kai==null&&rel!=null&&top!=null)kai=mvKai(fr,top,rel);
+  MV.slots[MV.cur]={th:(PICK&&PICK.th)||'',F:fr.map(f=>({t:f.t,lm:f.lm.map(p=>({x:p.x,y:p.y,v:p.v}))})),F2:side?fr.map(f=>({t:f.t,lm:(f.raw||f.lm).map(p=>({x:p.x,y:p.y,v:p.v}))})):null,w:vidW,h:vidH,f:mvFocal(),dur:$('vid').duration||fr[fr.length-1].t,rel,top,kai,q:q?q.v:0,ARW:side?null:ARW,BOD,ENV,name:lastFile&&lastFile.name,size:lastFile&&lastFile.size};
+  viewMode=MV.vm||viewMode;$('busy').hidden=true;$('start').hidden=false;mvUI();if(MV.cur===0&&!MV.slots[1])MV.cur=1;}
+// 会に入った時：両手の高さが離れの直前と同じ所に落ち着いた時
+function mvKai(fr,top,rel){const y=f=>(f.lm[15].y+f.lm[16].y)/2-(f.lm[11].y+f.lm[12].y)/2,K=fr.filter(f=>f.t>rel-1&&f.t<rel-.15).map(y),T=fr.filter(f=>Math.abs(f.t-top)<.4).map(y);if(K.length<3||!T.length)return rel-2;const k=pct(K,.5),h=pct(T,.5),d=Math.abs(k-h)||1;let r=rel-.6;for(const f of fr.filter(f=>f.t>top&&f.t<rel-.5).reverse()){if(Math.abs(y(f)-k)>d*.12)break;r=f.t;}return r;}
+function mvSideRel(fr){const o=ONS.filter(x=>x.t>3).slice(0,4);if(!o.length)return null;let b=null;o.forEach(x=>{const mv=(a,c)=>{const G=fr.filter(f=>f.t>x.t+a&&f.t<x.t+c);if(G.length<3)return null;const k=j=>[pct(G.map(f=>f.lm[j].x),.5),pct(G.map(f=>f.lm[j].y),.5)];return [k(15),k(16)];},p=mv(-.7,-.1),q=mv(.12,.7);if(!p||!q)return;const m=Math.max(...[0,1].map(i=>Math.hypot(p[i][0]-q[i][0],p[i][1]-q[i][1])));if(!b||m*x.on>b.s)b={s:m*x.on,t:x.t};});return b&&b.t;}
+// 音で時間を合わせる：同時に撮った動画なら、同じ音が同じ並びで入っている
+function mvSync(a,b,ra,rb){ // ra・rb＝それぞれの離れの時刻（ずれの見当をつける）
+  if(!a||!b||a.L.length<400||b.L.length<400||ra==null||rb==null)return null;const on=e=>{const L=e.L,o=new Float32Array(L.length);for(let i=12;i<L.length;i++){let m=0;for(let k=i-12;k<i-2;k++)m+=L[k];o[i]=Math.max(0,Math.min(2.5,L[i]-m/10-.25));}return o;};
+  const x=on(a),y=on(b),dt=a.dt,g=Math.round(((ra-a.t0)-(rb-b.t0))/dt),w=Math.round(1.5/dt),ia=(ra-a.t0)/dt,mk=(v,c)=>v.map((q,i)=>Math.abs(i-c)*dt<.9?0:q);
+  const cor=(x,y)=>{const S=[];for(let s=g-w;s<=g+w;s++){let c=0,ea=0,eb=0;for(let i=Math.max(0,s),n=Math.min(x.length,y.length+s);i<n;i++){const p=x[i],q=y[i-s];c+=p*Math.max(q,y[i-s-1]||0,y[i-s+1]||0);ea+=p*p;eb+=q*q;}S.push(ea>0&&eb>0?c/Math.sqrt(ea*eb):0);}return S;};
+  // 弦音だけなら別の射でも合ってしまうので、弦音のまわりを除いた音でも同じずれで合うかを見る
+  const S=cor(x,y);let bi=0;S.forEach((v,i)=>{if(v>S[bi])bi=i;});const off=(g-w+bi)*dt,E=cor(mk(x,ia),mk(y,(rb-b.t0)/dt)),at=Math.max(...E.slice(Math.max(0,bi-3),bi+4)),o=E.filter((_,i)=>Math.abs(i-bi)*dt>.06).sort((p,q)=>p-q),m=o[o.length>>1],sd=(o[Math.floor(o.length*.84)]-m)||1e-6;
+  return {off:a.t0+off-b.t0,v:S[bi],z:(at-m)/sd,r:at/Math.max(1e-6,o[o.length-1])};}
+async function mvGo(){
+  const R=MV.slots.map((s,i)=>s&&{...s,i}).filter(Boolean);if(R.length<2)return;if(R.some(s=>s.rel==null)){toast('離れの瞬間が分からない動画があります。離れてから1秒くらい後まで写っている動画にしてください');return;}
+  $('start').hidden=true;$('busy').hidden=false;$('busyT').textContent='3Dを組み立てています…';$('busyS').textContent='';$('busyP').style.width='60%';await new Promise(z=>setTimeout(z,60));
+  let D=null,why='';try{D=mvMake(R);if(D.err){why=D.err;D=null;}}catch(e){why='3Dを作れませんでした';}
+  $('busy').hidden=true;$('start').hidden=false;if(!D){alert(why);return;}MV.D=D;m3Open(D);}
+function mvNote(f){const D=M3.D,o=D.mv.sim?'':'別の射を合わせた3Dなので、おおよその形です。';if(f==='kao'){const g=D.gap*100;return o+(g<2.5?'矢は頬に付いているか、すぐ近くにあります':`矢は頬から約${g.toFixed(0)}cm前にあります`)+'（誤差は±4cmほど）。';}return o+(f==='kake'||f==='yumi'?'手首の向きは動画から、指の形は決まった形です。':`${D.mv.n}本の動画から計算しました。誤差は手や肩の位置で5cm、「開き」で10cmほどです。「開き」は肩の真ん中から、弓手の手首：馬手の肘まで。`);}
+function mvMake(R){
+  const ref=R[0];let sim=true;
+  // 1) 時間合わせ：音が合えば同時に撮ったもの。合わなければ別の射として、打起し・会・離れをそろえる
+  R.forEach((s,k)=>{if(!k){s.map=t=>t;return;}const z=mvSync(ref.ENV,s.ENV,ref.rel,s.rel);if(z&&z.v>.4&&(z.z>5||z.z>3&&z.r>.5)){s.off=z.off;s.map=t=>t+z.off;}
+    else if(ref.name===s.name&&ref.size===s.size){s.same=true;}else{sim=false;const P=[[s.top,ref.top],[s.kai,ref.kai],[s.rel,ref.rel]].filter(x=>x[0]!=null&&x[1]!=null),w=[];P.forEach(x=>{const l=w[w.length-1];if(!l||(x[0]>l[0]+.1&&x[1]>l[1]+.1))w.push(x);else if(x[0]===s.rel)w[w.length-1]=x;});
+      s.map=t=>{if(t<=w[0][0])return w[0][1]+(t-w[0][0]);for(let i=1;i<w.length;i++)if(t<=w[i][0])return w[i-1][1]+(t-w[i-1][0])/(w[i][0]-w[i-1][0])*(w[i][1]-w[i-1][1]);const l=w[w.length-1];return l[1]+(t-l[0]);};}});
+  if(R.some(s=>s.same))return {err:'同じ動画が2回選ばれています。違う向きから撮った動画を選んでください。'};
+  const wrp=(s,F)=>F.map(f=>({t:s.map(f.t),lm:f.lm})).filter((f,i,a)=>!i||f.t>a[i-1].t+1e-4);
+  const V=R.map((s,k)=>({F:wrp(s,s.F),w:s.w,h:s.h,f:s.f,off:0,yaw0:(k?(s.i===1?-85:ref.i===2?0:180):0)*Math.PI/180,pitch0:s.i===0?.12:.05,sdt:sim?.015:.06}));
+  if(ref.i===2)V.forEach((v,k)=>{if(R[k].i===1)v.yaw0=85*Math.PI/180;});
+  const top=ref.top!=null?ref.top:ref.rel-6,t0=Math.max(top-1,...V.map(v=>v.F[0].t)),t1=Math.min(ref.rel+1.4,...V.map(v=>v.F[v.F.length-1].t));if(t1<ref.rel+.1||t0>ref.rel-2)return {err:'2本の動画の、同じ場面が重なっていません。打起しから残心まで入った動画を選んでください。'};
+  const T=[];for(let t=t0;t<=t1;t+=Math.abs(t-ref.rel)<.4?.04:.12)T.push(t);
+  // カメラの位置は、間引いたコマで求める
+  const Tc=T.filter((t,i)=>i%Math.max(1,Math.round(T.length/34))===0),H=bodyH/100;const cand=[];
+  // 横の動画は、左右を直した読み取りと、そのままの読み取りの、よく合う方を使う
+  for(const alt of R.some(s=>s.F2)?[0,1]:[0])for(const pt of [[.05],[.38]]){const W=V.map((v,k)=>({...v,F:alt&&R[k].F2?wrp(R[k],R[k].F2):v.F,pitch0:R[k].i===0?pt[0]:.05}));const q=mvSolve(W,Tc,{H,starts:[-.7,.6]});cand.push({S:q,F:W.map(w=>w.F)});if(ref.i===2)break;}
+  cand.sort((a,b)=>a.S.s-b.S.s);let er=null;for(const c of cand){V.forEach((v,k)=>{v.F=c.F[k];});const D=m3FromMV(mvSolve(V,T,{H,fix:c.S}),c.S,R,V,T,ref,sim);if(!D.err)return D;er=er||D;}return er;}
+function m3FromMV(Q,S,R,V,T,ref,sim){
+  const H=bodyH/100,N=T.length,L={};
+  // 点ごとに、時間の抜けを埋めてなめらかに
+  MVJ.forEach(k=>{const a=Q.P.map(p=>p[k]&&p[k][3]<.22?p[k]:null),g=[];a.forEach((x,i)=>{if(x)g.push(i);});if(g.length<N*.25){L[k]=null;return;}const f=a.map((x,i)=>{if(x)return x.slice(0,3);let l=-1,r=-1;for(const j of g){if(j<i)l=j;else{r=j;break;}}if(l<0)return a[r].slice(0,3);if(r<0)return a[l].slice(0,3);const u=(T[i]-T[l])/(T[r]-T[l]);return vx(a[l],a[r],u);});
+    const fast=k>12&&k<23;L[k]=f.map((x,i)=>{const rd=Math.abs(T[i]-ref.rel),sg=fast&&rd<.25?.03:fast?.13:.2,n=[];for(let j=Math.max(0,i-9);j<Math.min(N,i+10);j++)if(Math.abs(T[j]-T[i])<.5&&!(fast&&rd<.3&&(T[j]<ref.rel)!==(T[i]<ref.rel)))n.push(j);const m=[0,1,2].map(c=>pct(n.map(j=>f[j][c]),.5));let w=0,v=[0,0,0];n.forEach(j=>{const e=vl(vs(f[j],m)),q=Math.exp(-((T[j]-T[i])**2)/(2*sg*sg))/(1+(e/.07)**2)*(a[j]?1:.3);w+=q;v=v3(v,f[j],q);});return w>1e-9?v.map(c=>c/w):x;});});
+  const need=[0,7,8,11,12,13,14,15,16,23,24,25,26,27,28];if(need.some(k=>!L[k]))return {err:'手や足が隠れていて、3Dにできませんでした。全身が写る向きから撮ってください。'};
+  const md=a=>pct(a,.5),h1=md(T.map((_,i)=>vl(vs(vm(L[27][i],L[28][i]),vm(L[7][i],L[8][i])))).filter((_,i)=>T[i]<ref.rel)),sc1=.785*H/h1,c0=Q.cams[0],sc2=m3Scale(V[0].F.filter(f=>f.t<ref.rel))*c0.f/c0.z*Math.cos(c0.pitch*Math.PI/180),sc=Math.pow(sc1,.3)*Math.pow(sc2,.7);
+  const KS=T.map((t,i)=>i).filter(i=>T[i]<ref.rel-.1&&T[i]>Math.max(ref.kai!=null?ref.kai:0,ref.rel-3)),K=KS.length>2?KS:T.map((t,i)=>i).filter(i=>T[i]<ref.rel-.1).slice(-8);
+  const m=[0,1,2].map(c=>md(K.map(i=>L[15][i][c]-L[16][i][c]))),dir=vn([m[0],0,m[2]]),hand=vl(m)*sc;
+  const bad=Q.rms.filter(x=>x==null||x>.06).length;if(bad||hand<.36*H||hand>.66*H)return {err:'2本の動画の動きが合いませんでした。\n・同じ人を選んでいるか\n・向きが十分違うか（正面と横など）\nを確かめて、もう一度選んでください。'};
+  const G=k=>L[k],fx=md(T.map((_,i)=>(G(27)[i][0]+G(28)[i][0])/2)),fy=md(T.map((_,i)=>(G(27)[i][1]+G(28)[i][1])/2)),fz=md(T.map((_,i)=>(G(27)[i][2]+G(28)[i][2])/2)),X=(k,i)=>{const q=G(k)[i];return [(q[0]-fx)*sc,(q[1]-fy)*sc+.07,(q[2]-fz)*sc];};
+  const A1=ref.ARW,cp=Math.cos((Q.cams[0].pitch||0)*Math.PI/180);
+  const S0=T.map((t,i)=>{const p={};[11,12,13,14,15,16,23,24,25,26,27,28].forEach(k=>{p[k]=X(k,i);});const e=vm(X(7,i),X(8,i)),z=X(0,i),n0=vs(z,e);p.n=vn([n0[0],Math.max(-.045,Math.min(.045,n0[1]+.012)),n0[2]]);p.h=v3(v3(z,p.n,-.08*H/1.7),[0,1,0],.004*H/1.7);
+    [[15,19,17,'L'],[16,20,18,'R']].forEach(([w,a,b,s])=>{const ok=L[a]&&L[b],o=p[w],q=p[w===15?13:14];p['d'+s]=ok?vn(vs(vm(X(a,i),X(b,i)),o)):vn(vs(o,q));p['x'+s]=ok?vn(vs(X(a,i),X(b,i))):[0,1,0];});
+    {const y=L[18]&&L[20]?Math.max(-.95,Math.min(.95,(X(20,i)[1]-X(18,i)[1])/(.07*H/1.7))):.2;p.rw=[y,Math.sqrt(1-y*y),0];}return {t,p,lv:1,rv:1};});
+  const fr=vc(dir,[0,1,0]);
+  // 打起しのころの、足の真ん中→肩の真ん中を真上とする（カメラの傾きの残りを消す）
+  {const E=S0.filter(o=>o.t<(ref.top!=null?ref.top:T[0])+.7),q=(E.length>3?E:S0.slice(0,8)).map(o=>vs(vm(o.p[11],o.p[12]),vm(o.p[27],o.p[28]))),kx=md(q.map(v=>v[0]/Math.max(.4,v[1]))),kz=md(q.map(v=>v[2]/Math.max(.4,v[1]))),c=x=>Math.max(-.2,Math.min(.2,x));// 矢の線の方向の傾きは、会の両手の高さ（矢はほぼ水平）を主に、足と胴も合わせて決める。前後の傾きは胴から
+    const K1=K.map(i=>S0[i].p),sl=md(K1.map(p=>Math.atan2(p[15][1]-p[16][1]+.018*H/1.7,Math.hypot(p[15][0]-p[16][0],p[15][2]-p[16][2])))),fs1=md(S0.map(o=>Math.atan2(o.p[27][1]-o.p[28][1],Math.max(.3,vl(vs(o.p[27],o.p[28])))))),ld=-(c(kx)*dir[0]+c(kz)*dir[2]),lf=c(kx)*fr[0]+c(kz)*fr[2],al=Math.max(-.3,Math.min(.3,.7*sl+.15*fs1+.15*ld));const u=vn([-Math.tan(al)*dir[0]+lf*fr[0],1,-Math.tan(al)*dir[2]+lf*fr[2]]),ax=vc(u,[0,1,0]),sn=vl(ax),cs=u[1];if(sn>1e-4){const a=vn(ax),ro=v=>{const q=vc(a,v),d=vd(a,v);return [0,1,2].map(i=>v[i]*cs+q[i]*sn+a[i]*d*(1-cs));};S0.forEach(o=>Object.keys(o.p).forEach(k=>{o.p[k]=k==='rw'?o.p[k]:ro(o.p[k]);}));const fy=md(S0.map(o=>(o.p[27][1]+o.p[28][1])/2));S0.forEach(o=>Object.keys(o.p).forEach(k=>{if(!DK.has(k))o.p[k][1]+=.07-fy;}));S0.forEach(o=>{o.p[27][1]=o.p[28][1]=.07;});}
+    const k2=md((E.length>3?E:S0.slice(0,8)).map(o=>{const v=vs(vm(o.p[11],o.p[12]),vm(o.p[27],o.p[28]));return vd(v,dir)/Math.max(.4,v[1]);}));S0.forEach(o=>Object.keys(o.p).forEach(k=>{if(!DK.has(k))o.p[k]=v3(o.p[k],dir,-k2*(o.p[k][1]-.07));}));}
+  // 袴で隠れて見えにくい足・膝・腰：横からの読み取りが弱いほど、矢の線と平行に近づける
+  {const vis=ks=>Math.min(...R.map(s=>md(s.F.map(f=>Math.min(...ks.map(k=>f.lm[k].v))))));[[27,28],[25,26],[23,24]].forEach(([a,b])=>{const w=Math.max(0,Math.min(1,(vis([a,b])-.55)/.35)),A0=S0.map(o=>vs(o.p[a],o.p[b])),an=md(A0.map(v=>Math.atan2(vd(v,fr),vd(v,dir)))),lim=a===23?.17:.2+.5*w,t=Math.max(-lim,Math.min(lim,an*w))-an;if(Math.abs(t)<.01)return;const cs=Math.cos(t),sn=Math.sin(t);
+      S0.forEach(o=>{const c=vm(o.p[a],o.p[b]);[a,b].forEach(k=>{const v=vs(o.p[k],c),x=vd(v,dir),z=vd(v,fr);o.p[k]=v3(v3([c[0],o.p[k][1],c[2]],dir,x*cs-z*sn),fr,x*sn+z*cs);});});});}
+  // 矢：正面側の動画で見つけた矢の線の高さを使う
+  let ar=null;if(A1&&A1.ok&&ref.i!==1){const F=V[0].F,s=(()=>{const f=F.filter(f=>f.t<ref.rel);const c=Q.cams[0];return c.z/c.f*sc/1;})(),z=A1.k,g=f=>({r:(f.lm[16].y-arY(z,f.lm[16].x))*s/cp,l:(f.lm[15].y-arY(z,f.lm[15].x))*s/cp}),q=F.filter(f=>f.t>=A1.t0-.05&&f.t<ref.rel-.05).map(g);if(q.length>2)ar={r:md(q.map(x=>x.r)),l:md(q.map(x=>x.l))};if(ar&&(Math.abs(ar.r)>.12||Math.abs(ar.l)>.14))ar=null;}
+  const base=ar||{r:.028,l:.048},mth=(p)=>v3(v3(p.h,p.n,.0915),[0,1,0],-.03);
+  S0.forEach(o=>{if(o.t>ref.rel-.02)return;const p=o.p,w=ref.kai!=null&&o.t<ref.kai?.06:1,h=Math.hypot(p[15][0]-p[16][0],p[15][2]-p[16][2]),dy=p[15][1]+base.l-p[16][1]-base.r,lm=w<1?.07*h:.12*h,e=dy>lm?dy-lm:dy<-lm?dy+lm:0,a={r:base.r+e/2,l:base.l-e/2,ok:!!ar,m:null};const q=mth(p),u=Math.max(0,Math.min(1,vd(vs(q,p[16]),dir)/(vd(vs(p[15],p[16]),dir)||1)));a.m=(p[16][1]+a.r)*(1-u)+(p[15][1]+a.l)*u-q[1];o.ar=a;});
+  // 矢は顔の中を通れない：計算の誤差で顔に入り込んだ分だけ、両手を体の前へ出す
+  const hd=o=>{const p=o.p,q=mth(p),u=Math.max(0,Math.min(1,vd(vs(q,p[16]),dir)/(vd(vs(p[15],p[16]),dir)||1))),z=vx(p[16],p[15],u);return vd(vs(z,p.h),fr)-.062*H/1.7;},g0=md(K.map(i=>hd(S0[i])));
+  if(g0<0){const kt=ref.kai!=null?ref.kai:ref.rel-3;S0.forEach(o=>{const w=Math.max(0,Math.min(1,(o.t-kt+1.2)/1.2))*(o.t<ref.rel-.02?1:Math.max(0,1-(o.t-ref.rel+.02)/.1));if(w>0)[[15,1],[16,1],[13,.45],[14,.45]].forEach(([k,q])=>{o.p[k]=v3(o.p[k],fr,-g0*w*q);});});}
+  // 体格：正面からは幅、横からは厚み
+  const fs=R.find(s=>s.i!==1&&s.BOD),ss=R.find(s=>s.i===1&&s.BOD),yaw=k=>Q.cams[k].yaw*Math.PI/180,facing=k=>Math.abs(Math.cos(yaw(k))*dir[0]-Math.sin(yaw(k))*dir[2]);
+  const k0=fs?R.indexOf(fs):-1,body=m3Dim(fs?fs.BOD:ss?ss.BOD:null,S0,H,!(fs&&facing(k0)>.9&&Math.abs(Q.cams[k0].pitch)<14),ref.rel);
+  if(ss&&ss.BOD.tw&&ss.BOD.tw[1]!=null&&ss.BOD.tw[2]!=null&&facing(R.indexOf(ss))<.35){const k=H/1.7,q=(ss.BOD.tw[1]+ss.BOD.tw[2])/2/2/k;body.dz=Math.max(.8,Math.min(1.35,q/.112));}
+  const D={S:S0,dir,H,body,ob:false,mv:{sim,n:R.length,rms:Math.max(...Q.rms)*sc,cams:Q.cams},form:null,s:sc,t0:T[0],t1:T[N-1],top:ref.top,kai:ref.kai,rel:ref.rel};
+  D.gap=Math.max(0,g0);D.gap0=g0; // 矢と頬の、体の前向きのすき間
+  return D;}
+
+function m3Open(D0){
+  let D=D0||null;if(!D)try{D=m3Build();}catch(e){D=null;}if(!D){toast('3Dを作れませんでした。全身が写った動画で試してください');return;}
+  try{$('vid').pause();}catch(e){}M3.D=D;M3.on=true;M3.yaw=0;M3.pit=.12;M3.zoom=1;M3.foc='x';m3Foc('x');$('m3').hidden=false;document.body.style.overflow='hidden';if(!m3GL()){m3Close();toast('この端末では3Dを表示できません');return;}
+  const J=[['打起し',D.top],['会',D.kai!=null&&D.rel!=null?D.kai+(D.rel-D.kai)*.6:null],['離れ',D.rel],['残心',D.rel!=null?Math.min(D.t1,D.rel+.7):null]].filter(x=>x[1]!=null);$('m3j').innerHTML=J.map(x=>`<button onclick="m3Seek(${x[1].toFixed(3)},true)">${x[0]}</button>`).join('');
+  [...$('m3v').children].forEach(b=>b.classList.toggle('on',b.dataset.v==='cam'));M3.t=(J.find(x=>x[0]==='会')||[0,D.t0])[1];m3Draw();requestAnimationFrame(m3Draw);
+}
+function m3Close(){M3.on=false;M3.play=false;$('m3').hidden=true;document.body.style.overflow='';}
+(function(){const c=$('m3c'),P=new Map();let d0=0,z0=1,lt=0;c.addEventListener('pointerdown',e=>{cancelAnimationFrame(M3.an);try{c.setPointerCapture(e.pointerId);}catch(_){}P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const [a,b]=[...P.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=M3.zoom;}if(P.size===1){const n=Date.now();if(n-lt<300)m3View('cam');lt=n;}});
+  c.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];if(P.size===1){if(Math.hypot(n[0]-o[0],n[1]-o[1])>2)lt=0;M3.yaw-=(n[0]-o[0])*.009;M3.pit=Math.max(-.25,Math.min(1.55,M3.pit+(n[1]-o[1])*.008));[...$('m3v').children].forEach(b=>b.classList.remove('on'));}P.set(e.pointerId,n);if(P.size===2){const [a,b]=[...P.values()];if(d0>0)M3.zoom=Math.max(.6,Math.min(9,z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0));}if(!M3.play)m3Draw();});
+  ['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,e=>{P.delete(e.pointerId);d0=0;}));c.addEventListener('wheel',e=>{e.preventDefault();M3.zoom=Math.max(.6,Math.min(9,M3.zoom*Math.exp(-e.deltaY*.0015)));m3Draw();},{passive:false});
+  $('m3s').addEventListener('input',e=>{m3Seek(M3.D.t0+(M3.D.t1-M3.D.t0)*e.target.value/1000,true);});window.addEventListener('resize',()=>{if(M3.on)m3Draw();});})();
 function drawChart(tNow){
   const c=$('chart');if(!c||!frames.length||!A)return;const w=c.clientWidth,h=c.clientHeight;if(!w)return;const dpr=devicePixelRatio||1;
   c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
