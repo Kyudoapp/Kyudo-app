@@ -53,7 +53,7 @@
   <div class="top"><button class="x" onclick="closeAz()">✕</button><h1>安土チェック</h1></div>
   <div class="sub" style="font-weight:700;margin:2px 2px 6px">安土の曲がり</div>
   <div id="liveBox"></div>
-  <button class="big" onclick="phStart('two')"><b>同じ的を左右に置いて測る<span style="font-size:11px;color:#1d5fae;margin-left:6px">いちばん正確（±0.5°前後）</span></b></button>
+  <button class="big" onclick="phStart('two')"><b>同じ的を左右に置いて測る<span style="font-size:11px;color:#15803d;margin-left:6px">いちばん正確（±0.5°前後）</span></b></button>
   <button class="big" onclick="phStart('one')"><b>写真1枚で見る<span style="font-size:11px;color:#6b7280;margin-left:6px">目安（±1〜3°）</span></b></button>
   <div class="sub" style="font-weight:700;margin:12px 2px 6px">的までの距離</div>
   <button class="big" onclick="phStart('dist')"><b>写真で測る<span style="font-size:11px;color:#6b7280;margin-left:6px">センサー不要</span></b></button>
@@ -755,7 +755,7 @@ function renderLast(){
 }
 renderLast();
 (function(){const b=$('liveBox');if(!b)return;
-  b.innerHTML=liveOK()?`<button class="big" onclick="startLive()" style="border:2px solid var(--ac,#1f3a2c)"><b>カメラで自動で測る<span style="font-size:11px;color:#1d5fae;margin-left:6px">三脚・いちばん正確（±0.3〜0.8°）</span></b></button>`
+  b.innerHTML=liveOK()?`<button class="big" onclick="startLive()" style="border:2px solid var(--ac,#1f3a2c)"><b>カメラで自動で測る<span style="font-size:11px;color:#15803d;margin-left:6px">三脚・いちばん正確（±0.3〜0.8°）</span></b></button>`
     :`<div class="card sub" style="font-size:12px">「カメラで自動で測る」は、ホーム画面のアプリを最新にすると使えます（今は写真で測れます）。</div>`;})();
 const PH={img:null,W:0,H:0,f:0,fSrc:'',ex:{},lens:'',sm:null,sw:0,sh:0,sc:1,verts:[],g:null,gSd:null,lines:{s:null,a:[]},matos:[],mode:'',step:'',mPh:[null,null],ref:null};
 let phView={s:1};
@@ -1004,7 +1004,7 @@ function phRender(){
   const showM=PH.mode==='two'?(PH.step==='matoL'?[PH.matos[0]]:PH.step==='matoR'?[PH.matos[1]]:[]):PH.matos;
   showM.forEach(m=>{if(!m)return;g.strokeStyle='#06b6d4';g.lineWidth=3/s;g.beginPath();g.ellipse(m.cx,m.cy,m.a,m.b,m.th||0,0,7);g.stroke();});
   const n=(PH.vUsed||[]).length;
-  const vMsg=PH.g?`<span style="color:#1d5fae">✓ 0°の基準（縦の線 ${n}本）</span>`:'<span style="color:#b45309">まっすぐ立っている線が見つかりません。下の「縦の線をタップ」で、柱などを2本以上タップしてください</span>';
+  const vMsg=PH.g?`<span style="color:#15803d">✓ 0°の基準（縦の線 ${n}本）</span>`:'<span style="color:#b45309">まっすぐ立っている線が見つかりません。下の「縦の線をタップ」で、柱などを2本以上タップしてください</span>';
   const msgs={
     s:`${vMsg}<br><b>射場の縁</b>（矢道側のまっすぐな縁）をタップしてください。青い線が付きます。`,
     a:`${vMsg}<br><b>安土の横の縁</b>（屋根の前の縁・安土の下の縁など）をタップしてください（1〜3本、多いほど正確）。黄色い線が付きます。`,

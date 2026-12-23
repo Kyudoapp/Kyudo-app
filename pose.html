@@ -34,9 +34,9 @@
   .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #f0f1f3;font-size:13.5px}
   .mrow:first-of-type{border-top:0}
   .mrow b{font-size:15px;white-space:nowrap}
-  .good{color:#1d5fae}.warn{color:#b45309}.unk{color:#6b7280}
+  .good{color:#15803d}.warn{color:#b45309}.unk{color:#6b7280}
   .pm{font-size:12px;color:#6b7280;font-weight:500}
-  .tag{font-size:11px;font-weight:600;color:#1d5fae;background:#eaf2fc;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+  .tag{font-size:11px;font-weight:600;color:#15803d;background:#dcfce7;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
   .num{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 12px;font-size:15px;background:#fff}
   .bar{height:8px;border-radius:4px;background:#e5e7eb;overflow:hidden;margin-top:10px}
   .bar>div{height:100%;width:0;background:#22c55e}
@@ -45,7 +45,7 @@
   .lg{display:inline-flex;align-items:center;gap:4px;margin-right:10px}
   .lg i{display:inline-block;width:12px;height:3px;border-radius:2px}
 .cmpSlot{flex:1;min-width:0;border:1.5px dashed #cbd5e1;border-radius:12px;padding:10px 8px;text-align:center;font-size:12px}
-.cmpSlot.done{border-style:solid;border-color:#a9c8ec;background:#f3f8fe}
+.cmpSlot.done{border-style:solid;border-color:#86efac;background:#f0fdf4}
 .cmpLab{font-size:12px;font-weight:800;text-align:center;margin-bottom:3px}
 .cbox{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:9/16;max-height:62vh}
 .cbox video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -105,7 +105,7 @@
   <div id="cmp" hidden>
     <div class="card" style="padding:8px">
       <div style="display:flex;gap:6px">
-        <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#1d5fae">理想</div><div class="cbox"><video id="cvA" playsinline muted preload="auto"></video><canvas id="coA"></canvas></div></div>
+        <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#15803d">理想</div><div class="cbox"><video id="cvA" playsinline muted preload="auto"></video><canvas id="coA"></canvas></div></div>
         <div style="flex:1;min-width:0"><div class="cmpLab" style="color:#c2410c">比較</div><div class="cbox"><video id="cvB" playsinline muted preload="auto"></video><canvas id="coB"></canvas></div></div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
@@ -740,7 +740,7 @@ function cmpMode(on){
 }
 function cmpSlotsUI(){
   [0,1].forEach(i=>{const el=$('cmpS'+i);if(!el)return;const s=CMP.slots[i];el.classList.toggle('done',!!s);
-    const ttl=i?'<b style="color:#c2410c">右：比べる射</b>':'<b style="color:#1d5fae">左：理想の射</b>';
+    const ttl=i?'<b style="color:#c2410c">右：比べる射</b>':'<b style="color:#15803d">左：理想の射</b>';
     el.innerHTML=`${ttl}${s&&s.th?`<img src="${s.th}" alt="解析した人" style="display:block;height:96px;max-width:100%;object-fit:contain;margin:8px auto 4px;border-radius:8px">`:''}
       <div class="sub" style="margin:4px 0 8px">${s?'読み取り済み（'+s.dur.toFixed(1)+'秒）'+(!i&&s.saved?'<br>この端末に保存してあるので、次からも使えます':''):i?'自分の射など':'先輩・師範・自分のいい時の射など'}</div>
       ${s&&s.file?`<button class="btn2" style="width:100%;padding:7px 0;font-size:12.5px;margin-bottom:5px" onclick="cmpRePick(${i})">人を選び直す</button>`:''}
@@ -924,14 +924,14 @@ function cmpFig(k){const S0=CMP.slots[0],S1=CMP.slots[1];if(S0.view!==S1.view)re
   const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys)-.25,y1=Math.max(...ys),z=Math.min((W-14)/Math.max(.1,x1-x0),(H-10)/Math.max(.1,y1-y0));
   const P=(q,m)=>p=>[W/2+((p.x-q.h.x)/q.L*m-(x0+x1)/2)*z,H/2+((p.y-q.h.y)/q.L-(y0+y1)/2)*z];
   const dr=(lm,q,m,col,w)=>{const f=P(q,m);cmpSkel(g,lm.map((p,i)=>i===0?Object.assign({},p,{v:0}):p),f,col,w);if(lm[0].v>.3){const n=f(lm[0]);g.beginPath();g.arc(n[0],n[1],z*.2,0,7);g.stroke();}};
-  dr(fa.lm,ra,1,'#1d5fae',3);dr(fb.lm,rb,fl,'rgba(217,99,20,.9)',2.5);return true;
+  dr(fa.lm,ra,1,'#15803d',3);dr(fb.lm,rb,fl,'rgba(217,99,20,.9)',2.5);return true;
 }
 function cmpDiffHTML(){
   const I=cmpItems(),S0=CMP.slots[0],S1=CMP.slots[1],same=S0.view===S1.view,AL=CMP.AL;
   const by={};CPH.forEach(([k])=>{by[k]=I.filter(x=>x.ph===k).sort((p,q)=>q.r-p.r);});
   const top=I.filter(x=>x.big).sort((p,q)=>q.r-p.r),ph=k=>CPH.find(c=>c[0]===k)[1];
   const near=CPH.filter(([k])=>by[k].length&&!by[k].some(x=>x.big)).map(c=>c[1]);
-  const st=k=>{const m=by[k].length?by[k][0].r:-1;return m<0?['比べられない','#6b7280','#f3f4f6']:m>=2?['大きく違う','#b42318','#fdecea']:m>=1?['違う','#b45309','#fef3e2']:['ほぼ同じ','#1d5fae','#eaf2fc'];};
+  const st=k=>{const m=by[k].length?by[k][0].r:-1;return m<0?['比べられない','#6b7280','#f3f4f6']:m>=2?['大きく違う','#b42318','#fdecea']:m>=1?['違う','#b45309','#fef3e2']:['ほぼ同じ','#15803d','#dcfce7'];};
   const jump=k=>{const t=cmpPhT(S0,k);return t==null?'':`<button class="btn2" style="padding:5px 10px;font-size:12px" onclick="cmpJumpT(${t.toFixed(2)})">この場面を見る</button>`;};
   let h=`<div class="card"><h2>何が違うか</h2>`;
   if(top.length){h+=`<div style="font-size:15px;line-height:1.75">比べる射で、理想といちばん違うのは<b>${ph(top[0].ph)}</b>です。<br>${top[0].t}。</div>`;
@@ -941,7 +941,7 @@ function cmpDiffHTML(){
   {const bad=[S0,S1].map(x=>cmpMetrics(x).badRel);if(bad[0]||bad[1])h+=`<div class="sub" style="color:#b45309;margin-top:10px">${bad[0]&&bad[1]?'2本とも':bad[0]?'理想の射で':'比べる射で'}離れの瞬間をはっきり見つけられなかったので、引分けから残心までは比べていません。離れの前後まで写った動画で試してください。</div>`;}
   if(near.length&&top.length)h+=`<div class="sub" style="margin-top:10px">ほぼ同じ所：${near.join('・')}</div>`;
   h+=`<div class="sub" style="margin-top:6px">1射どうしの比較です。何射か試して、いつも出る違いを直してください。</div></div>`;
-  if(same)h+=`<div class="card" id="cmpFigs"><h2>重ねた形</h2><div class="sub"><span style="color:#1d5fae">━ 理想</span>　<span style="color:#d96314">━ 比較</span>　（腰と背丈をそろえています）</div>
+  if(same)h+=`<div class="card" id="cmpFigs"><h2>重ねた形</h2><div class="sub"><span style="color:#15803d">━ 理想</span>　<span style="color:#d96314">━ 比較</span>　（腰と背丈をそろえています）</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${['uchi','hiki','kai','zan'].map(k=>`<div onclick="const t=${cmpPhT(S0,k)==null?'null':cmpPhT(S0,k).toFixed(2)};if(t!=null)cmpJumpT(t)" style="text-align:center;cursor:pointer"><canvas id="cf_${k}" style="width:100%;height:150px;display:block;background:#f8fafc;border-radius:10px"></canvas><div class="sub" style="margin-top:3px">${ph(k)}</div></div>`).join('')}</div></div>`;
   h+=`<div class="card"><h2>場面ごとの違い</h2>${CPH.map(([k,n])=>{const [w,c,bg]=st(k),B=by[k].filter(x=>x.big);
     return `<div style="border-top:1px solid #eceff1;padding:11px 0"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:14.5px;flex:1">${n}</b><span style="font-size:12px;color:${c};background:${bg};border-radius:7px;padding:3px 9px">${w}</span></div>
@@ -950,7 +950,7 @@ function cmpDiffHTML(){
     ${same?'':'<div class="sub" style="color:#b45309;margin-top:6px">2本の撮った向きが違うので、角度やブレは比べにくくなっています。同じ向きの動画だと正確です。</div>'}</div>`;
   h+=`<details class="card"><summary style="font-size:14px;cursor:pointer">すべての数字</summary>
     ${AL&&AL.seg.length&&same?`<div style="margin-top:8px">${AL.seg.map(g=>`<div class="mrow"><span>形の近さ：${g.ph}</span><b>${g.score}<span class="pm"> / 100</span></b></div>`).join('')}${AL.worst?`<button class="btn2" style="width:100%;margin-top:8px" onclick="cmpJumpT(${AL.worst.ta.toFixed(2)})">いちばん形が違う瞬間を見る</button>`:''}</div>`:''}
-    <table class="dtab" style="margin-top:8px"><tr><th>項目</th><th style="color:#1d5fae">理想</th><th style="color:#c2410c">比較</th><th>差</th></tr>${I.map(x=>`<tr class="${x.big?'big':''}"><td>${x.lb}</td><td>${x.x.toFixed(x.dig)}${x.unit}</td><td>${x.y.toFixed(x.dig)}${x.unit}</td><td>${(+x.d.toFixed(x.dig))===0?'0':(x.d>0?'+':'')+x.d.toFixed(x.dig)}${x.err?` <span class="pm">±${x.err.toFixed(x.dig)}</span>`:''}</td></tr>`).join('')}</table></details>`;
+    <table class="dtab" style="margin-top:8px"><tr><th>項目</th><th style="color:#15803d">理想</th><th style="color:#c2410c">比較</th><th>差</th></tr>${I.map(x=>`<tr class="${x.big?'big':''}"><td>${x.lb}</td><td>${x.x.toFixed(x.dig)}${x.unit}</td><td>${x.y.toFixed(x.dig)}${x.unit}</td><td>${(+x.d.toFixed(x.dig))===0?'0':(x.d>0?'+':'')+x.d.toFixed(x.dig)}${x.err?` <span class="pm">±${x.err.toFixed(x.dig)}</span>`:''}</td></tr>`).join('')}</table></details>`;
   setTimeout(()=>{let n=0;['uchi','hiki','kai','zan'].forEach(k=>{let ok=false;try{ok=cmpFig(k);}catch(e){}const c=$('cf_'+k);if(!ok&&c)c.parentElement.hidden=true;if(ok)n++;});const f=$('cmpFigs');if(f&&!n)f.hidden=true;},30);
   return h;
 }
