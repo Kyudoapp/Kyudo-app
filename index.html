@@ -85,7 +85,7 @@ const SKEY = 'kyudo_session';
 const APFX = 'app:';
 const frame = document.getElementById('app');
 const SHELL_VER = '4.3.0';
-const APP_BUILD = '4.5.3';   // いっしょに出したアプリの番号（起動してすぐ出す）
+const APP_BUILD = '4.6.0';   // いっしょに出したアプリの番号（起動してすぐ出す）
 let appWin = null, appOrigin = '', gsiReady = false, splashTimer = null;
 const diag = { load: 0, got: [], ng: [], err: [] };
 const DEBUG = /[?&]debug=1/.test(location.search);
@@ -242,13 +242,27 @@ function appStoreSet(k, v){
   }
   if(IDB){
     try{
-      const tx = IDB.transaction('kv', 'readwrite'), os = tx.objectStore('kv');
-      v == null ? os.delete(k) : os.put(String(v), k);
-      tx.onerror = () => { lsSet(k, v); logDbg('IDB書き込み失敗 ' + k); };
+      const put = again => {
+        const tx = IDB.transaction('kv', 'readwrite'), os = tx.objectStore('kv');
+        v == null ? os.delete(k) : os.put(String(v), k);
+        // 容量不足などで書けなかった：写真の控えと予備の控えを空けて、もう一度だけ書く
+        tx.onabort = async () => {
+          if((v == null ? undefined : String(v)) !== STORE[k]) return;
+          logDbg('IDB書き込み失敗 ' + k);
+          if(again){ await makeRoom(k); try{ put(false); return; }catch(e){} }
+          if(k === 'kudo_base') return; // 予備の控えは、無くても動く
+          lsSet(k, v); send({ type: 'store-full', key: k });
+        };
+      };
+      put(true);
       return;
     }catch(e){}
   }
   lsSet(k, v);
+}
+async function makeRoom(k){
+  try{ await caches.delete(MEDIA); }catch(e){}
+  if(k !== 'kudo_base' && IDB) await new Promise(r => { try{ const t = IDB.transaction('kv', 'readwrite'); t.objectStore('kv').delete('kudo_base'); t.oncomplete = t.onabort = () => r(); }catch(e){ r(); } });
 }
 function lsSet(k, v){
   try{ v == null ? localStorage.removeItem(APFX + k) : localStorage.setItem(APFX + k, String(v)); }
